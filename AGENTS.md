@@ -34,7 +34,7 @@ Los agentes ejecutan estos comandos y corrigen los fallos antes de dar por termi
 4. PROHIBIDO degradar una versión para "arreglar" un error: se corrige el código, no se retrocede. Solo se acepta quedar atrás por un bloqueo real, documentado en `MEMORY.md` como "⚠️ NECESITA HUMANO:" con el motivo.
 5. Dependencia nueva solo si está mantenida y en versión estable actual; anotar el motivo en `MEMORY.md`. Correr `npm audit` después de cada actualización; vulnerabilidades críticas se corrigen en la misma tarea.
 6. Nota de compatibilidad: el backend local de Convex puede rechazar Node 26 en "Node actions" (issue #645 de `convex/convex-backend`, 13-nov-2026). Si aparece ese error en desarrollo local, documentarlo en `MEMORY.md` y usar Node 24 LTS solo hasta que se resuelva.
-7. Siempre que se hace una nueva funcionalidad, se crea su test correspondiente y se testea antes de commitear.
+7. Nunca trabajar directamente en main, siempre usar otra rama según la tarea realizada.
 8. Referencia verificada el 2026-11-16 (esta tabla envejece: re-verificar en npm/nodejs.org al usarla):
 
 | Paquete | Versión estable vigente |
