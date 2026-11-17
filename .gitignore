@@ -1,0 +1,68 @@
+# Dependencias
+node_modules/
+.pnp
+.pnp.js
+
+# Build / salida
+dist/
+dist-ssr/
+build/
+out/
+*.local
+
+# Entorno (NUNCA commitear secrets — AGENTS.md §8)
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Testing / cobertura
+coverage/
+*.lcov
+.vitest/
+playwright-report/
+test-results/
+
+# Caches de tooling
+.cache/
+.vite/
+.temp/
+.tmp/
+.eslintcache
+.stylelintcache
+*.tsbuildinfo
+
+# Vercel
+.vercel/
+
+# Convex (estado local del CLI; el proyecto lo corre el humano — AGENTS.md §9.4)
+.convex/
+
+# PWA generado por vite-plugin-pwa en build
+dev-dist/
+sw.js
+workbox-*.js
+
+# Sistema operativo / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# --- Impeccable (skill de diseño — AGENTS.md §4) ---
+# Los skills son artefactos reinstalables, no fuente del proyecto.
+# Reinstalar/actualizar: npx impeccable install --providers=dsh --scope=project
+.dsh/
+# Overrides por desarrollador (el config compartido del equipo SÍ se commitea).
+.impeccable/config.local.json

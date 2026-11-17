@@ -47,14 +47,29 @@ Los agentes ejecutan estos comandos y corrigen los fallos antes de dar por termi
 | Convex | 1.50 |
 | Resto (zustand, idb, lucide-react, date-fns, vite-plugin-pwa…) | última estable publicada en npm |
 
-## 4. Diseño UX/UI mediante skills de diseño (NO NEGOCIABLE)
-Toda decisión de producto y UI se toma a través de una skill de diseño instalada en el agente (por ejemplo **Impeccable**, de Paul Bakaus). Nada de UI "a ojo".
+## 4. Diseño UX/UI mediante la skill Impeccable (NO NEGOCIABLE)
+**Toda tarea de frontend pasa obligatoriamente por la skill `impeccable`.** No es una recomendación ni un "si hace falta": es el único camino permitido para escribir o modificar UI. Nada de UI "a ojo".
 
+### 4.0 Regla de activación (leer antes de tocar frontend)
+1. **Invocar la skill `impeccable` con la herramienta `skill` al inicio de CUALQUIER tarea que toque frontend**, sin esperar a que el humano la nombre. Si la tarea toca UI, la skill se carga primero y sus directivas mandan.
+2. Un "frontend" aquí es todo lo que el usuario ve o toca: componentes React, páginas, layout, estilos, Tailwind, tokens, copy de interfaz, estados vacíos/error/carga, formularios, accesibilidad, responsive, animaciones, iconos y la PWA. **Si hay duda, se carga la skill.**
+3. En cada sesión, la skill corre su Setup (`.dsh/skills/impeccable/scripts/impeccable context`) una sola vez; seguir sus directivas y no repetirlo. Resolver el comando que corresponda (`init`, `document`, `critique`, `audit`, `polish`, `bolder`, `extract`, `harden`…) desde la tabla de comandos de la skill.
+4. La skill decide el **modo** de la superficie (Persuade / Operate / Read / Experience). En SolarKit: catálogo y kit del cliente = **Operate**; panel admin = **Operate**. La expresión vive en el detalle preciso, no en el adorno.
+5. **Ninguna tarea de UI se da por terminada** sin la pasada de `critique`/`audit` de la skill sobre lo implementado, y sin el detector si el hook automático no está activo:
+   `.dsh/skills/impeccable/scripts/impeccable detect --json <archivos cambiados>`
+6. Si la skill no carga o su motor falla, **detenerse y avisar** en vez de improvisar diseño, y anotarlo en `MEMORY.md`. Nunca sustituirla por criterio propio.
+
+### 4.1 Instalación y mantenimiento
+- Instalada: **Impeccable v4.9.1** en `.dsh/skills/impeccable` (provider `dsh`, scope `project`), motor v0.1.24.
+- Reinstalar/actualizar: `npx impeccable install --providers=dsh --scope=project` · `npx impeccable update`.
+- `.dsh/` está en `.gitignore`: es un artefacto reinstalable, no fuente del proyecto. Cada clon la reinstala con ese comando (el humano lo corre una vez por máquina).
+
+### 4.2 Contexto de producto y sistema visual
 1. **Antes de escribir el primer componente** (o al cambiar el alcance del producto), ejecutar el flujo de diseño de la skill para generar, según el contexto del proyecto:
    - `PRODUCT.md` (raíz del repo): audiencia (clientes de la tienda, no técnicos; admin = dueño de la tienda), tarea principal de cada frente y restricciones (offline-first, datos reales del inventario, UI en español, móvil primero).
    - `DESIGN.md` (raíz del repo): el sistema visual real — paleta, tipografía, espaciado, layout y componentes como tokens con reglas de uso (ej. `colors.action`, botón primario solo para la acción principal, foco visible para navegación por teclado, targets táctiles para uso en tienda).
 2. **Antes de tocar cualquier UI**, releer `PRODUCT.md` y `DESIGN.md`. La implementación debe usar los tokens de `DESIGN.md`, nunca valores ad-hoc.
-3. Comandos típicos de la skill (los nombres exactos dependen de la skill instalada):
+3. Comandos de Impeccable (ver la tabla completa de la skill):
    - `init` → crea/actualiza `PRODUCT.md` con el contexto del producto.
    - `document` → crea/actualiza `DESIGN.md` con el sistema visual vigente.
    - `critique` → revisa el diseño y recomienda por dónde empezar.
@@ -62,8 +77,8 @@ Toda decisión de producto y UI se toma a través de una skill de diseño instal
    - `polish` / `bolder` → pasadas de refinamiento (jerarquía, espaciado, consistencia, interacción).
    - `extract` → consolida patrones repetidos en componentes compartidos.
 4. Un cambio intencional de diseño se registra en `DESIGN.md` en la misma tarea. Los accidentes NO se convierten en regla: si el código se desvía del sistema, se corrige el código (o se actualiza el token si el cambio es intencional).
-5. Si la skill de diseño no está disponible en el entorno, crear `PRODUCT.md` y `DESIGN.md` manualmente con esa estructura y anotar en `MEMORY.md`: "⚠️ NECESITA HUMANO: instalar la skill de diseño".
-6. Toda tarea de UI se considera incompleta sin una pasada de `critique`/`audit` de la skill sobre lo implementado.
+5. Si la skill no está instalada o no carga, reinstalarla con `npx impeccable install --providers=dsh --scope=project`; si aun así falla, **detener la tarea de UI**, anotar en `MEMORY.md` "⚠️ NECESITA HUMANO: revisar la skill Impeccable" y no improvisar diseño.
+6. El modo de cada superficie lo fija la skill; no se inventa. Un cambio de modo se registra junto al brief de esa superficie.
 
 ## 5. Reglas de arquitectura (NO NEGOCIABLES)
 1. **Capa de datos aislada:** los componentes NUNCA importan de `convex/` ni usan `useQuery`/`useMutation` directamente. Todo pasa por funciones en `src/lib/data/` (`getProducts()`, `createOrder()`…). Si se rompe esta regla, la migración futura a Postgres se vuelve imposible.
@@ -100,9 +115,10 @@ Toda decisión de producto y UI se toma a través de una skill de diseño instal
 
 ## 10. Estructura de carpetas
 ```
-PRODUCT.md          # Contexto de producto (lo genera la skill de diseño)
-DESIGN.md           # Sistema de diseño y tokens (lo genera la skill de diseño)
+PRODUCT.md          # Contexto de producto (lo genera impeccable init)
+DESIGN.md           # Sistema de diseño y tokens (lo genera impeccable document)
 MEMORY.md           # Estado del sprint, ≤50 líneas, lo reescribe el agente
+.dsh/skills/        # Skill Impeccable instalada (gitignored, se reinstala por máquina)
 convex/             # Backend: schema.ts, auth.ts, users.ts, products.ts, orders.ts, settings.ts, seed.ts
 src/
   lib/convex.ts        # Cliente Convex
@@ -127,10 +143,10 @@ public/icons/          # Iconos PWA
 Convex Auth con proveedor Google OAuth. Cliente: botón "Continuar con Google". Tras login, si `profileCompleted === false`, formulario amigable (wizard, un campo por paso): nombre (prellenado de Google), teléfono, CI. Admin: la cuenta de la empresa se promueve a `role: "admin"` manualmente en la BD (una sola vez, lo hace el humano).
 
 ## 13. Roadmap (verificar progreso en MEMORY.md)
-- S1 Cimientos: repo, Node 26 LTS + dependencias actualizadas, Convex, auth Google, schema, `PRODUCT.md` y `DESIGN.md` generados con la skill de diseño, deploy Vercel, script export-data.ts
-- S2 Catálogo offline: CRUD admin, vista cliente, PWA cache, filtros, audit de UI con la skill de diseño
+- S1 Cimientos: repo, Node 26 LTS + dependencias actualizadas, Convex, auth Google, schema, `PRODUCT.md` (`impeccable init`) y `DESIGN.md` (`impeccable document`), deploy Vercel, script export-data.ts
+- S2 Catálogo offline: CRUD admin, vista cliente, PWA cache, filtros, `impeccable audit` de la UI
 - S3 Kit + pedidos: kit builder, formulario, cola offline, bandeja admin en tiempo real
 - S4 Pulido: montaje, estados, QR, prueba en tienda, pasadas finales `polish`/`bolder` + `audit`
 
 ## 14. Definición de "hecho" por tarea
-Compila sin errores (`npm run build`) · lint y tests en verde · dependencias sin majors atrasados conocidos (sección 3) · respeta la sección 5 (arquitectura) · la UI usa los tokens de `DESIGN.md` y pasó `critique`/`audit` de la skill de diseño · commit pusheado · `MEMORY.md` actualizado · anotado en `MEMORY.md` si el humano debe correr algún comando.
+Compila sin errores (`npm run build`) · lint y tests en verde · dependencias sin majors atrasados conocidos (sección 3) · respeta la sección 5 (arquitectura) · la UI pasó por la skill `impeccable` (§4: cargada al inicio, tokens de `DESIGN.md`, `critique`/`audit` + detector en verde) · commit pusheado · `MEMORY.md` actualizado · anotado en `MEMORY.md` si el humano debe correr algún comando.
