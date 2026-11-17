@@ -23,7 +23,7 @@ const INITIAL_PRODUCTS: SeedProduct[] = [
     stock: 24,
     description:
       "Módulo fotovoltaico monocristalino PERC de alta eficiencia para sistemas residenciales y comerciales.",
-    photos: [],
+    photos: ["/catalog/panel-550w.jpg"],
     active: true,
   },
   {
@@ -35,7 +35,7 @@ const INITIAL_PRODUCTS: SeedProduct[] = [
     stock: 18,
     description:
       "Panel bifacial de media celda con mayor captación en cubiertas claras.",
-    photos: [],
+    photos: ["/catalog/panel-450w.jpg"],
     active: true,
   },
   {
@@ -47,7 +47,7 @@ const INITIAL_PRODUCTS: SeedProduct[] = [
     stock: 6,
     description:
       "Inversor híbrido onda pura con cargador MPPT integrado y soporte de baterías LiFePO4.",
-    photos: [],
+    photos: ["/catalog/inversor-5kw.jpg"],
     active: true,
   },
   {
@@ -110,11 +110,25 @@ export const seedCatalog = internalMutation({
     }
 
     let insertedProducts = 0;
-    const existingProduct = await ctx.db.query("products").first();
-    if (existingProduct === null) {
+    const existingProducts = await ctx.db.query("products").collect();
+    if (existingProducts.length === 0) {
       for (const product of INITIAL_PRODUCTS) {
         await ctx.db.insert("products", product);
         insertedProducts += 1;
+      }
+    } else {
+      const seededPhotosByName = new Map(
+        INITIAL_PRODUCTS.map((item) => [item.name, item.photos]),
+      );
+      for (const product of existingProducts) {
+        if (product.photos.length === 0) {
+          const targetPhotos = seededPhotosByName.get(product.name);
+          if (targetPhotos && targetPhotos.length > 0) {
+            await ctx.db.patch("products", product._id, {
+              photos: targetPhotos,
+            });
+          }
+        }
       }
     }
 

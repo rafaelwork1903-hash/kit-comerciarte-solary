@@ -45,14 +45,7 @@ export default defineConfig(
         {
           patterns: [
             {
-              group: [
-                "convex",
-                "convex/*",
-                "@convex-dev/auth",
-                "@convex-dev/auth/*",
-                "**/convex/*",
-                "../**/convex/*",
-              ],
+              regex: "^(\\.+/)+convex(/|$)|^convex(/|$)|^@convex-dev(/|$)",
               message:
                 "Capa de datos aislada (AGENTS.md §5.1): importa solo desde @/lib/data o @/lib/convex.",
             },

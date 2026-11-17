@@ -4,24 +4,23 @@
 SolarKit: PWA catálogo fotovoltaico (React+Vite+TS+Tailwind / Convex+Auth Google / Vercel).
 
 ## Estado actual
-- Sprint: 1/2 — Backend desplegado en dev + cimientos frontend no-UI listos.
-- Rama activa: `feat/frontend-foundation` (creada desde `main`).
-- Convex dev desplegado: `rafaelwork1903/kit-comerciarte-solary` (`dev:aware-setter-363`, `AUTH_GOOGLE_CLIENT_ID/SECRET` OK, `seedCatalog`: 6 productos + montaje `$150` fijo).
-- Frontend instalado y configurado: React 19.3, Vite 8.3, Tailwind 4.3, PWA 2.0, React Router 8.5 (navegación SPA `/admin` + `/`), Zustand 5.1, idb 8.0, lucide-react 1.74, date-fns 4.4, fake-indexeddb 6.2.8 (solo test). `npm audit`: 0 críticas/altas (4 moderadas en dev `workbox-build>glob/minimatch`).
-- Capa aislada y offline lista: `src/lib/convex.tsx` + `src/lib/data/` (blindada por ESLint `no-restricted-imports`), `src/lib/offlineDb.ts`, `src/stores/kitStore.ts`, `src/hooks/useOnlineStatus.ts`, `useOfflineCatalogCache.ts`, `useOfflineQueue.ts`.
-- Verificación: `npm run lint`, `npm run build` (TS), `npm test` (6 archivos / 16 tests) en verde.
+- Sprints 1–4 (app completa dev): backend Convex (`dev:aware-setter-363`) + frontend PWA offline-first implementados en `feat/frontend-foundation`.
+- Runtime y deps: Node `v26.13.1` LTS (`.nvmrc=26`), React 19.3, Vite 8.3, Tailwind 4.3, `vite-plugin-pwa@2.0.0`, React Router 8.5, Zustand 5.1, idb 8.0, `@fontsource-variable/public-sans@5.3.0`. `npm audit --omit=dev`: 0 vulnerabilidades.
+- UI implementada (`src/`): catálogo con filtros URL (`?categoria=`), búsqueda, fotos estudio precacheadas (`public/catalog/*.jpg`), Kit Builder con wataje/montaje (`KitSummaryPanel`, `KitMobileDock`), Google OAuth + wizard 3 pasos (`ProfileWizard`), pedidos + cola `idb` (`MyOrdersPage`), panel `/admin` (pedidos en vivo, CRUD inventario + upload storage, ajuste montaje), 404 y `vercel.json`.
+- Impeccable y calidad: dirección canon "Estándar E-commerce Solar" registrada en `PRODUCT.md`; `DESIGN.md` + `.impeccable/design.json` generados; Finish Reviewer `disposition: ship` (reemplazo inline `self`/`degraded`); `impeccable detect` limpio (`[]`); 5 rasters con procedencia (`embed-prompt --scan public` = 0 faltantes); 11 suites / 24 tests + `lint` + `build` en verde.
 
 ## Decisiones clave (no repetir debates)
-- Capa de datos aislada: ningún componente importa de `convex/` o `@convex-dev/auth/*`; solo `@/lib/data` o `@/lib/convex`.
-- Se añadió `react-router@^8.5.1` para rutas cliente/admin (`/admin` protegido) y compatibilidad con redirect OAuth/QR.
-- Impeccable (`buildPath: "code"`): ronda `--scope direction --mode operate` (`seed:975076ea545b77d3`, asignado índice 5) esperando elección visual antes de escribir componentes UI y `DESIGN.md`.
+- Capa de datos aislada en `src/lib/data/` y `src/lib/convex.tsx` (protegida por ESLint `no-restricted-imports`).
+- Compromiso visual en `PRODUCT.md`: estética estándar luminosa (`#f3f4f6`/`#ffffff`/`#2563eb`/`#15803d` WCAG AA) estilo Mercado Libre / Leroy Merlin / Shopify POS para cliente y admin.
+- Offline-first: fuente Public Sans self-hosted + Workbox PWA (20 entries precache) + snapshots y cola `idb` con `clientOrderId` idempotente.
 
 ## Próximos pasos
-1. Cerrar elección de dirección visual con usuario (`impeccable serve-question`).
-2. Registrar Surface Brief + construir UI cliente/kit/checkout/auth/admin + PWA icons + `vite build`.
-3. Ejecutar `impeccable audit`/`detect` y documentar `DESIGN.md` + `.impeccable/design.json`.
+1. Mergear PR de `feat/frontend-foundation` a `main`.
+2. Verificación manual con Google OAuth real, promoción admin, pruebas en móvil/offline y generación de QR.
+3. Deploy de producción en Convex y Vercel.
 
 ## ⚠️ NECESITA HUMANO
-- [ ] Elegir dirección visual en la página de decisión Impeccable abierta.
-- [ ] Al promover admin por 1ra vez: cambiar `role: "admin"` en BD Convex tras iniciar sesión con Google.
-- [ ] Para producción (Sprint 4): correr `npx convex deploy` y conectar Vercel con `VITE_CONVEX_URL` de prod y `SITE_URL`.
+- [ ] Revisar y mergear PR de `feat/frontend-foundation` hacia `main`.
+- [ ] Probar login Google en `npm run dev` y promover la cuenta de empresa a `role: "admin"` en dashboard `aware-setter-363`.
+- [ ] En tienda: probar modo avión en móvil (catálogo, armado de kit, encolado y auto-reenvío al reconectar).
+- [ ] Producción: correr `npx convex deploy`, configurar `AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET`, `SITE_URL` en Convex prod y `VITE_CONVEX_URL` de prod en Vercel (más Redirect URI `https://<prod>.convex.site/oauth/google/callback` en Google Cloud).

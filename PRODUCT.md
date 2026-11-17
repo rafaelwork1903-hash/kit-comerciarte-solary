@@ -33,9 +33,13 @@ Capacidades: catálogo de productos (nombre, marca, tipo panel/inversor/batería
 
 Restricciones: UI en español; código, commits y nombres de variable en inglés; autorización siempre en el backend (el frontend solo oculta UI); capa de datos aislada (los componentes nunca importan de `convex/`, todo pasa por `src/lib/data/`); Node 26 LTS (Node 20 prohibido; Node 24 solo como fallback documentado); toda decisión de frontend pasa por la skill Impeccable (tokens de DESIGN.md, nunca valores ad-hoc).
 
+## Brand Commitments
+
+Dirección visual estándar de catálogo e-commerce solar ("Estándar E-commerce Solar") aplicable de manera uniforme a las vistas de cliente y al panel de administración. Referentes de acabado y usabilidad definidos por el propietario: Mercado Libre / Amazon (catálogo claro, stock visible y filtros rápidos en móvil), Leroy Merlin / Home Depot (ficha técnica ordenada de equipos de energía y armador práctico) y Shopify POS / Tienda Nube (armado rápido en local, barra inferior fija de resumen y checkout directo). Lenguaje visual limpio sobre fondo luminoso neutral, tarjetas blancas nítidas con cifras tabulares y acentos azul primario de acción / verde de confirmación y estado en línea.
+
 ## Evidence on Hand
 
-AGENTS.md en la raíz del repo (contexto de producto, stack, arquitectura, esquema BD, roadmap). MEMORY.md con estado del sprint. Skill Impeccable instalada en `.dsh/skills/impeccable`. Aún no existe código fuente, componentes, tests ni DESIGN.md.
+AGENTS.md en la raíz del repo (contexto de producto, stack, arquitectura, esquema BD, roadmap). MEMORY.md con estado del sprint. Skill Impeccable instalada en `.dsh/skills/impeccable`. Backend Convex v2 desplegado en `aware-setter-363` y cimientos de capa de datos y cola offline implementados en `src/`.
 
 ## Product Principles
 

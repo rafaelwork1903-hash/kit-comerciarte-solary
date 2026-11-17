@@ -35,8 +35,7 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
   const isOnline = useOnlineStatus();
   const { products: liveProducts, isLoading: isLiveProductsLoading } =
     useActiveProducts();
-  const { setting: liveMontaje, isLoading: isLiveMontajeLoading } =
-    useMontajeSetting();
+  const { setting: liveMontaje } = useMontajeSetting();
 
   const [cached, setCached] = useState<CachedCatalogState>({
     products: undefined,
@@ -118,14 +117,13 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
     : resolvedProducts;
 
   const resolvedMontaje = liveMontaje ?? cached.montaje ?? null;
+  const hasAnyProducts =
+    liveProducts !== undefined || cached.products !== undefined;
   const isFromCache =
     (liveProducts === undefined && cached.products !== undefined) ||
     !isOnline;
   const isLoading =
-    liveProducts === undefined &&
-    isLiveProductsLoading &&
-    !cached.hydrated &&
-    isLiveMontajeLoading;
+    !hasAnyProducts && (isOnline ? isLiveProductsLoading : !cached.hydrated);
 
   return {
     products: filteredProducts,

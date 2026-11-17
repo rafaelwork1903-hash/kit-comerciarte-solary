@@ -1,0 +1,537 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-17T17:32:14Z",
+  "title": "Design System: SolarKit",
+  "extensions": {
+    "colorMeta": {
+      "action": {
+        "role": "primary",
+        "displayName": "Retail Cobalt",
+        "canonical": "#2563eb",
+        "tonalRamp": [
+          "oklch(22% 0.08 260)",
+          "oklch(34% 0.14 260)",
+          "oklch(45% 0.19 260)",
+          "oklch(54% 0.22 260)",
+          "oklch(64% 0.18 260)",
+          "oklch(76% 0.12 260)",
+          "oklch(88% 0.06 260)",
+          "oklch(96% 0.02 260)"
+        ]
+      },
+      "action-hover": {
+        "role": "primary",
+        "displayName": "Deep Cobalt",
+        "canonical": "#1d4ed8",
+        "tonalRamp": [
+          "oklch(22% 0.08 260)",
+          "oklch(34% 0.14 260)",
+          "oklch(45% 0.19 260)",
+          "oklch(54% 0.22 260)",
+          "oklch(64% 0.18 260)",
+          "oklch(76% 0.12 260)",
+          "oklch(88% 0.06 260)",
+          "oklch(96% 0.02 260)"
+        ]
+      },
+      "surface-subtle": {
+        "role": "primary",
+        "displayName": "Ice Cobalt Tint",
+        "canonical": "#eff6ff",
+        "tonalRamp": [
+          "oklch(22% 0.08 260)",
+          "oklch(34% 0.14 260)",
+          "oklch(45% 0.19 260)",
+          "oklch(54% 0.22 260)",
+          "oklch(64% 0.18 260)",
+          "oklch(76% 0.12 260)",
+          "oklch(88% 0.06 260)",
+          "oklch(96% 0.02 260)"
+        ]
+      },
+      "confirm": {
+        "role": "secondary",
+        "displayName": "Confirmation Emerald",
+        "canonical": "#15803d",
+        "tonalRamp": [
+          "oklch(22% 0.06 148)",
+          "oklch(33% 0.10 148)",
+          "oklch(44% 0.13 148)",
+          "oklch(53% 0.14 148)",
+          "oklch(65% 0.13 148)",
+          "oklch(78% 0.10 148)",
+          "oklch(90% 0.06 148)",
+          "oklch(96% 0.03 148)"
+        ]
+      },
+      "confirm-hover": {
+        "role": "secondary",
+        "displayName": "Deep Emerald",
+        "canonical": "#166534",
+        "tonalRamp": [
+          "oklch(22% 0.06 148)",
+          "oklch(33% 0.10 148)",
+          "oklch(44% 0.13 148)",
+          "oklch(53% 0.14 148)",
+          "oklch(65% 0.13 148)",
+          "oklch(78% 0.10 148)",
+          "oklch(90% 0.06 148)",
+          "oklch(96% 0.03 148)"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Danger Crimson",
+        "canonical": "#dc2626",
+        "tonalRamp": [
+          "oklch(22% 0.08 27)",
+          "oklch(34% 0.14 27)",
+          "oklch(45% 0.18 27)",
+          "oklch(56% 0.22 27)",
+          "oklch(66% 0.18 27)",
+          "oklch(78% 0.12 27)",
+          "oklch(90% 0.06 27)",
+          "oklch(96% 0.02 27)"
+        ]
+      },
+      "danger-hover": {
+        "role": "tertiary",
+        "displayName": "Deep Crimson",
+        "canonical": "#b91c1c",
+        "tonalRamp": [
+          "oklch(22% 0.08 27)",
+          "oklch(34% 0.14 27)",
+          "oklch(45% 0.18 27)",
+          "oklch(56% 0.22 27)",
+          "oklch(66% 0.18 27)",
+          "oklch(78% 0.12 27)",
+          "oklch(90% 0.06 27)",
+          "oklch(96% 0.02 27)"
+        ]
+      },
+      "success-bg": {
+        "role": "tertiary",
+        "displayName": "Success Wash",
+        "canonical": "#dcfce7",
+        "tonalRamp": [
+          "oklch(22% 0.06 148)",
+          "oklch(33% 0.10 148)",
+          "oklch(44% 0.13 148)",
+          "oklch(53% 0.14 148)",
+          "oklch(65% 0.13 148)",
+          "oklch(78% 0.10 148)",
+          "oklch(90% 0.06 148)",
+          "oklch(96% 0.03 148)"
+        ]
+      },
+      "success-fg": {
+        "role": "tertiary",
+        "displayName": "Success Ink",
+        "canonical": "#166534",
+        "tonalRamp": [
+          "oklch(22% 0.06 148)",
+          "oklch(33% 0.10 148)",
+          "oklch(44% 0.13 148)",
+          "oklch(53% 0.14 148)",
+          "oklch(65% 0.13 148)",
+          "oklch(78% 0.10 148)",
+          "oklch(90% 0.06 148)",
+          "oklch(96% 0.03 148)"
+        ]
+      },
+      "warning-bg": {
+        "role": "tertiary",
+        "displayName": "Warning Amber Wash",
+        "canonical": "#fef3c7",
+        "tonalRamp": [
+          "oklch(24% 0.06 75)",
+          "oklch(36% 0.09 75)",
+          "oklch(48% 0.12 75)",
+          "oklch(62% 0.15 75)",
+          "oklch(74% 0.14 75)",
+          "oklch(84% 0.11 75)",
+          "oklch(92% 0.07 75)",
+          "oklch(96% 0.04 75)"
+        ]
+      },
+      "warning-fg": {
+        "role": "tertiary",
+        "displayName": "Warning Umber Ink",
+        "canonical": "#78350f",
+        "tonalRamp": [
+          "oklch(24% 0.06 75)",
+          "oklch(36% 0.09 75)",
+          "oklch(48% 0.12 75)",
+          "oklch(62% 0.15 75)",
+          "oklch(74% 0.14 75)",
+          "oklch(84% 0.11 75)",
+          "oklch(92% 0.07 75)",
+          "oklch(96% 0.04 75)"
+        ]
+      },
+      "error-bg": {
+        "role": "tertiary",
+        "displayName": "Error Wash",
+        "canonical": "#fee2e2",
+        "tonalRamp": [
+          "oklch(22% 0.08 27)",
+          "oklch(34% 0.14 27)",
+          "oklch(45% 0.18 27)",
+          "oklch(56% 0.22 27)",
+          "oklch(66% 0.18 27)",
+          "oklch(78% 0.12 27)",
+          "oklch(90% 0.06 27)",
+          "oklch(96% 0.02 27)"
+        ]
+      },
+      "error-fg": {
+        "role": "tertiary",
+        "displayName": "Error Crimson Ink",
+        "canonical": "#991b1b",
+        "tonalRamp": [
+          "oklch(22% 0.08 27)",
+          "oklch(34% 0.14 27)",
+          "oklch(45% 0.18 27)",
+          "oklch(56% 0.22 27)",
+          "oklch(66% 0.18 27)",
+          "oklch(78% 0.12 27)",
+          "oklch(90% 0.06 27)",
+          "oklch(96% 0.02 27)"
+        ]
+      },
+      "info-bg": {
+        "role": "tertiary",
+        "displayName": "Info Sky Wash",
+        "canonical": "#dbeafe",
+        "tonalRamp": [
+          "oklch(22% 0.08 260)",
+          "oklch(34% 0.14 260)",
+          "oklch(45% 0.19 260)",
+          "oklch(54% 0.22 260)",
+          "oklch(64% 0.18 260)",
+          "oklch(76% 0.12 260)",
+          "oklch(88% 0.06 260)",
+          "oklch(96% 0.02 260)"
+        ]
+      },
+      "info-fg": {
+        "role": "tertiary",
+        "displayName": "Info Cobalt Ink",
+        "canonical": "#1e40af",
+        "tonalRamp": [
+          "oklch(22% 0.08 260)",
+          "oklch(34% 0.14 260)",
+          "oklch(45% 0.19 260)",
+          "oklch(54% 0.22 260)",
+          "oklch(64% 0.18 260)",
+          "oklch(76% 0.12 260)",
+          "oklch(88% 0.06 260)",
+          "oklch(96% 0.02 260)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Daylight Mist",
+        "canonical": "#f3f4f6",
+        "tonalRamp": [
+          "oklch(19% 0.02 260)",
+          "oklch(32% 0.02 260)",
+          "oklch(44% 0.02 260)",
+          "oklch(56% 0.015 260)",
+          "oklch(70% 0.012 260)",
+          "oklch(86% 0.008 260)",
+          "oklch(94% 0.005 260)",
+          "oklch(97% 0.003 260)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Pure White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(20% 0.005 260)",
+          "oklch(34% 0.005 260)",
+          "oklch(48% 0.004 260)",
+          "oklch(62% 0.003 260)",
+          "oklch(76% 0.002 260)",
+          "oklch(89% 0.002 260)",
+          "oklch(96% 0.001 260)",
+          "oklch(100% 0 0)"
+        ]
+      },
+      "surface-muted": {
+        "role": "neutral",
+        "displayName": "Frost Gray",
+        "canonical": "#f9fafb",
+        "tonalRamp": [
+          "oklch(19% 0.015 260)",
+          "oklch(32% 0.015 260)",
+          "oklch(44% 0.012 260)",
+          "oklch(56% 0.010 260)",
+          "oklch(70% 0.008 260)",
+          "oklch(86% 0.005 260)",
+          "oklch(94% 0.003 260)",
+          "oklch(98% 0.002 260)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Hairline Gray",
+        "canonical": "#e5e7eb",
+        "tonalRamp": [
+          "oklch(19% 0.018 260)",
+          "oklch(32% 0.018 260)",
+          "oklch(44% 0.015 260)",
+          "oklch(56% 0.012 260)",
+          "oklch(70% 0.010 260)",
+          "oklch(84% 0.008 260)",
+          "oklch(92% 0.006 260)",
+          "oklch(97% 0.003 260)"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Control Border",
+        "canonical": "#d1d5db",
+        "tonalRamp": [
+          "oklch(19% 0.02 260)",
+          "oklch(32% 0.02 260)",
+          "oklch(44% 0.018 260)",
+          "oklch(56% 0.015 260)",
+          "oklch(70% 0.012 260)",
+          "oklch(84% 0.009 260)",
+          "oklch(92% 0.006 260)",
+          "oklch(97% 0.003 260)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Slate Ink",
+        "canonical": "#111827",
+        "tonalRamp": [
+          "oklch(18% 0.025 260)",
+          "oklch(28% 0.025 260)",
+          "oklch(40% 0.022 260)",
+          "oklch(52% 0.018 260)",
+          "oklch(66% 0.014 260)",
+          "oklch(80% 0.010 260)",
+          "oklch(91% 0.006 260)",
+          "oklch(97% 0.003 260)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Slate",
+        "canonical": "#4b5563",
+        "tonalRamp": [
+          "oklch(18% 0.02 260)",
+          "oklch(30% 0.02 260)",
+          "oklch(44% 0.02 260)",
+          "oklch(56% 0.016 260)",
+          "oklch(69% 0.012 260)",
+          "oklch(82% 0.008 260)",
+          "oklch(92% 0.005 260)",
+          "oklch(97% 0.003 260)"
+        ]
+      },
+      "ink-subtle": {
+        "role": "neutral",
+        "displayName": "Subtle Slate",
+        "canonical": "#6b7280",
+        "tonalRamp": [
+          "oklch(19% 0.018 260)",
+          "oklch(31% 0.018 260)",
+          "oklch(45% 0.018 260)",
+          "oklch(55% 0.016 260)",
+          "oklch(68% 0.012 260)",
+          "oklch(82% 0.008 260)",
+          "oklch(92% 0.005 260)",
+          "oklch(97% 0.003 260)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Page Headline",
+        "purpose": "Primary route headings (24px bold); auth-gate and standalone empty/profile headings step down to 20px."
+      },
+      "title": {
+        "displayName": "Card & Section Title",
+        "purpose": "Equipment card names and form section headings (16px bold); inspector titles and tabular currency totals emphasize at 18px-20px."
+      },
+      "body": {
+        "displayName": "Body & Control Copy",
+        "purpose": "Subtitles, specifications, form field inputs, order line items, and standard button labels (14px)."
+      },
+      "label": {
+        "displayName": "Label & Spec Metadata",
+        "purpose": "Filter chips, status badges, brand/category sublines, field hints, and validation alerts (12px semibold; numeric figures add tabular-nums)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-card",
+        "value": "0 1px 2px rgb(17 24 39 / 0.05), 0 1px 3px rgb(17 24 39 / 0.04)",
+        "purpose": "Subtle resting separation for white catalog cards, kit inspector rail, order cards, and admin panels over the #f3f4f6 canvas."
+      },
+      {
+        "name": "shadow-dock",
+        "value": "0 -4px 16px rgb(17 24 39 / 0.08)",
+        "purpose": "Upward-cast ambient shadow reserved for the fixed mobile KitMobileDock bar and its expanded 90dvh bottom sheet."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition-colors-fast",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Default hover and active color transition on buttons, filter chips, cards, and inputs; collapsed to 0.01ms under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary cobalt CTA used for adding products to the solar kit, advancing wizard steps, and saving inventory items.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg><span>Agregar</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px; border: 1px solid transparent; border-radius: var(--radius-control, 8px); background-color: var(--color-action, #2563eb); color: #ffffff; font-family: var(--font-sans, system-ui, sans-serif); font-size: 14px; font-weight: 600; line-height: 1.429; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-primary:hover { background-color: var(--color-action-hover, #1d4ed8); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-action, #2563eb); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Confirm Checkout Button",
+      "kind": "button",
+      "refersTo": "button-confirm",
+      "description": "WCAG AA emerald confirmation CTA reserved strictly for submitting orders and opening an active mobile kit.",
+      "html": "<button type=\"button\" class=\"ds-btn-confirm\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m22 2-7 20-4-9-9-4Z\"/><path d=\"M22 2 11 13\"/></svg><span>Confirmar pedido · $ 1.480</span></button>",
+      "css": ".ds-btn-confirm { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 12px 20px; border: 1px solid transparent; border-radius: var(--radius-control, 8px); background-color: var(--color-confirm, #15803d); color: #ffffff; font-family: var(--font-sans, system-ui, sans-serif); font-size: 16px; font-weight: 600; line-height: 1.5; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-confirm:hover { background-color: var(--color-confirm-hover, #166534); } .ds-btn-confirm:focus-visible { outline: 2px solid var(--color-action, #2563eb); outline-offset: 2px; } .ds-btn-confirm:disabled { opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Crisp white bordered control for back navigation, filter resets, and low-emphasis secondary actions.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">Mostrar todo el catálogo</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px; border: 1px solid var(--color-border-strong, #d1d5db); border-radius: var(--radius-control, 8px); background-color: var(--color-surface, #ffffff); color: var(--color-ink, #111827); font-family: var(--font-sans, system-ui, sans-serif); font-size: 14px; font-weight: 600; line-height: 1.429; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-secondary:hover { background-color: var(--color-surface-muted, #f9fafb); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--color-action, #2563eb); outline-offset: 2px; } .ds-btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "44px touch-ready form input with paired label and optional hint for catalog search, checkout profile wizard, and admin editing.",
+      "html": "<div class=\"ds-field\"><div class=\"ds-field-head\"><label for=\"ds-demo-phone\" class=\"ds-field-label\">Teléfono o WhatsApp</label><span class=\"ds-field-hint\">Para coordinar retiro</span></div><input id=\"ds-demo-phone\" type=\"tel\" class=\"ds-input\" placeholder=\"Ej. 0981 234 567\" /></div>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-sans, system-ui, sans-serif); } .ds-field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .ds-field-label { font-size: 14px; font-weight: 600; color: var(--color-ink, #111827); } .ds-field-hint { font-size: 12px; color: var(--color-ink-muted, #4b5563); } .ds-input { width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--color-border-strong, #d1d5db); border-radius: var(--radius-control, 8px); background-color: var(--color-surface, #ffffff); color: var(--color-ink, #111827); font-family: inherit; font-size: 14px; line-height: 1.429; transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-input::placeholder { color: var(--color-ink-subtle, #6b7280); } .ds-input:focus-visible { border-color: var(--color-action, #2563eb); outline: 2px solid var(--color-action, #2563eb); outline-offset: 0; } .ds-input:disabled { background-color: var(--color-surface-muted, #f9fafb); color: var(--color-ink-subtle, #6b7280); }"
+    },
+    {
+      "name": "Category Filter Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Pill-shaped horizontal filter chips toggling photovoltaic product types and admin order tabs.",
+      "html": "<div class=\"ds-chip-row\"><button type=\"button\" class=\"ds-chip ds-chip-active\">Todos (12)</button><button type=\"button\" class=\"ds-chip\">Paneles (5)</button><button type=\"button\" class=\"ds-chip\">Inversores (3)</button></div>",
+      "css": ".ds-chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .ds-chip { min-height: 44px; padding: 8px 16px; border: 1px solid var(--color-border-strong, #d1d5db); border-radius: var(--radius-pill, 9999px); background-color: var(--color-surface, #ffffff); color: var(--color-ink-muted, #4b5563); font-family: var(--font-sans, system-ui, sans-serif); font-size: 12px; font-weight: 600; line-height: 1.333; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms; } .ds-chip:hover { background-color: var(--color-surface-muted, #f9fafb); color: var(--color-ink, #111827); } .ds-chip:focus-visible { outline: 2px solid var(--color-action, #2563eb); outline-offset: 2px; } .ds-chip-active { background-color: var(--color-action, #2563eb); border-color: var(--color-action, #2563eb); color: #ffffff; } .ds-chip-active:hover { background-color: var(--color-action-hover, #1d4ed8); color: #ffffff; }"
+    },
+    {
+      "name": "Status & Wattage Badges",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "High-contrast semantic pills for connectivity, stock health, and solar wattage specifications.",
+      "html": "<div class=\"ds-badge-row\"><span class=\"ds-badge ds-badge-success\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20h.01\"/><path d=\"M2 8.82a15 15 0 0 1 20 0\"/><path d=\"M5 12.859a10 10 0 0 1 14 0\"/><path d=\"M8.5 16.429a5 5 0 0 1 7 0\"/></svg>En línea</span><span class=\"ds-badge ds-badge-info\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/></svg>550 W</span><span class=\"ds-badge ds-badge-warning\">Últimas 3</span><span class=\"ds-badge ds-badge-error\">Agotado</span></div>",
+      "css": ".ds-badge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .ds-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--radius-pill, 9999px); font-family: var(--font-sans, system-ui, sans-serif); font-size: 12px; font-weight: 600; line-height: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; } .ds-badge-success { background-color: var(--color-success-bg, #dcfce7); color: var(--color-success-fg, #166534); } .ds-badge-info { background-color: var(--color-info-bg, #dbeafe); color: var(--color-info-fg, #1e40af); } .ds-badge-warning { background-color: var(--color-warning-bg, #fef3c7); color: var(--color-warning-fg, #78350f); } .ds-badge-error { background-color: var(--color-error-bg, #fee2e2); color: var(--color-error-fg, #991b1b); }"
+    },
+    {
+      "name": "Top Navigation Header",
+      "kind": "nav",
+      "refersTo": "header-nav",
+      "description": "56px sticky daylight navigation bar holding the SolarKit mark, online status pill, and primary route links.",
+      "html": "<header class=\"ds-header\"><div class=\"ds-header-brand\"><span class=\"ds-header-mark\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/></svg></span><span class=\"ds-header-title\">SolarKit</span><span class=\"ds-header-status\">En línea</span></div><nav class=\"ds-header-nav\"><a href=\"#\" class=\"ds-nav-link ds-nav-link-active\">Pedidos</a><a href=\"#\" class=\"ds-nav-link ds-nav-link-account\">Cuenta</a></nav></header>",
+      "css": ".ds-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 56px; padding: 0 16px; border-bottom: 1px solid var(--color-border, #e5e7eb); background-color: var(--color-surface, #ffffff); font-family: var(--font-sans, system-ui, sans-serif); } .ds-header-brand { display: flex; align-items: center; gap: 8px; } .ds-header-mark { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-control, 8px); background-color: var(--color-action, #2563eb); color: #ffffff; } .ds-header-title { font-size: 18px; font-weight: 700; letter-spacing: -0.025em; color: var(--color-ink, #111827); } .ds-header-status { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: var(--radius-pill, 9999px); background-color: var(--color-success-bg, #dcfce7); color: var(--color-success-fg, #166534); font-size: 12px; font-weight: 600; line-height: 20px; } .ds-header-nav { display: flex; align-items: center; gap: 8px; } .ds-nav-link { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 12px; border: 1px solid transparent; border-radius: var(--radius-control, 8px); font-size: 14px; font-weight: 600; text-decoration: none; color: var(--color-ink-muted, #4b5563); transition: background-color 150ms, color 150ms; } .ds-nav-link:hover { background-color: var(--color-surface-muted, #f9fafb); color: var(--color-ink, #111827); } .ds-nav-link:focus-visible { outline: 2px solid var(--color-action, #2563eb); outline-offset: 2px; } .ds-nav-link-active { border-color: var(--color-action, #2563eb); background-color: var(--color-surface-subtle, #eff6ff); color: var(--color-action, #2563eb); } .ds-nav-link-account { border-color: var(--color-border-strong, #d1d5db); background-color: var(--color-surface, #ffffff); color: var(--color-ink, #111827); }"
+    },
+    {
+      "name": "Solar Product Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "White hairline-bordered equipment card showing wattage, real-time stock, tabular price, inline quantity stepper, and expandable spec sheet.",
+      "html": "<article class=\"ds-product-card\"><div class=\"ds-card-top\"><div class=\"ds-thumb\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/></svg></div><div class=\"ds-card-body\"><div class=\"ds-card-head\"><h3 class=\"ds-card-title\">Panel Monocristalino 550W</h3><span class=\"ds-card-stock\">18 disp.</span></div><p class=\"ds-card-meta\">Jinko Solar · Panel</p><div class=\"ds-card-foot\"><div><span class=\"ds-card-watt\">550 W</span><div class=\"ds-card-price\">$ 185</div></div><div class=\"ds-stepper\"><button type=\"button\" class=\"ds-stepper-btn\" aria-label=\"Restar\">−</button><span class=\"ds-stepper-qty\">2</span><button type=\"button\" class=\"ds-stepper-btn\" aria-label=\"Sumar\">+</button></div></div></div></div></article>",
+      "css": ".ds-product-card { padding: 16px; border: 1px solid var(--color-border, #e5e7eb); border-radius: var(--radius-card, 12px); background-color: var(--color-surface, #ffffff); box-shadow: 0 1px 2px rgb(17 24 39 / 0.05), 0 1px 3px rgb(17 24 39 / 0.04); font-family: var(--font-sans, system-ui, sans-serif); transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-product-card:hover { border-color: var(--color-border-strong, #d1d5db); } .ds-card-top { display: flex; align-items: flex-start; gap: 12px; } .ds-thumb { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 64px; height: 64px; border: 1px solid var(--color-border, #e5e7eb); border-radius: var(--radius-control, 8px); background-color: var(--color-surface-muted, #f9fafb); color: var(--color-ink-subtle, #6b7280); } .ds-card-body { flex: 1; min-width: 0; } .ds-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; } .ds-card-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.375; color: var(--color-ink, #111827); } .ds-card-stock { padding: 2px 10px; border-radius: var(--radius-pill, 9999px); background-color: var(--color-success-bg, #dcfce7); color: var(--color-success-fg, #166534); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; } .ds-card-meta { margin: 4px 0 0; font-size: 12px; font-weight: 500; color: var(--color-ink-muted, #4b5563); } .ds-card-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 10px; } .ds-card-watt { display: inline-flex; padding: 2px 10px; border-radius: var(--radius-pill, 9999px); background-color: var(--color-info-bg, #dbeafe); color: var(--color-info-fg, #1e40af); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; } .ds-card-price { margin-top: 4px; font-size: 18px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; color: var(--color-ink, #111827); } .ds-stepper { display: inline-flex; align-items: center; border: 1px solid var(--color-action, #2563eb); border-radius: var(--radius-control, 8px); background-color: var(--color-surface-subtle, #eff6ff); } .ds-stepper-btn { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; background: transparent; color: var(--color-action, #2563eb); font-size: 16px; font-weight: 700; cursor: pointer; transition: background-color 150ms; } .ds-stepper-btn:hover { background-color: var(--color-info-bg, #dbeafe); } .ds-stepper-btn:focus-visible { outline: 2px solid var(--color-action, #2563eb); outline-offset: -2px; } .ds-stepper-qty { min-width: 28px; text-align: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-ink, #111827); }"
+    },
+    {
+      "name": "Mobile Kit Summary Dock",
+      "kind": "custom",
+      "refersTo": "kit-dock",
+      "description": "Anchored mobile bottom bar summarizing kit item count, accumulated wattage, mounting toggle status, tabular price total, and drawer trigger.",
+      "html": "<div class=\"ds-kit-dock\"><div class=\"ds-dock-meta\"><div class=\"ds-dock-sub\">3 equipos · 1.65 kW · +Montaje</div><div class=\"ds-dock-total\">$ 1.480</div></div><button type=\"button\" class=\"ds-dock-cta\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z\"/><path d=\"M3 6h18\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/></svg><span>Ver kit (3)</span></button></div>",
+      "css": ".ds-kit-dock { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--color-border, #e5e7eb); background-color: var(--color-surface, #ffffff); box-shadow: 0 -4px 16px rgb(17 24 39 / 0.08); font-family: var(--font-sans, system-ui, sans-serif); } .ds-dock-meta { min-width: 0; } .ds-dock-sub { font-size: 12px; font-weight: 600; color: var(--color-ink-muted, #4b5563); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-dock-total { font-size: 18px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; color: var(--color-ink, #111827); } .ds-dock-cta { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; min-height: 44px; padding: 10px 16px; border: 1px solid transparent; border-radius: var(--radius-control, 8px); background-color: var(--color-confirm, #15803d); color: #ffffff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-dock-cta:hover { background-color: var(--color-confirm-hover, #166534); } .ds-dock-cta:focus-visible { outline: 2px solid var(--color-action, #2563eb); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "La Ficha Solar Clara",
+    "overview": "SolarKit is an Operate-mode retail catalog and photovoltaic kit configurator designed for daylight legibility inside a physical hardware showroom. Every screen translates technical solar specifications—wattage, stock availability, unit price, and installation assembly costs—into crisp, pure-white product sheets set over a cool neutral daylight mist canvas, built for fast one-handed mobile selection in store aisles and calm, tabular order supervision on desktop or tablet.\n\nFollowing the confirmed \"Estándar E-commerce Solar\" direction (benchmarking Mercado Libre / Amazon catalog clarity, Leroy Merlin / Home Depot hardware spec legibility, and Shopify POS / Tienda Nube rapid local checkout), the interface stays relentlessly utilitarian and scannable. Interactive hierarchy relies on clean 1px hairlines, disciplined cobalt selection cues, WCAG AA emerald confirmation triggers, and aligned tabular numerals rather than dark-mode chrome, decorative gradients, glassmorphism, or hover-only metadata.",
+    "keyCharacteristics": [
+      "Daylight showroom contrast pairing pure-white (`#ffffff`) specification cards with a cool neutral mist (`#f3f4f6`) canvas and crisp `1px` hairlines (`#e5e7eb`).",
+      "Clear two-accent action grammar separating retail cobalt (`#2563eb`) selection/navigation controls from WCAG AA emerald (`#15803d`) order confirmation and live sync indicators.",
+      "Single neo-grotesque type family (`Public Sans Variable`) with mandatory `tabular-nums` alignment across wattage, prices, stock counts, and kit totals.",
+      "Mobile-first `44px` primary touch targets anchored by a persistent bottom kit dock (`KitMobileDock`) on narrow viewports that expands into a sticky `360px` right inspector rail on desktop (`1024px+`).",
+      "High-contrast semantic status chips exclusively scoping amber (`#78350f` on `#fef3c7`) to offline-queued, low-stock, or pending-order states and crimson (`#991b1b` on `#fee2e2`) to out-of-stock, validation, and destructive actions."
+    ],
+    "rules": [
+      {
+        "name": "The Action vs. Confirmation Split Rule",
+        "body": "Cobalt (`#2563eb`) governs browsing, filtering, form focus, and building the solar kit; emerald (`#15803d`) is reserved exclusively for final order confirmation triggers and online status so customers never confuse kit editing with order submission.",
+        "section": "colors"
+      },
+      {
+        "name": "The Scoped Status Hue Rule",
+        "body": "Amber (`#fef3c7` / `#78350f`) appears only for offline-queued states, low stock, or pending attention, and crimson (`#dc2626` / `#fee2e2` / `#991b1b`) appears only for errors, exhausted stock, or destructive actions—never for decorative tags or marketing emphasis.",
+        "section": "colors"
+      },
+      {
+        "name": "The Paired Contrast Rule",
+        "body": "Every tinted status badge or feedback banner must pair its semantic background token directly with its matching foreground token (`success-bg`/`success-fg`, `warning-bg`/`warning-fg`, `error-bg`/`error-fg`, `info-bg`/`info-fg`) to preserve legible contrast under bright store lighting.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Spec Rule",
+        "body": "Every wattage figure, currency amount, stock count, stepper quantity, phone number, CI, and progress fraction must carry `.tabular-nums` (`font-variant-numeric: tabular-nums`) so stacked catalog rows and checkout totals align digit-for-digit.",
+        "section": "typography"
+      },
+      {
+        "name": "The Single-Family Hierarchy Rule",
+        "body": "Visual rank is expressed strictly through the `12px`–`24px` scale, `600`–`700` weight shifts, and Slate Ink contrast (`#111827` vs. `#4b5563` / `#6b7280`)—never by introducing secondary display fonts or all-caps eyebrow kickers.",
+        "section": "typography"
+      },
+      {
+        "name": "The One-Handed Store Aisle Rule",
+        "body": "All primary mobile interactions—buttons (`md` `44px`, `lg` `48px`), text inputs (`44px`), quantity stepper halves (`44px × 44px`), and mobile filter pills (`44px`)—maintain at least a `44px` hit target while keeping the kit dock anchored in the bottom thumb zone below `1024px`.",
+        "section": "layout"
+      },
+      {
+        "name": "The Hairline-First Depth Rule",
+        "body": "Structural containment comes first from `1px` borders (`#e5e7eb` / `#d1d5db`) and canvas-to-surface contrast; hover states shift border tone or subtle background wash rather than escalating shadow blur or lifting elements off the page.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use CSS custom property tokens (`--color-canvas`, `--color-surface`, `--color-action`, `--color-confirm`, `--radius-card`, `--radius-control`) across all components rather than raw color values.",
+      "Do apply `tabular-nums` to every wattage, currency price, stock count, stepper quantity, CI, phone number, and pending-order counter.",
+      "Do pair semantic badges and banners strictly with their matching high-contrast background and foreground tokens (`#166534` on `#dcfce7`, `#78350f` on `#fef3c7`, `#991b1b` on `#fee2e2`, `#1e40af` on `#dbeafe`).",
+      "Do keep primary interactive hit areas (buttons, inputs, category filter chips, stepper controls) at `44px` (`min-h-11`) on mobile for dependable one-handed showroom use.",
+      "Do reserve emerald (`#15803d`) strictly for order confirmation CTAs and live sync indicators, leaving cobalt (`#2563eb`) for browsing, filtering, and kit assembly."
+    ],
+    "donts": [
+      "Don't introduce dark-mode surfaces, saturated decorative gradients, or glassmorphism over product cards that compromise legibility under bright store lighting.",
+      "Don't replace semantic tokens with default Tailwind palette classes (`bg-blue-600`, `text-gray-500`) or invent unrecorded radii outside `8px` (`--radius-control`), `12px` (`--radius-card`), and `9999px` (`--radius-pill`).",
+      "Don't hide essential wattage, stock status, or price data behind hover tooltips or collapsed overlays on touch devices.",
+      "Don't apply amber (`#fef3c7` / `#78350f`) or crimson (`#fee2e2` / `#991b1b`) styling to neutral navigation chrome or promotional highlights.",
+      "Don't add secondary display typefaces, uppercase eyebrow kickers, or heavy multi-layer elevation shadows beyond `--shadow-card` and `--shadow-dock`."
+    ]
+  }
+}

@@ -10,15 +10,15 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg"],
+      includeAssets: ["icons/*.png", "icons/*.svg", "catalog/*"],
       manifest: {
         name: "SolarKit — Catálogo Fotovoltaico",
         short_name: "SolarKit",
         description:
           "Catálogo fotovoltaico offline-first. Arma tu kit solar y confirma tu pedido en tienda.",
         lang: "es",
-        theme_color: "#f4f2ec",
-        background_color: "#f4f2ec",
+        theme_color: "#2563eb",
+        background_color: "#f3f4f6",
         display: "standalone",
         orientation: "portrait",
         start_url: "/",
@@ -43,7 +43,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,jpg,jpeg,webp,svg,woff2}"],
         navigateFallback: "/index.html",
         runtimeCaching: [
           {
