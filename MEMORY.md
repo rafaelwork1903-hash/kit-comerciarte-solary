@@ -4,28 +4,24 @@
 SolarKit: PWA catálogo fotovoltaico (React+Vite+TS+Tailwind / Convex+Auth Google / Vercel).
 
 ## Estado actual
-- Sprint: 1 — Cimientos backend completados.
-- Rama activa: `feat/convex-backend` (creada desde `main`).
-- Runtime y deps: Node `v26.13.1` LTS (`.nvmrc=26`), `convex@1.50.0`, `@convex-dev/auth@2.0.0`, `vitest@5.1.0`, `convex-test@0.0.71`, `eslint@10.15.0`, `typescript@6.0.3` (`typescript-eslint@8.73.0` exige `<6.1.0`, TS 7.0.2 omitido). `npm audit`: 0 vulnerabilidades.
-- Backend creado en `convex/`: `convex.config.ts` (componentes `auth` + `authGoogle` v2), `auth.config.ts`, `auth.ts`, `schema.ts`, `users.ts`, `products.ts` (+ storage URLs), `orders.ts` (precios, montaje, stock e idempotencia `clientOrderId` en servidor), `settings.ts`, `seed.ts`, `exportData.ts`, `lib/auth.ts`, `lib/pricing.ts`.
-- Migración: `scripts/export-data.ts` (ejecutable directo con Node 26). Tests: 3 suites / 10 tests en verde (`convex-test` + Vitest).
+- Sprint: 1/2 — Backend desplegado en dev + cimientos frontend no-UI listos.
+- Rama activa: `feat/frontend-foundation` (creada desde `main`).
+- Convex dev desplegado: `rafaelwork1903/kit-comerciarte-solary` (`dev:aware-setter-363`, `AUTH_GOOGLE_CLIENT_ID/SECRET` OK, `seedCatalog`: 6 productos + montaje `$150` fijo).
+- Frontend instalado y configurado: React 19.3, Vite 8.3, Tailwind 4.3, PWA 2.0, React Router 8.5 (navegación SPA `/admin` + `/`), Zustand 5.1, idb 8.0, lucide-react 1.74, date-fns 4.4, fake-indexeddb 6.2.8 (solo test). `npm audit`: 0 críticas/altas (4 moderadas en dev `workbox-build>glob/minimatch`).
+- Capa aislada y offline lista: `src/lib/convex.tsx` + `src/lib/data/` (blindada por ESLint `no-restricted-imports`), `src/lib/offlineDb.ts`, `src/stores/kitStore.ts`, `src/hooks/useOnlineStatus.ts`, `useOfflineCatalogCache.ts`, `useOfflineQueue.ts`.
+- Verificación: `npm run lint`, `npm run build` (TS), `npm test` (6 archivos / 16 tests) en verde.
 
 ## Decisiones clave (no repetir debates)
-- Capa de datos aislada en `src/lib/data/` — nunca importar `convex/` en componentes.
-- Auth v2 (`@convex-dev/auth@2.0.0`): usa `convex.config.ts` con `auth` y `authGoogle` (`httpPrefix: "/oauth/google"`). Perfil wizard tras login (`profileCompleted`).
-- Admin = 1 cuenta fija, promovida manualmente en BD (`role: "admin"` o `internal.users.setUserRole`).
-- `orders.create` valida perfil completo, descuenta `stock` atómicamente y usa `clientOrderId` opcional para idempotencia de cola offline.
-- `convex/_generated/` generado con stubs de código local; `npx convex dev` lo regenerará con el deployment real.
-- `DESIGN.md`: pendiente ejecutar `impeccable document` antes de escribir componentes UI (AGENTS.md §4).
+- Capa de datos aislada: ningún componente importa de `convex/` o `@convex-dev/auth/*`; solo `@/lib/data` o `@/lib/convex`.
+- Se añadió `react-router@^8.5.1` para rutas cliente/admin (`/admin` protegido) y compatibilidad con redirect OAuth/QR.
+- Impeccable (`buildPath: "code"`): ronda `--scope direction --mode operate` (`seed:975076ea545b77d3`, asignado índice 5) esperando elección visual antes de escribir componentes UI y `DESIGN.md`.
 
 ## Próximos pasos
-1. Crear `src/lib/convex.ts` y `src/lib/data/` (capa de datos aislada).
-2. Scaffold frontend (`vite@8`, `@tailwindcss/vite@4`, `vite-plugin-pwa@2`, `zustand`, `idb`, `lucide-react`, `date-fns`) + `impeccable document` → `DESIGN.md`.
-3. Implementar UI cliente/admin pasando por `impeccable` (`critique`/`audit` + `detect`).
+1. Cerrar elección de dirección visual con usuario (`impeccable serve-question`).
+2. Registrar Surface Brief + construir UI cliente/kit/checkout/auth/admin + PWA icons + `vite build`.
+3. Ejecutar `impeccable audit`/`detect` y documentar `DESIGN.md` + `.impeccable/design.json`.
 
 ## ⚠️ NECESITA HUMANO
-- [ ] Crear proyecto Convex y correr `npx convex dev` la primera vez (regenera `convex/_generated/` y crea `.env.local` con `VITE_CONVEX_URL`).
-- [ ] Configurar Google OAuth en Convex: `npx convex env set AUTH_GOOGLE_CLIENT_ID ...`, `AUTH_GOOGLE_CLIENT_SECRET ...` y `SITE_URL` (opcional). Redirect URI en Google Cloud: `https://<deployment>.convex.site/oauth/google/callback`.
-- [ ] Opcional: correr `npx convex run seed:seedCatalog` tras el primer `npx convex dev`.
-- [ ] Promover cuenta admin en BD (`role: "admin"`).
-- [ ] Crear proyecto en Vercel conectado al repo y mergear PR de `feat/convex-backend` a `main`.
+- [ ] Elegir dirección visual en la página de decisión Impeccable abierta.
+- [ ] Al promover admin por 1ra vez: cambiar `role: "admin"` en BD Convex tras iniciar sesión con Google.
+- [ ] Para producción (Sprint 4): correr `npx convex deploy` y conectar Vercel con `VITE_CONVEX_URL` de prod y `SITE_URL`.
