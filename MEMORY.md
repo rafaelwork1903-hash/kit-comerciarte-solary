@@ -16,10 +16,17 @@ SolarKit: PWA catálogo fotovoltaico (React+Vite+TS+Tailwind / Convex+Auth Googl
 - El agente NUNCA corre `npx convex dev/deploy` ni mergea. Solo commit+push en rama feat/*.
 - Dependencias: ver AGENTS.md §4. No agregar sin justificar aquí.
 
+## Skill de diseño (AGENTS.md §4)
+- Impeccable v4.9.1 instalada en `.dsh/skills/impeccable` (provider `dsh`, scope project).
+  Reinstalar/actualizar: `npx impeccable update` o `npx impeccable install --providers=dsh --scope=project`.
+- Verificada: motor v0.1.24 operativo (`scripts/impeccable context` → exit 0).
+- Pendiente: `impeccable init` para generar PRODUCT.md (aún no existe).
+
 ## Próximos pasos
-1. Scaffold Vite+React+TS, instalar deps exactas de AGENTS.md §4.
-2. Configurar Tailwind, vite-plugin-pwa básico.
-3. (HUMANO) crear proyecto Convex y configurar Google OAuth.
+1. Ejecutar `/impeccable init` → PRODUCT.md, luego `document` → DESIGN.md.
+2. Scaffold Vite+React+TS, instalar deps exactas de AGENTS.md §3/§4.
+3. Configurar Tailwind, vite-plugin-pwa básico.
+4. (HUMANO) crear proyecto Convex y configurar Google OAuth.
 
 ## ⚠️ NECESITA HUMANO
 - [ ] Credenciales Google OAuth (Client ID/Secret)
