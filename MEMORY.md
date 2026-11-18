@@ -1,28 +1,25 @@
 # MEMORY.md — Estado del proyecto (máx. 50 líneas, reescribir completo al actualizar)
 
 ## Proyecto
-SolarKit: PWA catálogo fotovoltaico (React+Vite+TS+Tailwind / Convex Auth dual: Google OAuth + Email/Password / Vercel).
+SolarKit: PWA catálogo fotovoltaico (React+Vite+TS+Tailwind / Convex Auth dual / Vercel).
 
 ## Estado actual
-- Sprints 1–4 completos: backend Convex (`dev:aware-setter-363`) + frontend PWA offline-first en `main`.
-- Rama actual: `feat/password-auth`. Implementado inicio de sesión y registro directo con correo y contraseña (PBKDF2 Web Crypto, 100k iteraciones SHA-256 con salt aleatorio en Convex `users`, minting de sesión con `_internal_dangerous_signIn` y tokens compatibles con Convex Auth).
-- UI unificada en `AuthSection` (Google OAuth + alternador accesible iniciar sesión / crear cuenta) integrada en `/perfil`, `/admin`, checkout y `/pedidos`.
+- Sprints 1–4 completos en `main`: backend Convex (`dev:aware-setter-363`) + frontend PWA offline-first + dual auth (Google OAuth + Password).
+- Rama actual: `fix/build-typecheck`. Corregido fallo de typecheck estricto (`TS6133` variable no leída en tests) que detenía el comando `npm run build` en Vercel.
 - Runtime y deps: Node `v26.13.1` LTS (`.nvmrc=26`), React 19.3, Vite 8.3, Tailwind 4.3, `vite-plugin-pwa@2.0.0`, React Router 8.5, Zustand 5.1, idb 8.0.
-- Impeccable y calidad: tokens claros y oscuros en `DESIGN.md`; `impeccable detect` en verde (`[]`); 14 suites / 39 tests en verde (`npm test`), `npm run lint` y `npm run build` en verde.
+- Impeccable y calidad: tokens claros y oscuros en `DESIGN.md`; `impeccable detect` en verde (`[]`); 14 suites / 40 tests en verde (`npm test`), `npm run lint` y `npm run build` en verde.
 
 ## Decisiones clave (no repetir debates)
-- Capa de datos aislada en `src/lib/data/` (protegida por ESLint `no-restricted-imports`). `usePasswordAuth` y `useGoogleAuth` encapsulan la autenticación.
-- Dual Auth: Google OAuth + Email/Password autónomo sin depender de servicios externos de correo (permite a admins y clientes entrar de inmediato sin SMS o teléfonos dañados).
-- Sesiones: el cliente almacena tokens Convex en `localStorage` mediante `useAuthActions().setSession(...)`.
-- Panel admin: `/admin` protegido en backend (`role === "admin"`). Cualquier usuario creado por email/password o Google puede promoverse a admin en la tabla `users` del dashboard Convex.
+- Capa de datos aislada en `src/lib/data/` (protegida por ESLint `no-restricted-imports`).
+- Dual Auth: Google OAuth + Email/Password autónomo sin servicios externos.
+- Vercel deploy: SPA rewrites configurado en `vercel.json`, `VITE_CONVEX_URL` apunta a Convex dev/prod.
 
 ## Próximos pasos
-1. Crear PR y mergear rama `feat/password-auth` a `main`.
-2. Crear la cuenta de usuario/admin con correo y contraseña en `http://localhost:5173/perfil` o `/admin`.
-3. Promover dicha cuenta a `role: "admin"` en el dashboard de Convex (tabla `users`).
+1. Mergear PR de `fix/build-typecheck` a `main`.
+2. Vercel redesplegará automáticamente `main` y el build pasará en verde.
+3. Configurar `SITE_URL` en Convex con la URL de Vercel.
 
 ## ⚠️ NECESITA HUMANO
-- [ ] Mergear rama `feat/password-auth` hacia `main`.
-- [ ] En navegador: ir a `http://localhost:5173/admin` o `/perfil`, seleccionar "Crear cuenta", ingresar nombre, correo y contraseña.
-- [ ] En dashboard Convex (`aware-setter-363` > Data > tabla `users`): cambiar el campo `role` de tu usuario de `"client"` a `"admin"`.
-- [ ] Probar acceso directo al panel `/admin` con esas credenciales.
+- [ ] Mergear rama `fix/build-typecheck` hacia `main` en GitHub.
+- [ ] Configurar variable `SITE_URL` en Convex Dashboard con la URL final de Vercel.
+- [ ] Probar la PWA en el dominio público de Vercel.

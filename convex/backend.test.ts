@@ -549,5 +549,8 @@ describe("SolarKit Convex backend", () => {
         email: "second@example.com",
       })
     ).rejects.toThrow(/Ya existe un administrador/);
+
+    const user2Updated = await user2.asUser.query(api.users.getCurrentUser, {});
+    expect(user2Updated?.role).toBe("client");
   });
 });
