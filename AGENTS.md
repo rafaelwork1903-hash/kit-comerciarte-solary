@@ -150,3 +150,4 @@ Convex Auth con proveedor Google OAuth. Cliente: botón "Continuar con Google". 
 
 ## 14. Definición de "hecho" por tarea
 Compila sin errores (`npm run build`) · lint y tests en verde · dependencias sin majors atrasados conocidos (sección 3) · respeta la sección 5 (arquitectura) · la UI pasó por la skill `impeccable` (§4: cargada al inicio, tokens de `DESIGN.md`, `critique`/`audit` + detector en verde) · commit pusheado · `MEMORY.md` actualizado · anotado en `MEMORY.md` si el humano debe correr algún comando.
+v
