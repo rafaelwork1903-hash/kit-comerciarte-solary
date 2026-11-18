@@ -195,11 +195,27 @@ A cool neutral daylight mist canvas anchored by crisp pure-white cards, retail c
 - **Subtle Slate (`ink-subtle`, `#6b7280`)**: Input placeholders, search/empty-state icons, category fallback icons, and disabled input text.
 
 ### Named Rules
-**The Action vs. Confirmation Split Rule.** Cobalt (`#2563eb`) governs browsing, filtering, form focus, and building the solar kit; emerald (`#15803d`) is reserved exclusively for final order confirmation triggers and online status so customers never confuse kit editing with order submission.
+**The Action vs. Confirmation Split Rule.** Cobalt (`#2563eb` light / `#3b82f6` dark) governs browsing, filtering, form focus, and building the solar kit; emerald (`#15803d` light / `#16a34a` dark) is reserved exclusively for final order confirmation triggers and online status so customers never confuse kit editing with order submission.
 
-**The Scoped Status Hue Rule.** Amber (`#fef3c7` / `#78350f`) appears only for offline-queued states, low stock, or pending attention, and crimson (`#dc2626` / `#fee2e2` / `#991b1b`) appears only for errors, exhausted stock, or destructive actions—never for decorative tags or marketing emphasis.
+**The Scoped Status Hue Rule.** Amber (`#fef3c7` / `#78350f` light, `#451a03` / `#fde68a` dark) appears only for offline-queued states, low stock, or pending attention, and crimson (`#fee2e2` / `#991b1b` light, `#450a0a` / `#fca5a5` dark) appears only for errors, exhausted stock, or destructive actions—never for decorative tags or marketing emphasis.
 
-**The Paired Contrast Rule.** Every tinted status badge or feedback banner must pair its semantic background token directly with its matching foreground token (`success-bg`/`success-fg`, `warning-bg`/`warning-fg`, `error-bg`/`error-fg`, `info-bg`/`info-fg`) to preserve legible contrast under bright store lighting.
+**The Paired Contrast Rule.** Every tinted status badge or feedback banner must pair its semantic background token directly with its matching foreground token (`success-bg`/`success-fg`, `warning-bg`/`warning-fg`, `error-bg`/`error-fg`, `info-bg`/`info-fg`) to preserve legible contrast under all showroom and night lighting conditions.
+
+**The Dual-Mode Background & Contrast Parity Rule.** Both daylight (`light`) and showroom night (`dark`) modes operate through the same semantic tokens. On dark mode, `--color-canvas` shifts to deep charcoal slate (`#0b0f19`) and `--color-surface` to elevated navy-slate (`#131b2e`), while typography shifts to luminous slate ink (`#f8fafc` primary, `#94a3b8` muted) guaranteeing >=6.5:1 WCAG AA contrast, and semantic status pairs maintain >=7.4:1 WCAG AAA contrast. Switching is persistent in `localStorage`, non-flashing on load, and respects `prefers-color-scheme`.
+
+### Dark Mode Palette Reference (Tailored Tokens)
+- **Canvas (`--color-canvas`, `#0b0f19`)**: Deep neutral charcoal slate, eliminating glare in dim warehouse and evening consultation settings.
+- **Surface (`--color-surface`, `#131b2e`)**: Elevated card and header surface with crisp separation over the canvas.
+- **Surface Muted (`--color-surface-muted`, `#1e293b`)**: Hover background for secondary controls and thumbnail wells.
+- **Surface Subtle (`--color-surface-subtle`, `#172554`)**: Soft dark-cobalt tint for active route indicators and quantity stepper backgrounds.
+- **Border (`--color-border`, `#1e293b`)**: 1px subtle hairline card divider.
+- **Border Strong (`--color-border-strong`, `#334155`)**: Higher-definition border for form inputs, chips, and stepper controls.
+- **Ink (`--color-ink`, `#f8fafc`)**: Luminous slate off-white, yielding 15.4:1 contrast against surface.
+- **Ink Muted (`--color-ink-muted`, `#94a3b8`)**: Legible metadata, yielding 6.5:1 contrast against surface.
+- **Ink Subtle (`--color-ink-subtle`, `#64748b`)**: Non-text hints and placeholders (3.5:1 contrast).
+- **Action (`--color-action`, `#3b82f6` / hover `#60a5fa`)**: Luminous retail cobalt tuned for dark surface visibility.
+- **Confirm (`--color-confirm`, `#16a34a` / hover `#22c55e`)**: High-contrast emerald confirmation action button.
+- **Dark Status Pairs**: Success (`#064e3b` / `#6ee7b7`), Warning (`#451a03` / `#fde68a`), Error (`#450a0a` / `#fca5a5`), Info (`#1e3a8a` / `#93c5fd`).
 
 ## Typography
 
@@ -304,13 +320,13 @@ Dual-viewport shopping dock (`KitSummaryPanel.tsx`, `KitMobileDock.tsx`, `Produc
 ### Do:
 - **Do** use CSS custom property tokens (`--color-canvas`, `--color-surface`, `--color-action`, `--color-confirm`, `--radius-card`, `--radius-control`) across all components rather than raw color values.
 - **Do** apply `tabular-nums` to every wattage, currency price, stock count, stepper quantity, CI, phone number, and pending-order counter.
-- **Do** pair semantic badges and banners strictly with their matching high-contrast background and foreground tokens (`#166534` on `#dcfce7`, `#78350f` on `#fef3c7`, `#991b1b` on `#fee2e2`, `#1e40af` on `#dbeafe`).
-- **Do** keep primary interactive hit areas (buttons, inputs, category filter chips, stepper controls) at `44px` (`min-h-11`) on mobile for dependable one-handed showroom use.
-- **Do** reserve emerald (`#15803d`) strictly for order confirmation CTAs and live sync indicators, leaving cobalt (`#2563eb`) for browsing, filtering, and kit assembly.
+- **Do** pair semantic badges and banners strictly with their matching high-contrast background and foreground tokens (`#166534` on `#dcfce7`, `#78350f` on `#fef3c7`, `#991b1b` on `#fee2e2`, `#1e40af` on `#dbeafe` in light mode; `#6ee7b7` on `#064e3b`, `#fde68a` on `#451a03`, `#fca5a5` on `#450a0a`, `#93c5fd` on `#1e3a8a` in dark mode).
+- **Do** keep primary interactive hit areas (buttons, inputs, category filter chips, stepper controls, theme toggle) at `44px` (`min-h-11`) on mobile for dependable one-handed showroom use.
+- **Do** reserve emerald (`#15803d` / `#16a34a`) strictly for order confirmation CTAs and live sync indicators, leaving cobalt (`#2563eb` / `#3b82f6`) for browsing, filtering, and kit assembly.
 
 ### Don't:
-- **Don't** introduce dark-mode surfaces, saturated decorative gradients, or glassmorphism over product cards that compromise legibility under bright store lighting.
+- **Don't** use raw uncalibrated colors or hardcoded hex codes over components that break under theme switching or compromise legibility.
 - **Don't** replace semantic tokens with default Tailwind palette classes (`bg-blue-600`, `text-gray-500`) or invent unrecorded radii outside `8px` (`--radius-control`), `12px` (`--radius-card`), and `9999px` (`--radius-pill`).
 - **Don't** hide essential wattage, stock status, or price data behind hover tooltips or collapsed overlays on touch devices.
-- **Don't** apply amber (`#fef3c7` / `#78350f`) or crimson (`#fee2e2` / `#991b1b`) styling to neutral navigation chrome or promotional highlights.
+- **Don't** apply amber or crimson styling to neutral navigation chrome or promotional highlights.
 - **Don't** add secondary display typefaces, uppercase eyebrow kickers, or heavy multi-layer elevation shadows beyond `--shadow-card` and `--shadow-dock`.

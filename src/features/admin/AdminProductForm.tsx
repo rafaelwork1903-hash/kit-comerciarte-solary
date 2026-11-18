@@ -281,7 +281,7 @@ export function AdminProductForm({
                   type="button"
                   onClick={() => handleRemovePhoto(url)}
                   aria-label="Quitar fotografía"
-                  className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-ink/80 text-white hover:bg-danger cursor-pointer"
+                  className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/75 text-white hover:bg-danger cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

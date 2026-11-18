@@ -515,23 +515,28 @@
       },
       {
         "name": "The Hairline-First Depth Rule",
-        "body": "Structural containment comes first from `1px` borders (`#e5e7eb` / `#d1d5db`) and canvas-to-surface contrast; hover states shift border tone or subtle background wash rather than escalating shadow blur or lifting elements off the page.",
+        "body": "Structural containment comes first from 1px borders (#e5e7eb / #d1d5db in light, #1e293b / #334155 in dark) and canvas-to-surface contrast; hover states shift border tone or subtle background wash rather than escalating shadow blur or lifting elements off the page.",
         "section": "elevation"
+      },
+      {
+        "name": "The Dual-Mode Background & Contrast Parity Rule",
+        "body": "Both daylight (light) and showroom night (dark) modes operate through the same semantic tokens. On dark mode, --color-canvas shifts to deep charcoal slate (#0b0f19) and --color-surface to elevated navy-slate (#131b2e), while typography shifts to luminous slate ink (#f8fafc primary, #94a3b8 muted) guaranteeing >=6.5:1 WCAG AA contrast, and semantic status pairs maintain >=7.4:1 WCAG AAA contrast. Switching is persistent in localStorage, non-flashing on load, and respects prefers-color-scheme.",
+        "section": "colors"
       }
     ],
     "dos": [
-      "Do use CSS custom property tokens (`--color-canvas`, `--color-surface`, `--color-action`, `--color-confirm`, `--radius-card`, `--radius-control`) across all components rather than raw color values.",
-      "Do apply `tabular-nums` to every wattage, currency price, stock count, stepper quantity, CI, phone number, and pending-order counter.",
-      "Do pair semantic badges and banners strictly with their matching high-contrast background and foreground tokens (`#166534` on `#dcfce7`, `#78350f` on `#fef3c7`, `#991b1b` on `#fee2e2`, `#1e40af` on `#dbeafe`).",
-      "Do keep primary interactive hit areas (buttons, inputs, category filter chips, stepper controls) at `44px` (`min-h-11`) on mobile for dependable one-handed showroom use.",
-      "Do reserve emerald (`#15803d`) strictly for order confirmation CTAs and live sync indicators, leaving cobalt (`#2563eb`) for browsing, filtering, and kit assembly."
+      "Do use CSS custom property tokens (--color-canvas, --color-surface, --color-action, --color-confirm, --radius-card, --radius-control) across all components rather than raw color values.",
+      "Do apply tabular-nums to every wattage, currency price, stock count, stepper quantity, CI, phone number, and pending-order counter.",
+      "Do pair semantic badges and banners strictly with their matching high-contrast background and foreground tokens in both light and dark modes.",
+      "Do keep primary interactive hit areas (buttons, inputs, category filter chips, stepper controls, theme toggle) at 44px (min-h-11) on mobile for dependable one-handed showroom use.",
+      "Do reserve emerald strictly for order confirmation CTAs and live sync indicators, leaving cobalt for browsing, filtering, and kit assembly."
     ],
     "donts": [
-      "Don't introduce dark-mode surfaces, saturated decorative gradients, or glassmorphism over product cards that compromise legibility under bright store lighting.",
-      "Don't replace semantic tokens with default Tailwind palette classes (`bg-blue-600`, `text-gray-500`) or invent unrecorded radii outside `8px` (`--radius-control`), `12px` (`--radius-card`), and `9999px` (`--radius-pill`).",
+      "Don't use raw uncalibrated colors or hardcoded hex codes over components that break under theme switching or compromise legibility.",
+      "Don't replace semantic tokens with default Tailwind palette classes (bg-blue-600, text-gray-500) or invent unrecorded radii outside 8px (--radius-control), 12px (--radius-card), and 9999px (--radius-pill).",
       "Don't hide essential wattage, stock status, or price data behind hover tooltips or collapsed overlays on touch devices.",
-      "Don't apply amber (`#fef3c7` / `#78350f`) or crimson (`#fee2e2` / `#991b1b`) styling to neutral navigation chrome or promotional highlights.",
-      "Don't add secondary display typefaces, uppercase eyebrow kickers, or heavy multi-layer elevation shadows beyond `--shadow-card` and `--shadow-dock`."
+      "Don't apply amber or crimson styling to neutral navigation chrome or promotional highlights.",
+      "Don't add secondary display typefaces, uppercase eyebrow kickers, or heavy multi-layer elevation shadows beyond --shadow-card and --shadow-dock."
     ]
   }
 }

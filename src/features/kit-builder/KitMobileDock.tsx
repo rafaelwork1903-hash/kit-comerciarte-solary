@@ -66,7 +66,7 @@ export function KitMobileDock({
 
       {isOpen ? (
         <div
-          className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-ink/50"
+          className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/60"
           role="dialog"
           aria-modal="true"
           aria-label="Detalle del kit solar"

@@ -1,6 +1,6 @@
 import { ClipboardList, ShieldCheck, Sun, User } from "lucide-react";
 import { Link, NavLink } from "react-router";
-import { ConnectionStatusPill } from "@/components/ui";
+import { ConnectionStatusPill, ThemeToggle } from "@/components/ui";
 import { useAuthStatus, useCurrentUser } from "@/lib/data";
 
 export function TopHeader({
@@ -93,6 +93,8 @@ export function TopHeader({
                 : "Cuenta"}
             </span>
           </NavLink>
+
+          <ThemeToggle />
         </nav>
       </div>
     </header>
