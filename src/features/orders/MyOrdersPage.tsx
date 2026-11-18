@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import { Badge, Button } from "@/components/ui";
-import { GoogleSignInButton } from "@/features/auth/GoogleSignInButton";
+import { AuthSection } from "@/features/auth/AuthSection";
 import type { QueuedOrder } from "@/lib/offlineDb";
 import { useAuthStatus, useMyOrders } from "@/lib/data";
 import {
@@ -182,11 +182,11 @@ export function MyOrdersPage({
         ) : isAuthLoading ? (
           <div className="h-32 animate-pulse rounded-[var(--radius-card)] border border-border bg-surface" />
         ) : !isAuthenticated ? (
-          <div className="rounded-[var(--radius-card)] border border-border bg-surface p-6 shadow-[var(--shadow-card)] space-y-4">
-            <p className="text-sm text-ink-muted">
-              Inicia sesión con Google para ver los pedidos asociados a tu cuenta.
-            </p>
-            <GoogleSignInButton />
+          <div className="rounded-[var(--radius-card)] border border-border bg-surface p-6 shadow-[var(--shadow-card)]">
+            <AuthSection
+              title="Inicia sesión"
+              description="Accede con Google o tu correo y contraseña para consultar tus pedidos confirmados."
+            />
           </div>
         ) : isOrdersLoading ? (
           <div className="space-y-3">

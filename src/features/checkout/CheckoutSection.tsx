@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui";
-import { GoogleSignInButton } from "@/features/auth/GoogleSignInButton";
+import { AuthSection } from "@/features/auth/AuthSection";
 import { ProfileWizard } from "@/features/auth/ProfileWizard";
 import type { EnqueueOrderDraft } from "@/hooks/useOfflineQueue";
 import {
@@ -173,13 +173,11 @@ export function CheckoutSection({
   if (!isAuthenticated || !user) {
     return (
       <div className="border-t border-border pt-3.5 space-y-3">
-        <p className="text-xs font-medium text-ink-muted leading-relaxed">
-          {isOnline
-            ? "Inicia sesión con Google para asociar tus datos de contacto y confirmar este pedido."
-            : "Estás sin conexión. Tu kit queda guardado aquí; conéctate para iniciar sesión con Google y confirmar."}
-        </p>
         {isOnline ? (
-          <GoogleSignInButton label="Continuar con Google" fullWidth />
+          <AuthSection
+            title="Inicia sesión para confirmar"
+            description="Accede con Google o tu correo y contraseña para asociar tus datos de contacto y enviar el pedido."
+          />
         ) : (
           <div className="flex items-center gap-2 text-xs font-semibold text-warning-fg">
             <WifiOff className="h-4 w-4 shrink-0" />

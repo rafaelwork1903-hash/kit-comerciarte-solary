@@ -3,7 +3,7 @@ import { ArrowLeft, LogOut, ShieldCheck, UserCheck } from "lucide-react";
 import { Link } from "react-router";
 import { Badge, Button } from "@/components/ui";
 import { useAuthStatus, useCurrentUser, useGoogleAuth } from "@/lib/data";
-import { GoogleSignInButton } from "./GoogleSignInButton";
+import { AuthSection } from "./AuthSection";
 import { ProfileWizard } from "./ProfileWizard";
 
 export function ProfilePage() {
@@ -30,12 +30,11 @@ export function ProfilePage() {
           <ArrowLeft className="h-4 w-4" />
           <span>Volver al catálogo</span>
         </Link>
-        <section className="rounded-[var(--radius-card)] border border-border bg-surface p-6 shadow-[var(--shadow-card)] space-y-4">
-          <h1 className="text-xl font-bold text-ink">Tu cuenta SolarKit</h1>
-          <p className="text-sm text-ink-muted">
-            Inicia sesión con tu cuenta de Google para completar tus datos de contacto y confirmar tus pedidos de kits solares.
-          </p>
-          <GoogleSignInButton fullWidth />
+        <section className="rounded-[var(--radius-card)] border border-border bg-surface p-6 shadow-[var(--shadow-card)]">
+          <AuthSection
+            title="Tu cuenta SolarKit"
+            description="Inicia sesión con Google o con tu correo y contraseña para confirmar tus pedidos o administrar la tienda."
+          />
         </section>
       </div>
     );

@@ -17,6 +17,11 @@ vi.mock("@/lib/data", async () => {
       signOut: vi.fn(),
       flowError: null,
     }),
+    usePasswordAuth: () => ({
+      signInWithPassword: vi.fn(),
+      signUpWithPassword: vi.fn(),
+      signOut: vi.fn(),
+    }),
   };
 });
 

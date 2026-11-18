@@ -148,6 +148,58 @@ describe("SolarKit Convex backend", () => {
     });
   });
 
+  it("allows registration and login with email and password without Google", async () => {
+    const t = setupTestBackend();
+
+    // 1. Register with email and password
+    const signUpResult = await t.mutation(api.auth.signUpWithPassword, {
+      name: "Rafael Admin",
+      email: "admin@solarkit.com",
+      password: "secretpassword123",
+    });
+
+    expect(signUpResult.status).toBe("complete");
+    expect(signUpResult.tokens.accessToken).toBeDefined();
+
+    // The user document was created
+    const asUser = t.withIdentity(sessionIdentity(signUpResult.tokens));
+    const currentUser = await asUser.query(api.users.getCurrentUser, {});
+    expect(currentUser).toMatchObject({
+      name: "Rafael Admin",
+      email: "admin@solarkit.com",
+      role: "client",
+      profileCompleted: false,
+    });
+
+    // 2. Duplicate email is rejected
+    await expect(
+      t.mutation(api.auth.signUpWithPassword, {
+        name: "Otro Usuario",
+        email: "admin@solarkit.com",
+        password: "anotherpassword",
+      }),
+    ).rejects.toThrow("Ya existe una cuenta con este correo electrónico");
+
+    // 3. Invalid credentials rejected
+    await expect(
+      t.mutation(api.auth.signInWithPassword, {
+        email: "admin@solarkit.com",
+        password: "wrongpassword",
+      }),
+    ).rejects.toThrow("Correo o contraseña incorrectos");
+
+    // 4. Successful login with correct password
+    const signInResult = await t.mutation(api.auth.signInWithPassword, {
+      email: "admin@solarkit.com",
+      password: "secretpassword123",
+    });
+    expect(signInResult.status).toBe("complete");
+    expect(signInResult.tokens.accessToken).toBeDefined();
+
+    const asLoggedInUser = t.withIdentity(sessionIdentity(signInResult.tokens));
+    expect(await asLoggedInUser.query(api.auth.isAuthenticated, {})).toBe(true);
+  });
+
   it("enforces admin role on product and settings mutations while keeping active catalog public", async () => {
     const t = setupTestBackend();
 
@@ -466,5 +518,36 @@ describe("SolarKit Convex backend", () => {
     const snapshot = await t.query(internal.exportData.dumpAll, {});
     expect(snapshot.products.length).toBe(firstSeed.insertedProducts);
     expect(snapshot.settings).toHaveLength(1);
+  });
+
+  it("promotes initial admin when no admin exists, and rejects further promotions", async () => {
+    const t = setupTestBackend();
+
+    const user1 = await signUpGoogleTestUser(t, {
+      id: "u1",
+      email: "first@example.com",
+      name: "First User",
+    });
+
+    const user2 = await signUpGoogleTestUser(t, {
+      id: "u2",
+      email: "second@example.com",
+      name: "Second User",
+    });
+
+    // Promotes the first admin successfully
+    await t.mutation(api.users.promoteInitialAdmin, {
+      email: "first@example.com",
+    });
+
+    const user1Updated = await user1.asUser.query(api.users.getCurrentUser, {});
+    expect(user1Updated?.role).toBe("admin");
+
+    // Second attempt fails because an admin already exists
+    await expect(
+      t.mutation(api.users.promoteInitialAdmin, {
+        email: "second@example.com",
+      })
+    ).rejects.toThrow(/Ya existe un administrador/);
   });
 });
