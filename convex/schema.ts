@@ -30,6 +30,8 @@ export default defineSchema({
     image: v.optional(v.string()),
     role: vUserRole,
     profileCompleted: v.boolean(),
+    passwordHash: v.optional(v.string()),
+    salt: v.optional(v.string()),
   })
     .index("by_email", ["email"])
     .index("by_role", ["role"]),

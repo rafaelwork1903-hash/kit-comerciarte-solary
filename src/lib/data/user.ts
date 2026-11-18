@@ -42,6 +42,36 @@ export function useGoogleAuth() {
 }
 
 /**
+ * Trigger email/password sign-in or sign-up and establish authenticated session.
+ */
+export function usePasswordAuth() {
+  const signUpMutation = useMutation(api.auth.signUpWithPassword);
+  const signInMutation = useMutation(api.auth.signInWithPassword);
+  const { setSession, signOut } = useAuthActions();
+
+  return {
+    signUpWithPassword: async (input: {
+      name: string;
+      email: string;
+      password: string;
+    }) => {
+      const result = await signUpMutation(input);
+      await setSession(result.tokens);
+      return result;
+    },
+    signInWithPassword: async (input: {
+      email: string;
+      password: string;
+    }) => {
+      const result = await signInMutation(input);
+      await setSession(result.tokens);
+      return result;
+    },
+    signOut,
+  };
+}
+
+/**
  * Persist completed client contact details (`name`, `phone`, `ci`) after OAuth sign-in.
  */
 export function useCompleteProfile(): (

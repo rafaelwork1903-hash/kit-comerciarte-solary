@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowLeft, Inbox, Package, ShieldAlert, Wrench } from "lucide-react";
 import { Link } from "react-router";
 import { Badge } from "@/components/ui";
-import { GoogleSignInButton } from "@/features/auth/GoogleSignInButton";
+import { AuthSection } from "@/features/auth/AuthSection";
 import { useAllOrders, useAuthStatus, useCurrentUser } from "@/lib/data";
 import { AdminInventoryTab } from "./AdminInventoryTab";
 import { AdminMontajeTab } from "./AdminMontajeTab";
@@ -46,12 +46,11 @@ export function AdminPage() {
           <ArrowLeft className="h-4 w-4" />
           <span>Volver al catálogo</span>
         </Link>
-        <section className="rounded-[var(--radius-card)] border border-border bg-surface p-6 shadow-[var(--shadow-card)] space-y-4">
-          <h1 className="text-xl font-bold text-ink">Panel de administración</h1>
-          <p className="text-sm text-ink-muted">
-            Inicia sesión con la cuenta administradora de la tienda para gestionar inventario y atender pedidos.
-          </p>
-          <GoogleSignInButton fullWidth />
+        <section className="rounded-[var(--radius-card)] border border-border bg-surface p-6 shadow-[var(--shadow-card)]">
+          <AuthSection
+            title="Panel de administración"
+            description="Inicia sesión con la cuenta administradora de la tienda para gestionar inventario y atender pedidos."
+          />
         </section>
       </div>
     );

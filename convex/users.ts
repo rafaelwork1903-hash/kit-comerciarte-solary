@@ -11,6 +11,27 @@ const vGoogleMethod = v.object({
 });
 
 /**
+ * Internal callback invoked on password sign-in.
+ */
+export const onSignInPassword = internalMutation({
+  args: {
+    method: v.object({
+      name: v.literal("password"),
+      profile: v.object({
+        id: v.string(),
+        email: v.optional(v.string()),
+        name: v.optional(v.string()),
+      }),
+    }),
+    userId: v.id("users"),
+  },
+  returns: v.null(),
+  handler: async () => {
+    return null;
+  },
+});
+
+/**
  * Internal callback invoked once by Convex Auth when a Google account signs up.
  */
 export const createUserGoogle = internalMutation({
