@@ -11,6 +11,7 @@
 import type * as auth from "../auth.js";
 import type * as exportData from "../exportData.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_crypto from "../lib/crypto.js";
 import type * as lib_pricing from "../lib/pricing.js";
 import type * as orders from "../orders.js";
 import type * as products from "../products.js";
@@ -28,6 +29,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   exportData: typeof exportData;
   "lib/auth": typeof lib_auth;
+  "lib/crypto": typeof lib_crypto;
   "lib/pricing": typeof lib_pricing;
   orders: typeof orders;
   products: typeof products;

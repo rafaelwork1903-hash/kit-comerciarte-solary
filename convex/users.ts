@@ -175,3 +175,43 @@ export const setUserRole = internalMutation({
     return null;
   },
 });
+
+/**
+ * Permite promover al primer administrador del sistema si aún no existe ninguno.
+ * Una vez que existe al menos 1 administrador, queda bloqueada permanentemente.
+ */
+export const promoteInitialAdmin = mutation({
+  args: {
+    email: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const existingAdmin = await ctx.db
+      .query("users")
+      .withIndex("by_role", (q) => q.eq("role", "admin"))
+      .first();
+
+    if (existingAdmin !== null) {
+      throw new ConvexError({
+        code: "ADMIN_ALREADY_EXISTS",
+        message: "Ya existe un administrador registrado en el sistema.",
+      });
+    }
+
+    const email = args.email.trim().toLowerCase();
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_email", (q) => q.eq("email", email))
+      .first();
+
+    if (user === null) {
+      throw new ConvexError({
+        code: "USER_NOT_FOUND",
+        message: "No se encontró ningún usuario con ese correo.",
+      });
+    }
+
+    await ctx.db.patch("users", user._id, { role: "admin" });
+    return null;
+  },
+});

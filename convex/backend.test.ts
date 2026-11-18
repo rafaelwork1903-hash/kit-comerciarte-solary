@@ -519,4 +519,35 @@ describe("SolarKit Convex backend", () => {
     expect(snapshot.products.length).toBe(firstSeed.insertedProducts);
     expect(snapshot.settings).toHaveLength(1);
   });
+
+  it("promotes initial admin when no admin exists, and rejects further promotions", async () => {
+    const t = setupTestBackend();
+
+    const user1 = await signUpGoogleTestUser(t, {
+      id: "u1",
+      email: "first@example.com",
+      name: "First User",
+    });
+
+    const user2 = await signUpGoogleTestUser(t, {
+      id: "u2",
+      email: "second@example.com",
+      name: "Second User",
+    });
+
+    // Promotes the first admin successfully
+    await t.mutation(api.users.promoteInitialAdmin, {
+      email: "first@example.com",
+    });
+
+    const user1Updated = await user1.asUser.query(api.users.getCurrentUser, {});
+    expect(user1Updated?.role).toBe("admin");
+
+    // Second attempt fails because an admin already exists
+    await expect(
+      t.mutation(api.users.promoteInitialAdmin, {
+        email: "second@example.com",
+      })
+    ).rejects.toThrow(/Ya existe un administrador/);
+  });
 });
