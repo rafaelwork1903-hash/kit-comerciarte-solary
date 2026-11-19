@@ -1,9 +1,11 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type {
-  MontajeConfig,
+  CategoryDefinition,
+  KitPricingConfig,
   OrderItemInput,
   Product,
   ProductId,
+  ProductType,
 } from "./data";
 
 export type OfflineOrderSummaryItem = {
@@ -12,6 +14,7 @@ export type OfflineOrderSummaryItem = {
   qty: number;
   unitPrice: number;
   wattage: number;
+  type?: ProductType;
 };
 
 export type QueuedOrderStatus = "pending" | "error";
@@ -21,10 +24,13 @@ export type QueuedOrder = {
   items: OrderItemInput[];
   itemsSummary: OfflineOrderSummaryItem[];
   montaje: boolean;
+  garantia?: boolean;
+  isKit?: boolean;
   subtotal: number;
+  discount?: number;
   montajeCost: number;
+  garantiaCost?: number;
   total: number;
-  totalWattage: number;
   createdAt: number;
   status: QueuedOrderStatus;
   errorMessage?: string;
@@ -37,14 +43,19 @@ type CatalogSnapshotRecord =
       updatedAt: number;
     }
   | {
-      id: "montaje";
-      montaje: MontajeConfig;
+      id: "kitPricing";
+      kitPricing: KitPricingConfig;
+      updatedAt: number;
+    }
+  | {
+      id: "categories";
+      categories: CategoryDefinition[];
       updatedAt: number;
     };
 
 interface SolarKitDB extends DBSchema {
   catalogSnapshot: {
-    key: "products" | "montaje";
+    key: "products" | "kitPricing" | "categories";
     value: CatalogSnapshotRecord;
   };
   orderQueue: {
@@ -115,30 +126,58 @@ export async function loadCachedProducts(): Promise<{
   };
 }
 
-export async function saveCachedMontaje(
-  montaje: MontajeConfig,
+export async function saveCachedKitPricing(
+  kitPricing: KitPricingConfig,
 ): Promise<number> {
   const updatedAt = Date.now();
   const db = await getOfflineDb();
   await db.put("catalogSnapshot", {
-    id: "montaje",
-    montaje,
+    id: "kitPricing",
+    kitPricing,
     updatedAt,
   });
   return updatedAt;
 }
 
-export async function loadCachedMontaje(): Promise<{
-  montaje: MontajeConfig;
+export async function loadCachedKitPricing(): Promise<{
+  kitPricing: KitPricingConfig;
   updatedAt: number;
 } | null> {
   const db = await getOfflineDb();
-  const record = await db.get("catalogSnapshot", "montaje");
-  if (!record || record.id !== "montaje") {
+  const record = await db.get("catalogSnapshot", "kitPricing");
+  if (!record || record.id !== "kitPricing") {
     return null;
   }
   return {
-    montaje: record.montaje,
+    kitPricing: record.kitPricing,
+    updatedAt: record.updatedAt,
+  };
+}
+
+export async function saveCachedCategories(
+  categories: CategoryDefinition[],
+): Promise<number> {
+  const updatedAt = Date.now();
+  const db = await getOfflineDb();
+  await db.put("catalogSnapshot", {
+    id: "categories",
+    categories,
+    updatedAt,
+  });
+  return updatedAt;
+}
+
+export async function loadCachedCategories(): Promise<{
+  categories: CategoryDefinition[];
+  updatedAt: number;
+} | null> {
+  const db = await getOfflineDb();
+  const record = await db.get("catalogSnapshot", "categories");
+  if (!record || record.id !== "categories") {
+    return null;
+  }
+  return {
+    categories: record.categories,
     updatedAt: record.updatedAt,
   };
 }

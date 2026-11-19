@@ -2,7 +2,8 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import {
   calculateOrderTotals,
-  type MontajeSetting,
+  isKitComposition,
+  type KitPricing,
   type OrderTotals,
   type Product,
   type ProductId,
@@ -21,30 +22,36 @@ export type KitSummary = OrderTotals & {
 type KitStoreState = {
   items: KitItem[];
   montaje: boolean;
+  garantia: boolean;
   addProduct: (product: Product) => void;
   setQuantity: (productId: ProductId, qty: number) => void;
   removeProduct: (productId: ProductId) => void;
   toggleMontaje: (enabled?: boolean) => void;
+  toggleGarantia: (enabled?: boolean) => void;
   syncCatalogProducts: (products: Product[]) => void;
   clearKit: () => void;
 };
 
 /**
- * Compute aggregate wattage, item count, subtotal, montaje cost, and final total.
+ * Compute kit detection, item count, subtotal, kit discount, panel-tiered montaje,
+ * 5% warranty (when montaje is selected), and final total.
  */
 export function calculateKitSummary(
   items: KitItem[],
   montaje: boolean,
-  montajeSetting: MontajeSetting | null,
+  garantia: boolean,
+  pricing: KitPricing | null,
 ): KitSummary {
   const totals = calculateOrderTotals({
     items: items.map((entry) => ({
       qty: entry.qty,
       unitPrice: entry.product.price,
       wattage: entry.product.wattage,
+      type: entry.product.type,
     })),
     montaje,
-    montajeSetting,
+    garantia,
+    pricing,
   });
 
   const itemCount = items.reduce((sum, entry) => sum + entry.qty, 0);
@@ -56,11 +63,21 @@ export function calculateKitSummary(
   };
 }
 
+function withItems(nextItems: KitItem[]) {
+  const stillKit = isKitComposition(
+    nextItems.map((entry) => ({ type: entry.product.type, qty: entry.qty })),
+  );
+  return stillKit
+    ? { items: nextItems }
+    : { items: nextItems, montaje: false, garantia: false };
+}
+
 export const useKitStore = create<KitStoreState>()(
   persist(
     (set) => ({
       items: [],
       montaje: false,
+      garantia: false,
 
       addProduct: (product) =>
         set((state) => {
@@ -100,21 +117,17 @@ export const useKitStore = create<KitStoreState>()(
 
           const sanitizedQty = Math.floor(qty);
           if (sanitizedQty <= 0) {
-            return {
-              items: state.items.filter(
-                (entry) => entry.product._id !== productId,
-              ),
-            };
+            return withItems(
+              state.items.filter((entry) => entry.product._id !== productId),
+            );
           }
 
           const existing = state.items[existingIndex];
           const clampedQty = Math.min(existing.product.stock, sanitizedQty);
           if (clampedQty <= 0) {
-            return {
-              items: state.items.filter(
-                (entry) => entry.product._id !== productId,
-              ),
-            };
+            return withItems(
+              state.items.filter((entry) => entry.product._id !== productId),
+            );
           }
 
           const nextItems = [...state.items];
@@ -123,16 +136,31 @@ export const useKitStore = create<KitStoreState>()(
         }),
 
       removeProduct: (productId) =>
-        set((state) => ({
-          items: state.items.filter(
-            (entry) => entry.product._id !== productId,
+        set((state) =>
+          withItems(
+            state.items.filter((entry) => entry.product._id !== productId),
           ),
-        })),
+        ),
 
       toggleMontaje: (enabled) =>
-        set((state) => ({
-          montaje: typeof enabled === "boolean" ? enabled : !state.montaje,
-        })),
+        set((state) => {
+          const nextMontaje =
+            typeof enabled === "boolean" ? enabled : !state.montaje;
+          return {
+            montaje: nextMontaje,
+            garantia: nextMontaje ? state.garantia : false,
+          };
+        }),
+
+      toggleGarantia: (enabled) =>
+        set((state) => {
+          if (!state.montaje) {
+            return { garantia: false };
+          }
+          const nextGarantia =
+            typeof enabled === "boolean" ? enabled : !state.garantia;
+          return { garantia: nextGarantia };
+        }),
 
       syncCatalogProducts: (products) =>
         set((state) => {
@@ -157,10 +185,10 @@ export const useKitStore = create<KitStoreState>()(
             nextItems.push({ product: latest, qty: clampedQty });
           }
 
-          return changed ? { items: nextItems } : state;
+          return changed ? withItems(nextItems) : state;
         }),
 
-      clearKit: () => set({ items: [], montaje: false }),
+      clearKit: () => set({ items: [], montaje: false, garantia: false }),
     }),
     {
       name: "solarkit-kit-draft-v1",
@@ -168,6 +196,7 @@ export const useKitStore = create<KitStoreState>()(
       partialize: (state) => ({
         items: state.items,
         montaje: state.montaje,
+        garantia: state.garantia,
       }),
     },
   ),

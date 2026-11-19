@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Eye,
   EyeOff,
+  FolderPlus,
   Pencil,
   Plus,
   Search,
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui";
 import {
   useAllProducts,
+  useCategories,
   useRemoveProduct,
   useToggleProductActive,
   type Product,
@@ -23,12 +25,15 @@ import {
 import {
   formatCompactWattage,
   formatCurrency,
-  PRODUCT_TYPE_SINGULAR,
+  formatInverterVoltage,
+  getProductTypeSingular,
 } from "@/lib/format";
+import { AdminCategoryManager } from "./AdminCategoryManager";
 import { AdminProductForm } from "./AdminProductForm";
 
 export function AdminInventoryTab() {
   const { products, isLoading } = useAllProducts();
+  const { categories } = useCategories();
   const toggleActive = useToggleProductActive();
   const removeProduct = useRemoveProduct();
 
@@ -38,13 +43,15 @@ export function AdminInventoryTab() {
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<ProductId | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [showCategoryManager, setShowCategoryManager] = useState(false);
 
   const normalizedSearch = search.trim().toLowerCase();
   const visibleProducts = (products ?? []).filter((product) => {
     if (!normalizedSearch) return true;
     return (
       product.name.toLowerCase().includes(normalizedSearch) ||
-      product.brand.toLowerCase().includes(normalizedSearch)
+      product.brand.toLowerCase().includes(normalizedSearch) ||
+      product.type.toLowerCase().includes(normalizedSearch)
     );
   });
 
@@ -93,18 +100,36 @@ export function AdminInventoryTab() {
           />
         </div>
 
-        <Button
-          variant="primary"
-          size="md"
-          onClick={() => {
-            setEditingProduct(null);
-            setIsCreating(true);
-          }}
-        >
-          <Plus className="h-4 w-4" />
-          <span>Nuevo equipo</span>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={() => setShowCategoryManager((prev) => !prev)}
+          >
+            <FolderPlus className="h-4 w-4 text-action" />
+            <span>Categorías ({categories.length})</span>
+          </Button>
+
+          <Button
+            variant="primary"
+            size="md"
+            onClick={() => {
+              setEditingProduct(null);
+              setIsCreating(true);
+            }}
+          >
+            <Plus className="h-4 w-4" />
+            <span>Nuevo equipo</span>
+          </Button>
+        </div>
       </div>
+
+      {showCategoryManager ? (
+        <AdminCategoryManager
+          categories={categories}
+          onClose={() => setShowCategoryManager(false)}
+        />
+      ) : null}
 
       {showForm ? (
         <AdminProductForm
@@ -153,6 +178,13 @@ export function AdminInventoryTab() {
           {visibleProducts.map((product) => {
             const isBusy = busyId === product._id;
             const isConfirmingDelete = confirmDeleteId === product._id;
+            const inverterVoltage =
+              product.type === "inversor"
+                ? formatInverterVoltage(
+                    product.inputVoltage,
+                    product.outputVoltage,
+                  )
+                : null;
 
             return (
               <article
@@ -176,8 +208,11 @@ export function AdminInventoryTab() {
                       </Badge>
                     </div>
                     <p className="text-xs text-ink-muted tabular-nums">
-                      {product.brand} · {PRODUCT_TYPE_SINGULAR[product.type]} ·{" "}
-                      {formatCompactWattage(product.wattage)} ·{" "}
+                      {product.brand} · {getProductTypeSingular(product.type)} ·{" "}
+                      {product.wattage > 0
+                        ? `${formatCompactWattage(product.wattage)} · `
+                        : "Sin wataje · "}
+                      {inverterVoltage ? `${inverterVoltage} · ` : ""}
                       <strong className="text-ink">
                         {formatCurrency(product.price)}
                       </strong>{" "}

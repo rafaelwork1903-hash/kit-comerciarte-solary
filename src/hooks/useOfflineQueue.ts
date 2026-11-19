@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createOrder, type CreateOrderInput } from "@/lib/data";
 import {
+  createClientOrderId,
+  extractConvexErrorMessage,
+  isNetworkError,
+} from "@/lib/errors";
+import {
   deleteQueuedOrder,
   listQueuedOrders,
   putQueuedOrder,
@@ -11,58 +16,15 @@ import { useOnlineStatus } from "./useOnlineStatus";
 
 export type EnqueueOrderDraft = CreateOrderInput & {
   itemsSummary: OfflineOrderSummaryItem[];
+  isKit?: boolean;
   subtotal: number;
+  discount?: number;
   montajeCost: number;
+  garantiaCost?: number;
   total: number;
-  totalWattage: number;
 };
 
 export type OrderSubmitter = (input: CreateOrderInput) => Promise<unknown>;
-
-function createClientOrderId(): string {
-  if (
-    typeof crypto !== "undefined" &&
-    typeof crypto.randomUUID === "function"
-  ) {
-    return crypto.randomUUID();
-  }
-  return `ord-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function isNetworkFailure(error: unknown): boolean {
-  if (typeof navigator !== "undefined" && !navigator.onLine) {
-    return true;
-  }
-  if (error instanceof TypeError) {
-    return true;
-  }
-  if (error instanceof Error) {
-    const msg = error.message.toLowerCase();
-    return (
-      msg.includes("network") ||
-      msg.includes("failed to fetch") ||
-      msg.includes("offline") ||
-      msg.includes("timeout")
-    );
-  }
-  return false;
-}
-
-function extractReadableError(error: unknown): string {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "data" in error &&
-    typeof (error as { data?: unknown }).data === "object" &&
-    (error as { data?: { message?: unknown } }).data?.message
-  ) {
-    return String((error as { data: { message: unknown } }).data.message);
-  }
-  if (error instanceof Error && error.message.trim().length > 0) {
-    return error.message;
-  }
-  return "No se pudo confirmar el pedido pendiente";
-}
 
 export type UseOfflineQueueOptions = {
   canSync?: boolean;
@@ -121,10 +83,13 @@ export function useOfflineQueue(options: UseOfflineQueueOptions = {}) {
         items: draft.items,
         itemsSummary: draft.itemsSummary,
         montaje: draft.montaje,
+        garantia: draft.garantia,
+        isKit: draft.isKit,
         subtotal: draft.subtotal,
+        discount: draft.discount,
         montajeCost: draft.montajeCost,
+        garantiaCost: draft.garantiaCost,
         total: draft.total,
-        totalWattage: draft.totalWattage,
         createdAt: Date.now(),
         status: "pending",
       };
@@ -165,13 +130,16 @@ export function useOfflineQueue(options: UseOfflineQueueOptions = {}) {
               await submitterRef.current({
                 items: order.items,
                 montaje: order.montaje,
+                ...(order.garantia !== undefined
+                  ? { garantia: order.garantia }
+                  : {}),
                 clientOrderId: order.clientOrderId,
               });
               await deleteQueuedOrder(order.clientOrderId);
               syncedCount += 1;
               onSyncedRef.current?.(order);
             } catch (error) {
-              if (isNetworkFailure(error)) {
+              if (isNetworkError(error)) {
                 // Stop flushing remaining items while network is unstable.
                 await putQueuedOrder({
                   ...order,
@@ -184,7 +152,10 @@ export function useOfflineQueue(options: UseOfflineQueueOptions = {}) {
               await putQueuedOrder({
                 ...order,
                 status: "error",
-                errorMessage: extractReadableError(error),
+                errorMessage: extractConvexErrorMessage(
+                  error,
+                  "No se pudo confirmar el pedido pendiente",
+                ),
               });
             }
           }

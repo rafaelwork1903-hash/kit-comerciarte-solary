@@ -1,35 +1,62 @@
 import { format, formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
-import type { OrderStatus, ProductType } from "@/lib/data";
+import {
+  SYSTEM_CATEGORIES,
+  type HouseVoltage,
+  type InverterVoltage,
+  type OrderStatus,
+  type ProductType,
+} from "@/lib/data";
 
-export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
-  panel: "Paneles",
-  inversor: "Inversores",
-  bateria: "Baterías",
-  controlador: "Controladores",
-  accesorio: "Accesorios",
+const SYSTEM_LABEL_BY_KEY = new Map<string, string>(
+  SYSTEM_CATEGORIES.map((category) => [category.key, category.label]),
+);
+
+const SYSTEM_SINGULAR_BY_KEY = new Map<string, string>(
+  SYSTEM_CATEGORIES.map((category) => [category.key, category.singular]),
+);
+
+export function getProductTypeLabel(type: ProductType): string {
+  return SYSTEM_LABEL_BY_KEY.get(type) ?? type;
+}
+
+export function getProductTypeSingular(type: ProductType): string {
+  return SYSTEM_SINGULAR_BY_KEY.get(type) ?? type;
+}
+
+export const INVERTER_VOLTAGE_LABELS: Record<InverterVoltage, string> = {
+  "110": "110 V",
+  "220": "220 V",
+  dual: "110 V / 220 V",
 };
 
-export const PRODUCT_TYPE_SINGULAR: Record<ProductType, string> = {
-  panel: "Panel",
-  inversor: "Inversor",
-  bateria: "Batería",
-  controlador: "Controlador",
-  accesorio: "Accesorio",
+export const HOUSE_VOLTAGE_LABELS: Record<HouseVoltage, string> = {
+  "110": "Solo 110 V (Monofásico)",
+  "220": "Posee 220 V (110 V / 220 V)",
 };
-
-export const PRODUCT_TYPES_ORDER: ProductType[] = [
-  "panel",
-  "inversor",
-  "bateria",
-  "controlador",
-  "accesorio",
-];
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pendiente: "Pendiente",
   atendido: "Atendido",
 };
+
+/**
+ * Format an inverter's charging (input) and household supply (output) voltage spec.
+ */
+export function formatInverterVoltage(
+  inputVoltage?: InverterVoltage,
+  outputVoltage?: InverterVoltage,
+): string | null {
+  if (!inputVoltage && !outputVoltage) return null;
+  if (inputVoltage && inputVoltage === outputVoltage) {
+    return INVERTER_VOLTAGE_LABELS[inputVoltage];
+  }
+  const inputLabel = inputVoltage ? INVERTER_VOLTAGE_LABELS[inputVoltage] : "—";
+  const outputLabel = outputVoltage
+    ? INVERTER_VOLTAGE_LABELS[outputVoltage]
+    : "—";
+  return `Carga ${inputLabel} · Salida ${outputLabel}`;
+}
 
 const currencyFormatter = new Intl.NumberFormat("en-US", {
   style: "currency",

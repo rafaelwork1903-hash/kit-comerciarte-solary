@@ -5,13 +5,14 @@ import {
   Clock,
   RefreshCw,
   ShoppingBag,
+  Sun,
   Trash2,
 } from "lucide-react";
 import { Link } from "react-router";
 import { Badge, Button } from "@/components/ui";
 import { AuthSection } from "@/features/auth/AuthSection";
 import type { QueuedOrder } from "@/lib/offlineDb";
-import { useAuthStatus, useMyOrders } from "@/lib/data";
+import { isKitComposition, useAuthStatus, useMyOrders } from "@/lib/data";
 import {
   formatCurrency,
   formatOrderRelativeTime,
@@ -82,6 +83,9 @@ export function MyOrdersPage({
 
           {queuedOrders.map((queued) => {
             const isError = queued.status === "error";
+            const isKit =
+              queued.isKit ?? isKitComposition(queued.itemsSummary);
+
             return (
               <article
                 key={queued.clientOrderId}
@@ -105,13 +109,21 @@ export function MyOrdersPage({
                           En cola local
                         </Badge>
                       )}
+                      {isKit ? (
+                        <Badge
+                          tone="info"
+                          icon={<Sun className="h-3.5 w-3.5" />}
+                        >
+                          Kit solar
+                        </Badge>
+                      ) : null}
                       <span className="text-xs text-ink-muted">
                         Guardado {formatOrderRelativeTime(queued.createdAt)}
                       </span>
                     </div>
                     <p className="text-xs text-ink-muted tabular-nums">
-                      {formatWattage(queued.totalWattage)} ·{" "}
                       {queued.montaje ? "Con montaje" : "Sin montaje"}
+                      {queued.garantia ? " · +Garantía 5%" : ""}
                     </p>
                   </div>
 
@@ -131,6 +143,11 @@ export function MyOrdersPage({
                           {item.qty}×
                         </span>{" "}
                         {item.name}
+                        {item.wattage > 0 ? (
+                          <span className="ml-1.5 text-xs font-medium text-info-fg tabular-nums">
+                            ({formatWattage(item.wattage * item.qty)})
+                          </span>
+                        ) : null}
                       </span>
                       <span className="shrink-0 text-xs text-ink-muted tabular-nums">
                         {formatCurrency(item.unitPrice * item.qty)}
@@ -221,6 +238,8 @@ export function MyOrdersPage({
           <div className="space-y-3">
             {orders.map((order) => {
               const isAttended = order.status === "atendido";
+              const isKit = order.isKit ?? isKitComposition(order.items);
+
               return (
                 <article
                   key={order._id}
@@ -241,14 +260,28 @@ export function MyOrdersPage({
                         >
                           {ORDER_STATUS_LABELS[order.status]}
                         </Badge>
+                        {isKit ? (
+                          <Badge
+                            tone="info"
+                            icon={<Sun className="h-3.5 w-3.5" />}
+                          >
+                            Kit solar
+                          </Badge>
+                        ) : null}
                         <span className="text-xs text-ink-muted tabular-nums">
                           {formatOrderTimestamp(order.createdAt)}
                         </span>
                       </div>
-                      <p className="text-xs text-ink-muted">
+                      <p className="text-xs text-ink-muted tabular-nums">
                         {order.montaje
                           ? `Incluye montaje (${formatCurrency(order.montajeCost)})`
                           : "Retiro sin montaje"}
+                        {order.garantia && order.garantiaCost
+                          ? ` · Garantía 5% (${formatCurrency(order.garantiaCost)})`
+                          : ""}
+                        {order.discount && order.discount > 0
+                          ? ` · Descuento kit (-${formatCurrency(order.discount)})`
+                          : ""}
                       </p>
                     </div>
 
@@ -268,6 +301,11 @@ export function MyOrdersPage({
                             {item.qty}×
                           </span>{" "}
                           {item.name}
+                          {item.wattage && item.wattage > 0 ? (
+                            <span className="ml-1.5 text-xs font-medium text-info-fg tabular-nums">
+                              ({formatWattage(item.wattage * item.qty)})
+                            </span>
+                          ) : null}
                         </span>
                         <span className="shrink-0 text-xs text-ink-muted tabular-nums">
                           {formatCurrency(item.unitPrice * item.qty)}

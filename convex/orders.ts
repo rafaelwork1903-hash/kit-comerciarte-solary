@@ -2,12 +2,19 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import { requireAdmin, requireAuthUser } from "./lib/auth";
-import { calculateOrderTotals } from "./lib/pricing";
+import { loadKitPricing } from "./lib/kitPricingDb";
+import {
+  buildVoltageConflictMessage,
+  calculateOrderTotals,
+  findVoltageConflicts,
+  type InverterVoltage,
+} from "./lib/pricing";
 import { vOrderStatus } from "./schema";
 
 /**
  * Create a new order for the authenticated client with server-validated prices,
- * stock verification/decrement, and montaje calculation.
+ * stock verification/decrement, voltage compatibility guard, kit detection,
+ * kit discount, panel-tiered montaje, and 5% warranty calculation.
  */
 export const create = mutation({
   args: {
@@ -18,15 +25,22 @@ export const create = mutation({
       }),
     ),
     montaje: v.boolean(),
+    garantia: v.optional(v.boolean()),
     clientOrderId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
 
-    if (!user.profileCompleted) {
+    if (
+      !user.profileCompleted ||
+      !user.address ||
+      user.address.trim().length === 0 ||
+      !user.houseVoltage
+    ) {
       throw new ConvexError({
         code: "PROFILE_INCOMPLETE",
-        message: "Completa tus datos de contacto antes de confirmar el pedido",
+        message:
+          "Completa tus datos de contacto, dirección y voltaje de tu vivienda antes de confirmar el pedido",
       });
     }
 
@@ -38,6 +52,7 @@ export const create = mutation({
           q.eq("userId", user._id).eq("clientOrderId", clientOrderId),
         )
         .unique();
+
       if (existingOrder !== null) {
         return existingOrder;
       }
@@ -46,11 +61,10 @@ export const create = mutation({
     if (args.items.length === 0) {
       throw new ConvexError({
         code: "EMPTY_ORDER",
-        message: "El kit debe incluir al menos un producto",
+        message: "El pedido debe incluir al menos un producto",
       });
     }
 
-    // Aggregate duplicate productId entries so stock validation cannot be bypassed.
     const requestedByProduct = new Map<Id<"products">, number>();
     for (const item of args.items) {
       if (!Number.isInteger(item.qty) || item.qty <= 0) {
@@ -70,6 +84,14 @@ export const create = mutation({
       name: string;
       qty: number;
       unitPrice: number;
+      type: string;
+      wattage: number;
+    }> = [];
+    const voltageInspectionItems: Array<{
+      name: string;
+      type: string;
+      inputVoltage?: InverterVoltage;
+      outputVoltage?: InverterVoltage;
     }> = [];
     const stockUpdates: Array<{ productId: Id<"products">; nextStock: number }> =
       [];
@@ -98,6 +120,14 @@ export const create = mutation({
         name: product.name,
         qty,
         unitPrice: product.price,
+        type: product.type,
+        wattage: product.wattage,
+      });
+      voltageInspectionItems.push({
+        name: product.name,
+        type: product.type,
+        inputVoltage: product.inputVoltage,
+        outputVoltage: product.outputVoltage,
       });
       stockUpdates.push({
         productId: product._id,
@@ -105,17 +135,24 @@ export const create = mutation({
       });
     }
 
-    const montajeDoc = await ctx.db
-      .query("settings")
-      .withIndex("by_key", (q) => q.eq("key", "montaje"))
-      .unique();
+    const voltageConflicts = findVoltageConflicts(
+      voltageInspectionItems,
+      user.houseVoltage,
+    );
+    if (voltageConflicts.length > 0) {
+      throw new ConvexError({
+        code: "VOLTAGE_INCOMPATIBLE",
+        message: buildVoltageConflictMessage(voltageConflicts),
+      });
+    }
 
-    const { subtotal, montajeCost, total } = calculateOrderTotals({
+    const pricing = await loadKitPricing(ctx);
+
+    const totals = calculateOrderTotals({
       items: resolvedItems,
       montaje: args.montaje,
-      montajeSetting: montajeDoc
-        ? { mode: montajeDoc.mode, value: montajeDoc.value }
-        : null,
+      garantia: args.garantia === true,
+      pricing,
     });
 
     for (const update of stockUpdates) {
@@ -127,12 +164,18 @@ export const create = mutation({
     const orderId = await ctx.db.insert("orders", {
       userId: user._id,
       items: resolvedItems,
-      montaje: args.montaje,
-      montajeCost,
-      subtotal,
-      total,
+      montaje: totals.montajeApplied,
+      montajeCost: totals.montajeCost,
+      garantia: totals.garantiaApplied,
+      garantiaCost: totals.garantiaCost,
+      discount: totals.discount,
+      isKit: totals.isKit,
+      subtotal: totals.subtotal,
+      total: totals.total,
       status: "pendiente",
       createdAt: Date.now(),
+      deliveryAddress: user.address,
+      houseVoltage: user.houseVoltage,
       ...(clientOrderId !== undefined ? { clientOrderId } : {}),
     });
 
@@ -201,6 +244,8 @@ export const listAll = query({
               email: customer.email,
               phone: customer.phone ?? null,
               ci: customer.ci ?? null,
+              address: order.deliveryAddress ?? customer.address ?? null,
+              houseVoltage: order.houseVoltage ?? customer.houseVoltage ?? null,
             }
           : null,
       };

@@ -128,7 +128,36 @@ describe("PasswordAuthForm", () => {
         password: "segura123",
       });
       expect(
-        screen.getByText("Ya existe una cuenta registrada con este correo electrónico.")
+        screen.getByText(
+          "Ya existe una cuenta registrada con este correo electrónico. Cambia a «Iniciar sesión» para ingresar.",
+        ),
+      ).toBeTruthy();
+    });
+  });
+
+  it("maps raw Convex INVALID_CREDENTIALS error into a clear, readable Spanish message", async () => {
+    signInWithPasswordMock.mockRejectedValueOnce(
+      new Error(
+        '[CONVEX M(auth:signInWithPassword)] [Request ID: 999] Server Error Uncaught ConvexError: {"code":"INVALID_CREDENTIALS","message":"Correo o contraseña incorrectos"}',
+      ),
+    );
+
+    render(<PasswordAuthForm />);
+
+    fireEvent.change(screen.getByLabelText(/Correo electrónico/i), {
+      target: { value: "admin@solarkit.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Contraseña"), {
+      target: { value: "claveerronea" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Ingresar a mi cuenta" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "El correo electrónico o la contraseña son incorrectos. Verifica tus datos e inténtalo de nuevo.",
+        ),
       ).toBeTruthy();
     });
   });

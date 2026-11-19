@@ -1,8 +1,14 @@
 import { useState } from "react";
-import { ArrowLeft, LogOut, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowLeft, LogOut, MapPin, ShieldCheck, UserCheck, Zap } from "lucide-react";
 import { Link } from "react-router";
 import { Badge, Button } from "@/components/ui";
-import { useAuthStatus, useCurrentUser, useGoogleAuth } from "@/lib/data";
+import {
+  isUserProfileComplete,
+  useAuthStatus,
+  useCurrentUser,
+  useGoogleAuth,
+} from "@/lib/data";
+import { HOUSE_VOLTAGE_LABELS } from "@/lib/format";
 import { AuthSection } from "./AuthSection";
 import { ProfileWizard } from "./ProfileWizard";
 
@@ -40,7 +46,8 @@ export function ProfilePage() {
     );
   }
 
-  const showWizard = !user.profileCompleted || isEditing;
+  const profileComplete = isUserProfileComplete(user);
+  const showWizard = !profileComplete || isEditing;
 
   return (
     <div className="mx-auto max-w-xl px-4 py-6 space-y-5">
@@ -93,11 +100,12 @@ export function ProfilePage() {
         <ProfileWizard
           user={user}
           title={
-            user.profileCompleted
+            profileComplete
               ? "Actualizar tus datos"
-              : "Completa tus datos en 3 pasos"
+              : "Completa tus datos en 4 pasos"
           }
           onCompleted={() => setIsEditing(false)}
+          onCancel={profileComplete ? () => setIsEditing(false) : undefined}
         />
       ) : (
         <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-[var(--shadow-card)] space-y-4">
@@ -132,6 +140,27 @@ export function ProfilePage() {
               <dt className="text-xs font-semibold text-ink-muted">CI</dt>
               <dd className="mt-0.5 font-medium text-ink tabular-nums">
                 {user.ci}
+              </dd>
+            </div>
+          </dl>
+
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-border pt-4 text-sm">
+            <div>
+              <dt className="text-xs font-semibold text-ink-muted flex items-center gap-1">
+                <MapPin className="h-3.5 w-3.5 text-ink-subtle" />
+                <span>Dirección de la vivienda</span>
+              </dt>
+              <dd className="mt-0.5 font-medium text-ink">{user.address}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-ink-muted flex items-center gap-1">
+                <Zap className="h-3.5 w-3.5 text-action" />
+                <span>Corriente de la vivienda</span>
+              </dt>
+              <dd className="mt-0.5 font-medium text-ink tabular-nums">
+                {user.houseVoltage
+                  ? HOUSE_VOLTAGE_LABELS[user.houseVoltage]
+                  : "No especificada"}
               </dd>
             </div>
           </dl>

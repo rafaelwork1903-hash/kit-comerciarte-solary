@@ -1,19 +1,40 @@
-import { Minus, Plus, Trash2, Wrench, Zap } from "lucide-react";
-import { Button } from "@/components/ui";
+import {
+  Minus,
+  Plus,
+  ShieldCheck,
+  Sun,
+  Tag,
+  Trash2,
+  Wrench,
+  Zap,
+} from "lucide-react";
+import { Badge, Button } from "@/components/ui";
 import { CheckoutSection } from "@/features/checkout/CheckoutSection";
 import type { EnqueueOrderDraft } from "@/hooks/useOfflineQueue";
-import { calculateMontajeCost, type MontajeConfig } from "@/lib/data";
-import { formatCurrency, formatWattage } from "@/lib/format";
+import {
+  calculateMontajeCost,
+  DEFAULT_KIT_PRICING,
+  GARANTIA_RATE,
+  isMontajeConfigured,
+  roundCurrency,
+  type KitPricingConfig,
+} from "@/lib/data";
+import {
+  formatCompactWattage,
+  formatCurrency,
+  formatWattage,
+  getProductTypeSingular,
+} from "@/lib/format";
 import { calculateKitSummary, useKitStore } from "@/stores/kitStore";
 
 export function KitSummaryPanel({
-  montajeSetting,
+  kitPricing,
   isOnline,
   enqueueOrder,
   onOrderConfirmed,
   flat = false,
 }: {
-  montajeSetting: MontajeConfig | null;
+  kitPricing: KitPricingConfig | null;
   isOnline: boolean;
   enqueueOrder: (draft: EnqueueOrderDraft) => Promise<unknown>;
   onOrderConfirmed?: () => void;
@@ -21,23 +42,31 @@ export function KitSummaryPanel({
 }) {
   const items = useKitStore((state) => state.items);
   const montaje = useKitStore((state) => state.montaje);
+  const garantia = useKitStore((state) => state.garantia);
   const setQuantity = useKitStore((state) => state.setQuantity);
   const removeProduct = useKitStore((state) => state.removeProduct);
   const toggleMontaje = useKitStore((state) => state.toggleMontaje);
+  const toggleGarantia = useKitStore((state) => state.toggleGarantia);
   const clearKit = useKitStore((state) => state.clearKit);
 
-  const summary = calculateKitSummary(items, montaje, montajeSetting);
+  const effectivePricing = kitPricing ?? DEFAULT_KIT_PRICING;
+  const summary = calculateKitSummary(
+    items,
+    montaje,
+    garantia,
+    effectivePricing,
+  );
+  const canOfferMontaje =
+    summary.isKit && isMontajeConfigured(effectivePricing);
   const montajePreviewCost = calculateMontajeCost(
-    summary.subtotal,
-    true,
-    montajeSetting,
+    summary.panelCount,
+    effectivePricing,
+  );
+  const garantiaPreviewCost = roundCurrency(
+    (summary.subtotal - summary.discount + montajePreviewCost) * GARANTIA_RATE,
   );
 
-  const montajeSubtitle = !montajeSetting
-    ? "Tarifa estándar de tienda"
-    : montajeSetting.mode === "porcentaje"
-      ? `${montajeSetting.value}% sobre subtotal`
-      : `Tarifa fija (${formatCurrency(montajeSetting.value)})`;
+  const wattageItems = items.filter((entry) => entry.product.wattage > 0);
 
   return (
     <section
@@ -49,12 +78,22 @@ export function KitSummaryPanel({
       }
     >
       <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
-        <div>
-          <h2 className="text-lg font-bold text-ink">Tu Kit Solar</h2>
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="text-lg font-bold text-ink">Tu Kit Solar</h2>
+            {summary.isKit ? (
+              <Badge
+                tone="info"
+                icon={<Sun className="h-3.5 w-3.5" strokeWidth={2.2} />}
+              >
+                Kit solar
+              </Badge>
+            ) : null}
+          </div>
           <p className="text-xs text-ink-muted tabular-nums">
             {summary.itemCount === 0
               ? "Sin equipos agregados"
-              : `${summary.itemCount} ${summary.itemCount === 1 ? "equipo" : "equipos"} · ${formatWattage(summary.totalWattage)}`}
+              : `${summary.itemCount} ${summary.itemCount === 1 ? "equipo" : "equipos"}${summary.panelCount > 0 ? ` · ${summary.panelCount} ${summary.panelCount === 1 ? "panel" : "paneles"}` : ""}`}
           </p>
         </div>
 
@@ -74,7 +113,7 @@ export function KitSummaryPanel({
             Arma tu sistema paso a paso
           </p>
           <p className="text-xs text-ink-muted leading-relaxed">
-            Suma paneles, inversores, baterías o accesorios del catálogo para ver el wataje y precio total aquí.
+            Combina paneles, inversor y batería para formar un Kit Solar con descuento, montaje por cantidad de paneles y garantía.
           </p>
         </div>
       ) : (
@@ -89,11 +128,22 @@ export function KitSummaryPanel({
                   {product.name}
                 </p>
                 <p className="text-xs text-ink-muted tabular-nums">
-                  {formatCurrency(product.price)} c/u
-                  {product.wattage > 0
-                    ? ` · ${formatWattage(product.wattage * qty)}`
-                    : ""}
+                  {formatCurrency(product.price)} c/u ·{" "}
+                  {getProductTypeSingular(product.type)}
                 </p>
+                {product.wattage > 0 ? (
+                  <p className="text-xs font-semibold text-info-fg tabular-nums">
+                    Potencia:{" "}
+                    {qty > 1
+                      ? `${qty} × ${formatCompactWattage(product.wattage)} = ${formatWattage(product.wattage * qty)}`
+                      : formatWattage(product.wattage)}
+                  </p>
+                ) : (
+                  <p className="text-xs text-ink-subtle">
+                    Sin wataje ({getProductTypeSingular(product.type)})
+                  </p>
+                )}
+
                 <div className="flex items-center gap-2 pt-0.5">
                   <div className="inline-flex items-center rounded-[var(--radius-control)] border border-border-strong bg-surface">
                     <button
@@ -139,52 +189,142 @@ export function KitSummaryPanel({
 
       {items.length > 0 ? (
         <>
-          <div className="border-t border-border pt-3">
-            <label className="flex min-h-11 items-start justify-between gap-3 cursor-pointer">
-              <span className="flex items-start gap-2.5">
-                <Wrench className="h-4 w-4 text-action shrink-0 mt-0.5" />
-                <span>
-                  <span className="block text-sm font-semibold text-ink">
-                    Incluir montaje e instalación
-                  </span>
-                  <span className="block text-xs text-ink-muted">
-                    {montajeSubtitle}
-                  </span>
-                </span>
-              </span>
+          {wattageItems.length > 0 ? (
+            <div className="border-t border-border pt-3 space-y-1.5">
+              <p className="text-xs font-bold text-ink flex items-center gap-1.5">
+                <Zap className="h-3.5 w-3.5 text-action" />
+                <span>Potencia desglosada por equipo</span>
+              </p>
+              <ul className="space-y-1 text-xs">
+                {wattageItems.map(({ product, qty }) => (
+                  <li
+                    key={`watt-${product._id}`}
+                    className="flex items-center justify-between gap-2 text-ink-muted"
+                  >
+                    <span className="truncate">
+                      <strong className="text-ink tabular-nums">{qty}×</strong>{" "}
+                      {product.name}
+                    </span>
+                    <span className="shrink-0 font-semibold text-ink tabular-nums">
+                      {formatWattage(product.wattage * qty)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
-              <span className="flex items-center gap-2.5 shrink-0 pt-0.5">
-                <span className="text-xs font-bold text-ink tabular-nums">
-                  +{formatCurrency(montajePreviewCost)}
-                </span>
-                <input
-                  type="checkbox"
-                  checked={montaje}
-                  onChange={(e) => toggleMontaje(e.target.checked)}
-                  className="h-5 w-5 rounded border-border-strong accent-action cursor-pointer"
-                />
-              </span>
-            </label>
-          </div>
+          {summary.isKit ? (
+            canOfferMontaje ? (
+              <div className="border-t border-border pt-3 space-y-2.5">
+                <label className="flex min-h-11 items-start justify-between gap-3 cursor-pointer">
+                  <span className="flex items-start gap-2.5">
+                    <Wrench className="h-4 w-4 text-action shrink-0 mt-0.5" />
+                    <span>
+                      <span className="block text-sm font-semibold text-ink">
+                        Incluir montaje e instalación
+                      </span>
+                      <span className="block text-xs text-ink-muted tabular-nums">
+                        Tarifa según {summary.panelCount}{" "}
+                        {summary.panelCount === 1 ? "panel" : "paneles"} en el kit
+                      </span>
+                    </span>
+                  </span>
+
+                  <span className="flex items-center gap-2.5 shrink-0 pt-0.5">
+                    <span className="text-xs font-bold text-ink tabular-nums">
+                      +{formatCurrency(montajePreviewCost)}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={summary.montajeApplied}
+                      onChange={(e) => toggleMontaje(e.target.checked)}
+                      className="h-5 w-5 rounded border-border-strong accent-action cursor-pointer"
+                    />
+                  </span>
+                </label>
+
+                <label
+                  className={`flex min-h-11 items-start justify-between gap-3 ${
+                    summary.montajeApplied
+                      ? "cursor-pointer"
+                      : "opacity-60 cursor-not-allowed"
+                  }`}
+                >
+                  <span className="flex items-start gap-2.5">
+                    <ShieldCheck className="h-4 w-4 text-action shrink-0 mt-0.5" />
+                    <span>
+                      <span className="block text-sm font-semibold text-ink">
+                        Incluir garantía extendida (5%)
+                      </span>
+                      <span className="block text-xs text-ink-muted">
+                        {summary.montajeApplied
+                          ? "Suma el 5% sobre el importe del kit con montaje"
+                          : "Habilitada únicamente al seleccionar el montaje"}
+                      </span>
+                    </span>
+                  </span>
+
+                  <span className="flex items-center gap-2.5 shrink-0 pt-0.5">
+                    <span className="text-xs font-bold text-ink tabular-nums">
+                      +{formatCurrency(garantiaPreviewCost)}
+                    </span>
+                    <input
+                      type="checkbox"
+                      disabled={!summary.montajeApplied}
+                      checked={summary.garantiaApplied}
+                      onChange={(e) => toggleGarantia(e.target.checked)}
+                      className="h-5 w-5 rounded border-border-strong accent-action disabled:cursor-not-allowed cursor-pointer"
+                    />
+                  </span>
+                </label>
+              </div>
+            ) : null
+          ) : (
+            <div className="border-t border-border pt-3">
+              <p className="rounded-[var(--radius-control)] border border-border bg-surface-muted px-3 py-2 text-xs text-ink-muted leading-relaxed">
+                Agrega al menos <strong>un panel</strong>,{" "}
+                <strong>un inversor</strong> y <strong>una batería</strong> para
+                que tu pedido sea un <strong>Kit solar</strong> con descuento,
+                opción de montaje y garantía.
+              </p>
+            </div>
+          )}
 
           <dl className="space-y-2 border-t border-border pt-3 text-sm">
-            <div className="flex items-center justify-between text-ink-muted">
-              <dt>Potencia total</dt>
-              <dd className="font-semibold text-ink tabular-nums">
-                {formatWattage(summary.totalWattage)}
-              </dd>
-            </div>
             <div className="flex items-center justify-between text-ink-muted">
               <dt>Subtotal equipos</dt>
               <dd className="font-medium text-ink tabular-nums">
                 {formatCurrency(summary.subtotal)}
               </dd>
             </div>
-            {montaje ? (
+            {summary.isKit && summary.discount > 0 ? (
+              <div className="flex items-center justify-between text-success-fg">
+                <dt className="inline-flex items-center gap-1 font-medium">
+                  <Tag className="h-3.5 w-3.5" />
+                  <span>Descuento Kit Solar</span>
+                </dt>
+                <dd className="font-semibold tabular-nums">
+                  -{formatCurrency(summary.discount)}
+                </dd>
+              </div>
+            ) : null}
+            {summary.montajeApplied ? (
               <div className="flex items-center justify-between text-ink-muted">
-                <dt>Montaje técnico</dt>
+                <dt className="tabular-nums">
+                  Montaje técnico ({summary.panelCount}{" "}
+                  {summary.panelCount === 1 ? "panel" : "paneles"})
+                </dt>
                 <dd className="font-medium text-ink tabular-nums">
                   {formatCurrency(summary.montajeCost)}
+                </dd>
+              </div>
+            ) : null}
+            {summary.garantiaApplied ? (
+              <div className="flex items-center justify-between text-ink-muted">
+                <dt>Garantía extendida (5%)</dt>
+                <dd className="font-medium text-ink tabular-nums">
+                  {formatCurrency(summary.garantiaCost)}
                 </dd>
               </div>
             ) : null}
@@ -200,8 +340,9 @@ export function KitSummaryPanel({
 
       <CheckoutSection
         items={items}
-        montaje={montaje}
-        montajeSetting={montajeSetting}
+        montaje={summary.montajeApplied}
+        garantia={summary.garantiaApplied}
+        kitPricing={kitPricing}
         isOnline={isOnline}
         enqueueOrder={enqueueOrder}
         onOrderConfirmed={onOrderConfirmed}

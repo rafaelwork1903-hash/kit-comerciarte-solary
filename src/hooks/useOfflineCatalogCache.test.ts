@@ -2,11 +2,16 @@
 import "fake-indexeddb/auto";
 import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MontajeConfig, Product, ProductId } from "@/lib/data";
+import {
+  SYSTEM_CATEGORIES,
+  type KitPricingConfig,
+  type Product,
+  type ProductId,
+} from "@/lib/data";
 import { resetOfflineDbForTests, saveCachedProducts } from "@/lib/offlineDb";
 
 let mockLiveProducts: Product[] | undefined;
-let mockLiveMontaje: MontajeConfig | undefined;
+let mockLiveKitPricing: KitPricingConfig | undefined;
 
 vi.mock("@/lib/data", async () => {
   const actual = await vi.importActual<typeof import("@/lib/data")>("@/lib/data");
@@ -16,9 +21,13 @@ vi.mock("@/lib/data", async () => {
       products: mockLiveProducts,
       isLoading: mockLiveProducts === undefined,
     }),
-    useMontajeSetting: () => ({
-      setting: mockLiveMontaje,
-      isLoading: mockLiveMontaje === undefined,
+    useKitPricingSetting: () => ({
+      setting: mockLiveKitPricing,
+      isLoading: mockLiveKitPricing === undefined,
+    }),
+    useCategories: () => ({
+      categories: SYSTEM_CATEGORIES,
+      isLoading: false,
     }),
   };
 });
@@ -36,7 +45,7 @@ function setOnline(online: boolean) {
 describe("useOfflineCatalogCache", () => {
   beforeEach(async () => {
     mockLiveProducts = undefined;
-    mockLiveMontaje = undefined;
+    mockLiveKitPricing = undefined;
     setOnline(true);
     await resetOfflineDbForTests();
   });

@@ -4,12 +4,18 @@ import {
   Clock,
   Inbox,
   Mail,
+  MapPin,
   Phone,
   RotateCcw,
+  ShieldCheck,
+  Sun,
+  Tag,
   Wrench,
+  Zap,
 } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import {
+  isKitComposition,
   useAllOrders,
   useUpdateOrderStatus,
   type OrderId,
@@ -19,6 +25,8 @@ import {
   formatCurrency,
   formatOrderRelativeTime,
   formatOrderTimestamp,
+  formatWattage,
+  HOUSE_VOLTAGE_LABELS,
   ORDER_STATUS_LABELS,
 } from "@/lib/format";
 
@@ -48,7 +56,11 @@ export function AdminOrdersTab() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2" role="tablist" aria-label="Filtrar pedidos por estado">
+        <div
+          className="flex items-center gap-2"
+          role="tablist"
+          aria-label="Filtrar pedidos por estado"
+        >
           {[
             { label: "Todos", value: undefined },
             { label: "Pendientes", value: "pendiente" as const },
@@ -114,6 +126,11 @@ export function AdminOrdersTab() {
           {orders.map((order) => {
             const isAttended = order.status === "atendido";
             const isUpdating = updatingId === order._id;
+            const isKit = order.isKit ?? isKitComposition(order.items);
+            const customerAddress =
+              order.customer?.address ?? order.deliveryAddress ?? null;
+            const customerVoltage =
+              order.customer?.houseVoltage ?? order.houseVoltage ?? null;
 
             return (
               <article
@@ -135,6 +152,14 @@ export function AdminOrdersTab() {
                       >
                         {ORDER_STATUS_LABELS[order.status]}
                       </Badge>
+                      {isKit ? (
+                        <Badge
+                          tone="info"
+                          icon={<Sun className="h-3.5 w-3.5" strokeWidth={2.2} />}
+                        >
+                          Kit solar
+                        </Badge>
+                      ) : null}
                       <span className="text-xs font-medium text-ink-muted">
                         {formatOrderRelativeTime(order.createdAt)} ·{" "}
                         <span className="tabular-nums">
@@ -168,6 +193,25 @@ export function AdminOrdersTab() {
                         </span>
                       ) : null}
                     </div>
+
+                    {customerAddress || customerVoltage ? (
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+                        {customerAddress ? (
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="h-3.5 w-3.5 text-ink-subtle shrink-0" />
+                            <span>{customerAddress}</span>
+                          </span>
+                        ) : null}
+                        {customerVoltage ? (
+                          <span className="inline-flex items-center gap-1 font-semibold text-ink tabular-nums">
+                            <Zap className="h-3.5 w-3.5 text-action shrink-0" />
+                            <span>
+                              Vivienda: {HOUSE_VOLTAGE_LABELS[customerVoltage]}
+                            </span>
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
 
                   <div className="text-right">
@@ -187,12 +231,29 @@ export function AdminOrdersTab() {
                       <span className="text-ink">
                         <strong className="tabular-nums">{item.qty}×</strong>{" "}
                         {item.name}
+                        {item.wattage && item.wattage > 0 ? (
+                          <span className="ml-2 inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-info-bg px-2 py-0.5 text-xs font-semibold text-info-fg tabular-nums">
+                            <Zap className="h-3 w-3" />
+                            {formatWattage(item.wattage * item.qty)}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="text-xs font-semibold text-ink-muted tabular-nums">
                         {formatCurrency(item.unitPrice * item.qty)}
                       </span>
                     </li>
                   ))}
+                  {order.discount && order.discount > 0 ? (
+                    <li className="flex items-center justify-between gap-2 border-t border-border pt-1.5 text-success-fg">
+                      <span className="inline-flex items-center gap-1.5 font-medium">
+                        <Tag className="h-3.5 w-3.5" />
+                        <span>Descuento Kit Solar</span>
+                      </span>
+                      <span className="text-xs font-semibold tabular-nums">
+                        -{formatCurrency(order.discount)}
+                      </span>
+                    </li>
+                  ) : null}
                   {order.montaje ? (
                     <li className="flex items-center justify-between gap-2 border-t border-border pt-1.5 text-ink">
                       <span className="inline-flex items-center gap-1.5 font-medium">
@@ -201,6 +262,17 @@ export function AdminOrdersTab() {
                       </span>
                       <span className="text-xs font-semibold text-ink-muted tabular-nums">
                         {formatCurrency(order.montajeCost)}
+                      </span>
+                    </li>
+                  ) : null}
+                  {order.garantia && order.garantiaCost ? (
+                    <li className="flex items-center justify-between gap-2 border-t border-border pt-1.5 text-ink">
+                      <span className="inline-flex items-center gap-1.5 font-medium">
+                        <ShieldCheck className="h-3.5 w-3.5 text-action" />
+                        <span>Garantía extendida del kit (5%)</span>
+                      </span>
+                      <span className="text-xs font-semibold text-ink-muted tabular-nums">
+                        {formatCurrency(order.garantiaCost)}
                       </span>
                     </li>
                   ) : null}

@@ -1,32 +1,67 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  SYSTEM_CATEGORIES,
   useActiveProducts,
-  useMontajeSetting,
-  type MontajeConfig,
+  useCategories,
+  useKitPricingSetting,
+  type CategoryDefinition,
+  type KitPricingConfig,
   type Product,
   type ProductType,
 } from "@/lib/data";
 import {
-  loadCachedMontaje,
+  loadCachedCategories,
+  loadCachedKitPricing,
   loadCachedProducts,
-  saveCachedMontaje,
+  saveCachedCategories,
+  saveCachedKitPricing,
   saveCachedProducts,
 } from "@/lib/offlineDb";
 import { useOnlineStatus } from "./useOnlineStatus";
 
 type CachedCatalogState = {
   products: Product[] | undefined;
-  montaje: MontajeConfig | undefined;
+  kitPricing: KitPricingConfig | undefined;
+  categories: CategoryDefinition[] | undefined;
   updatedAt: number | null;
   hydrated: boolean;
 };
 
+function usePersistSnapshot<T>(
+  value: T | undefined,
+  save: (data: T) => Promise<number>,
+  onSaved: (data: T, updatedAt: number) => void,
+) {
+  const onSavedRef = useRef(onSaved);
+  useEffect(() => {
+    onSavedRef.current = onSaved;
+  });
+
+  useEffect(() => {
+    if (value === undefined) return;
+    let active = true;
+    save(value)
+      .then((updatedAt) => {
+        if (active) {
+          onSavedRef.current(value, updatedAt);
+        }
+      })
+      .catch(() => {
+        // Ignore storage quota errors cleanly in restricted incognito browsers.
+      });
+    return () => {
+      active = false;
+    };
+  }, [value, save]);
+}
+
 /**
- * Provide active catalog products and montaje config with transparent IndexedDB fallback offline.
+ * Provide active catalog products, categories, and kit pricing config with transparent IndexedDB fallback offline.
  */
 export function useOfflineCatalogCache(typeFilter?: ProductType): {
   products: Product[];
-  montajeSetting: MontajeConfig | null;
+  categories: CategoryDefinition[];
+  kitPricing: KitPricingConfig | null;
   isOnline: boolean;
   isFromCache: boolean;
   isLoading: boolean;
@@ -35,11 +70,14 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
   const isOnline = useOnlineStatus();
   const { products: liveProducts, isLoading: isLiveProductsLoading } =
     useActiveProducts();
-  const { setting: liveMontaje } = useMontajeSetting();
+  const { setting: liveKitPricing } = useKitPricingSetting();
+  const { categories: liveCategories, isLoading: isCategoriesLoading } =
+    useCategories();
 
   const [cached, setCached] = useState<CachedCatalogState>({
     products: undefined,
-    montaje: undefined,
+    kitPricing: undefined,
+    categories: undefined,
     updatedAt: null,
     hydrated: false,
   });
@@ -47,16 +85,22 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
   useEffect(() => {
     let active = true;
 
-    Promise.all([loadCachedProducts(), loadCachedMontaje()])
-      .then(([productSnap, montajeSnap]) => {
+    Promise.all([
+      loadCachedProducts(),
+      loadCachedKitPricing(),
+      loadCachedCategories(),
+    ])
+      .then(([productSnap, pricingSnap, categoriesSnap]) => {
         if (!active) return;
         const timestamps = [
           productSnap?.updatedAt ?? 0,
-          montajeSnap?.updatedAt ?? 0,
+          pricingSnap?.updatedAt ?? 0,
+          categoriesSnap?.updatedAt ?? 0,
         ].filter((t) => t > 0);
         setCached({
           products: productSnap?.products,
-          montaje: montajeSnap?.montaje,
+          kitPricing: pricingSnap?.kitPricing,
+          categories: categoriesSnap?.categories,
           updatedAt: timestamps.length > 0 ? Math.max(...timestamps) : null,
           hydrated: true,
         });
@@ -71,52 +115,36 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
     };
   }, []);
 
-  useEffect(() => {
-    if (liveProducts === undefined) return;
-    let active = true;
-    saveCachedProducts(liveProducts)
-      .then((updatedAt) => {
-        if (!active) return;
-        setCached((prev) => ({
-          ...prev,
-          products: liveProducts,
-          updatedAt,
-        }));
-      })
-      .catch(() => {
-        // Ignore storage quota errors cleanly in restricted incognito browsers.
-      });
-    return () => {
-      active = false;
-    };
-  }, [liveProducts]);
+  usePersistSnapshot(liveProducts, saveCachedProducts, (products, updatedAt) => {
+    setCached((prev) => ({ ...prev, products, updatedAt }));
+  });
 
-  useEffect(() => {
-    if (liveMontaje === undefined) return;
-    let active = true;
-    saveCachedMontaje(liveMontaje)
-      .then((updatedAt) => {
-        if (!active) return;
-        setCached((prev) => ({
-          ...prev,
-          montaje: liveMontaje,
-          updatedAt,
-        }));
-      })
-      .catch(() => {
-        // Ignore storage quota errors cleanly in restricted incognito browsers.
-      });
-    return () => {
-      active = false;
-    };
-  }, [liveMontaje]);
+  usePersistSnapshot(
+    liveKitPricing,
+    saveCachedKitPricing,
+    (kitPricing, updatedAt) => {
+      setCached((prev) => ({ ...prev, kitPricing, updatedAt }));
+    },
+  );
+
+  usePersistSnapshot(
+    isCategoriesLoading ? undefined : liveCategories,
+    saveCachedCategories,
+    (categories, updatedAt) => {
+      setCached((prev) => ({ ...prev, categories, updatedAt }));
+    },
+  );
 
   const resolvedProducts = liveProducts ?? cached.products ?? [];
   const filteredProducts = typeFilter
     ? resolvedProducts.filter((product) => product.type === typeFilter)
     : resolvedProducts;
 
-  const resolvedMontaje = liveMontaje ?? cached.montaje ?? null;
+  const resolvedKitPricing = liveKitPricing ?? cached.kitPricing ?? null;
+  const resolvedCategories = !isCategoriesLoading
+    ? liveCategories
+    : cached.categories ?? SYSTEM_CATEGORIES;
+
   const hasAnyProducts =
     liveProducts !== undefined || cached.products !== undefined;
   const isFromCache =
@@ -127,7 +155,8 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
 
   return {
     products: filteredProducts,
-    montajeSetting: resolvedMontaje,
+    categories: resolvedCategories,
+    kitPricing: resolvedKitPricing,
     isOnline,
     isFromCache,
     isLoading,

@@ -3,23 +3,42 @@ import { v } from "convex/values";
 
 export const vUserRole = v.union(v.literal("client"), v.literal("admin"));
 
-export const vProductType = v.union(
-  v.literal("panel"),
-  v.literal("inversor"),
-  v.literal("bateria"),
-  v.literal("controlador"),
-  v.literal("accesorio"),
-);
+/**
+ * Product category key: one of the built-in types (`panel`, `inversor`,
+ * `bateria`, `controlador`, `accesorio`) or the label of an admin category.
+ * Validated against `categories` in the product mutations.
+ */
+export const vProductType = v.string();
 
 export const vOrderStatus = v.union(
   v.literal("pendiente"),
   v.literal("atendido"),
 );
 
+/** Legacy montaje mode kept only so old `settings` documents stay valid. */
 export const vMontajeMode = v.union(
   v.literal("fijo"),
   v.literal("porcentaje"),
 );
+
+export const vDiscountMode = v.union(
+  v.literal("fijo"),
+  v.literal("porcentaje"),
+);
+
+/** Inverter voltage: "dual" works on both 110 V and 220 V. */
+export const vInverterVoltage = v.union(
+  v.literal("110"),
+  v.literal("220"),
+  v.literal("dual"),
+);
+
+export const vHouseVoltage = v.union(v.literal("110"), v.literal("220"));
+
+export const vMontajeTier = v.object({
+  maxPanels: v.number(),
+  price: v.number(),
+});
 
 export default defineSchema({
   users: defineTable({
@@ -27,6 +46,8 @@ export default defineSchema({
     email: v.string(),
     phone: v.optional(v.string()),
     ci: v.optional(v.string()),
+    address: v.optional(v.string()),
+    houseVoltage: v.optional(vHouseVoltage),
     image: v.optional(v.string()),
     role: vUserRole,
     profileCompleted: v.boolean(),
@@ -46,6 +67,10 @@ export default defineSchema({
     description: v.string(),
     photos: v.array(v.string()),
     active: v.boolean(),
+    /** Inverters only: voltage used to charge the batteries from the grid. */
+    inputVoltage: v.optional(vInverterVoltage),
+    /** Inverters only: voltage delivered to the home. */
+    outputVoltage: v.optional(vInverterVoltage),
   })
     .index("by_active", ["active"])
     .index("by_type", ["type"])
@@ -59,6 +84,8 @@ export default defineSchema({
         name: v.string(),
         qty: v.number(),
         unitPrice: v.number(),
+        type: v.optional(vProductType),
+        wattage: v.optional(v.number()),
       }),
     ),
     montaje: v.boolean(),
@@ -68,15 +95,40 @@ export default defineSchema({
     status: vOrderStatus,
     createdAt: v.number(),
     clientOrderId: v.optional(v.string()),
+    isKit: v.optional(v.boolean()),
+    discount: v.optional(v.number()),
+    garantia: v.optional(v.boolean()),
+    garantiaCost: v.optional(v.number()),
+    deliveryAddress: v.optional(v.string()),
+    houseVoltage: v.optional(vHouseVoltage),
   })
     .index("by_user", ["userId"])
     .index("by_created_at", ["createdAt"])
     .index("by_status_and_created_at", ["status", "createdAt"])
     .index("by_user_and_client_order_id", ["userId", "clientOrderId"]),
 
+  /**
+   * Legacy montaje setting (fixed/percentage). No longer read by the app;
+   * kept so existing documents remain valid. Superseded by `kitPricing`.
+   */
   settings: defineTable({
     key: v.string(),
     mode: vMontajeMode,
     value: v.number(),
   }).index("by_key", ["key"]),
+
+  /** Singleton (key "kitPricing"): montaje tiers by panel count and kit discount. */
+  kitPricing: defineTable({
+    key: v.string(),
+    montajeTiers: v.array(vMontajeTier),
+    montajeOverflowPrice: v.number(),
+    discountMode: vDiscountMode,
+    discountValue: v.number(),
+  }).index("by_key", ["key"]),
+
+  /** Admin-created product categories (built-in ones live in code). */
+  categories: defineTable({
+    label: v.string(),
+    hasWattage: v.boolean(),
+  }).index("by_label", ["label"]),
 });

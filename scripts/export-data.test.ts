@@ -89,6 +89,8 @@ describe("export-data Postgres normalizer", () => {
         order_id: "order_1",
         product_id: "prod_1",
         product_name: "Panel 550W",
+        product_type: null,
+        wattage: null,
         qty: 2,
         unit_price: 165,
       },

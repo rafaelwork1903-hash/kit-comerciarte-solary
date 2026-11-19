@@ -1,72 +1,71 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireAdmin } from "./lib/auth";
-import { vMontajeMode } from "./schema";
-
-const MONTAJE_KEY = "montaje";
+import { KIT_PRICING_KEY, loadKitPricing } from "./lib/kitPricingDb";
+import {
+  sortMontajeTiers,
+  validateKitPricing,
+  type KitPricing,
+} from "./lib/pricing";
+import { vDiscountMode, vMontajeTier } from "./schema";
 
 /**
- * Get the current montaje pricing configuration (public for offline/kit calculation).
+ * Get the current solar kit pricing configuration (montaje tiers by panel count + kit discount).
+ * Public so the client can cache and compute kit totals offline.
  */
-export const getMontaje = query({
+export const getKitPricing = query({
   args: {},
-  handler: async (ctx) => {
-    const doc = await ctx.db
-      .query("settings")
-      .withIndex("by_key", (q) => q.eq("key", MONTAJE_KEY))
-      .unique();
-
+  handler: async (ctx): Promise<KitPricing & { key: string }> => {
+    const pricing = await loadKitPricing(ctx);
     return {
-      key: MONTAJE_KEY,
-      mode: doc?.mode ?? ("fijo" as const),
-      value: doc?.value ?? 0,
+      key: KIT_PRICING_KEY,
+      ...pricing,
     };
   },
 });
 
 /**
- * Create or update the montaje pricing configuration (admin only).
+ * Create or update the solar kit pricing configuration (admin only).
  */
-export const updateMontaje = mutation({
+export const updateKitPricing = mutation({
   args: {
-    mode: vMontajeMode,
-    value: v.number(),
+    montajeTiers: v.array(vMontajeTier),
+    montajeOverflowPrice: v.number(),
+    discountMode: vDiscountMode,
+    discountValue: v.number(),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
-    if (!Number.isFinite(args.value) || args.value < 0) {
+    const validationError = validateKitPricing(args);
+    if (validationError !== null) {
       throw new ConvexError({
         code: "INVALID_INPUT",
-        message: "El costo de montaje debe ser mayor o igual a 0",
+        message: validationError,
       });
     }
 
-    if (args.mode === "porcentaje" && args.value > 100) {
-      throw new ConvexError({
-        code: "INVALID_INPUT",
-        message: "El porcentaje de montaje no puede superar 100%",
-      });
-    }
+    const payload = {
+      montajeTiers: sortMontajeTiers(args.montajeTiers),
+      montajeOverflowPrice: args.montajeOverflowPrice,
+      discountMode: args.discountMode,
+      discountValue: args.discountValue,
+    };
 
     const existing = await ctx.db
-      .query("settings")
-      .withIndex("by_key", (q) => q.eq("key", MONTAJE_KEY))
+      .query("kitPricing")
+      .withIndex("by_key", (q) => q.eq("key", KIT_PRICING_KEY))
       .unique();
 
     if (existing === null) {
-      const id = await ctx.db.insert("settings", {
-        key: MONTAJE_KEY,
-        mode: args.mode,
-        value: args.value,
+      const id = await ctx.db.insert("kitPricing", {
+        key: KIT_PRICING_KEY,
+        ...payload,
       });
-      return await ctx.db.get("settings", id);
+      return await ctx.db.get("kitPricing", id);
     }
 
-    await ctx.db.patch("settings", existing._id, {
-      mode: args.mode,
-      value: args.value,
-    });
-    return await ctx.db.get("settings", existing._id);
+    await ctx.db.patch("kitPricing", existing._id, payload);
+    return await ctx.db.get("kitPricing", existing._id);
   },
 });
