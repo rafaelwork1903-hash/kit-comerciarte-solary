@@ -1,18 +1,44 @@
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
-import type { MontajeMode, OrderStatus } from "../../../convex/lib/pricing";
+import type {
+  HouseVoltage,
+  InverterVoltage,
+  KitPricing,
+  OrderStatus,
+} from "../../../convex/lib/pricing";
 
 export type {
+  CategoryDefinition,
+  DiscountMode,
+  HouseVoltage,
+  InverterVoltage,
+  KitPricing,
   MontajeMode,
-  MontajeSetting,
+  MontajeTier,
   OrderStatus,
   OrderTotals,
   PricedKitItem,
   ProductType,
+  SystemProductType,
 } from "../../../convex/lib/pricing";
 export {
+  buildVoltageConflictMessage,
+  calculateKitDiscount,
   calculateMontajeCost,
   calculateOrderTotals,
+  countPanels,
+  DEFAULT_KIT_PRICING,
+  findVoltageConflicts,
+  GARANTIA_RATE,
+  isKitComposition,
+  isMontajeConfigured,
+  isSystemProductType,
+  KIT_REQUIRED_TYPES,
+  requires220,
   roundCurrency,
+  sortMontajeTiers,
+  SYSTEM_CATEGORIES,
+  SYSTEM_PRODUCT_TYPES,
+  validateKitPricing,
 } from "../../../convex/lib/pricing";
 
 export type ProductId = Id<"products">;
@@ -24,10 +50,8 @@ export type Order = Doc<"orders">;
 export type UserProfile = Doc<"users">;
 export type UserRole = UserProfile["role"];
 
-export type MontajeConfig = {
+export type KitPricingConfig = KitPricing & {
   key: string;
-  mode: MontajeMode;
-  value: number;
 };
 
 export type OrderCustomerSummary = {
@@ -35,6 +59,8 @@ export type OrderCustomerSummary = {
   email: string;
   phone: string | null;
   ci: string | null;
+  address: string | null;
+  houseVoltage: HouseVoltage | null;
 };
 
 export type AdminOrder = Order & {
@@ -49,6 +75,7 @@ export type OrderItemInput = {
 export type CreateOrderInput = {
   items: OrderItemInput[];
   montaje: boolean;
+  garantia?: boolean;
   clientOrderId?: string;
 };
 
@@ -62,6 +89,8 @@ export type CreateProductInput = {
   description: string;
   photos: string[];
   active?: boolean;
+  inputVoltage?: InverterVoltage;
+  outputVoltage?: InverterVoltage;
 };
 
 export type UpdateProductInput = {
@@ -75,12 +104,16 @@ export type UpdateProductInput = {
   description?: string;
   photos?: string[];
   active?: boolean;
+  inputVoltage?: InverterVoltage;
+  outputVoltage?: InverterVoltage;
 };
 
 export type CompleteProfileInput = {
   name: string;
   phone: string;
   ci: string;
+  address: string;
+  houseVoltage: HouseVoltage;
 };
 
 export type UpdateOrderStatusInput = {

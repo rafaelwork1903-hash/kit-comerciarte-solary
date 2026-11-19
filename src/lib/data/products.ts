@@ -1,13 +1,48 @@
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type {
-  CreateProductInput,
-  Product,
-  ProductId,
-  ProductType,
-  UpdateProductInput,
+import {
+  SYSTEM_CATEGORIES,
+  type CategoryDefinition,
+  type CreateProductInput,
+  type Product,
+  type ProductId,
+  type ProductType,
+  type UpdateProductInput,
 } from "./types";
+
+/**
+ * Subscribe to all product categories (system + custom admin categories).
+ */
+export function useCategories(): {
+  categories: CategoryDefinition[];
+  isLoading: boolean;
+} {
+  const categories = useQuery(api.products.listCategories, {});
+  return {
+    categories: categories ?? SYSTEM_CATEGORIES,
+    isLoading: categories === undefined,
+  };
+}
+
+/**
+ * Create a new custom product category (admin only).
+ */
+export function useCreateCategory(): (input: {
+  label: string;
+  hasWattage: boolean;
+}) => Promise<CategoryDefinition> {
+  const create = useMutation(api.products.createCategory);
+  return (input) => create(input);
+}
+
+/**
+ * Remove a custom product category when unused (admin only).
+ */
+export function useRemoveCategory(): (label: string) => Promise<null> {
+  const remove = useMutation(api.products.removeCategory);
+  return (label) => remove({ label });
+}
 
 /**
  * Subscribe to active catalog products visible to shoppers.

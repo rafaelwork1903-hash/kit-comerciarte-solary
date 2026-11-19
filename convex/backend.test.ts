@@ -99,6 +99,8 @@ describe("SolarKit Convex backend", () => {
         name: "A",
         phone: "70012345",
         ci: "1234567",
+        address: "Calle 10 #45",
+        houseVoltage: "220",
       }),
     ).rejects.toThrow();
 
@@ -106,11 +108,15 @@ describe("SolarKit Convex backend", () => {
       name: "Carlos Alberto Perez",
       phone: "+591 70012345",
       ci: "8945123 LP",
+      address: "Av. Principal 123, Zona Sur",
+      houseVoltage: "220",
     });
     expect(updatedUser).toMatchObject({
       name: "Carlos Alberto Perez",
       phone: "+591 70012345",
       ci: "8945123 LP",
+      address: "Av. Principal 123, Zona Sur",
+      houseVoltage: "220",
       role: "client",
       profileCompleted: true,
     });
@@ -343,24 +349,63 @@ describe("SolarKit Convex backend", () => {
     expect(await admin.asUser.query(api.products.listAll, {})).toHaveLength(1);
 
     await expect(
-      admin.asUser.mutation(api.settings.updateMontaje, {
-        mode: "porcentaje",
-        value: 150,
+      admin.asUser.mutation(api.settings.updateKitPricing, {
+        montajeTiers: [{ maxPanels: 8, price: 200 }],
+        montajeOverflowPrice: 350,
+        discountMode: "porcentaje",
+        discountValue: 150,
       }),
     ).rejects.toThrow();
 
-    await admin.asUser.mutation(api.settings.updateMontaje, {
-      mode: "porcentaje",
-      value: 10,
+    await admin.asUser.mutation(api.settings.updateKitPricing, {
+      montajeTiers: [{ maxPanels: 8, price: 200 }],
+      montajeOverflowPrice: 350,
+      discountMode: "porcentaje",
+      discountValue: 10,
     });
-    expect(await t.query(api.settings.getMontaje, {})).toEqual({
-      key: "montaje",
-      mode: "porcentaje",
-      value: 10,
+    expect(await t.query(api.settings.getKitPricing, {})).toEqual({
+      key: "kitPricing",
+      montajeTiers: [{ maxPanels: 8, price: 200 }],
+      montajeOverflowPrice: 350,
+      discountMode: "porcentaje",
+      discountValue: 10,
     });
+
+    // Admin can create a custom category without wattage (e.g. Estructuras)
+    await expect(
+      client.asUser.mutation(api.products.createCategory, {
+        label: "Estructuras",
+        hasWattage: false,
+      }),
+    ).rejects.toThrow();
+
+    const customCat = await admin.asUser.mutation(api.products.createCategory, {
+      label: "Estructuras",
+      hasWattage: false,
+    });
+    expect(customCat).toEqual({
+      key: "Estructuras",
+      label: "Estructuras",
+      singular: "Estructuras",
+      hasWattage: false,
+      system: false,
+    });
+
+    const structureProduct = await admin.asUser.mutation(api.products.create, {
+      name: "Estructura Aluminio 4 Paneles",
+      brand: "SolarMount",
+      type: "Estructuras",
+      wattage: 999, // forced to 0 because category hasWattage=false
+      price: 110,
+      stock: 10,
+      description: "Rieles de aluminio anodizado",
+      photos: [],
+      active: true,
+    });
+    expect(structureProduct?.wattage).toBe(0);
   });
 
-  it("validates profile, stock, idempotency, server pricing, and admin order inbox", async () => {
+  it("validates profile, voltage compatibility, stock, idempotency, kit pricing, and admin order inbox", async () => {
     const t = setupTestBackend();
 
     const admin = await signUpGoogleTestUser(t, {
@@ -385,18 +430,46 @@ describe("SolarKit Convex backend", () => {
       type: "panel",
       wattage: 550,
       price: 200,
-      stock: 5,
+      stock: 10,
       description: "Panel monocristalino",
       photos: [],
       active: true,
     });
 
-    await admin.asUser.mutation(api.settings.updateMontaje, {
-      mode: "fijo",
-      value: 120,
+    const inverter220 = await admin.asUser.mutation(api.products.create, {
+      name: "Inversor Growatt 5kW 220V",
+      brand: "Growatt",
+      type: "inversor",
+      wattage: 5000,
+      price: 800,
+      stock: 5,
+      description: "Inversor 220V",
+      photos: [],
+      active: true,
+      inputVoltage: "220",
+      outputVoltage: "220",
     });
 
-    // Order blocked until profile is completed
+    const battery = await admin.asUser.mutation(api.products.create, {
+      name: "Batería LiFePO4 48V",
+      brand: "Pylontech",
+      type: "bateria",
+      wattage: 4800,
+      price: 1000,
+      stock: 5,
+      description: "Batería litio",
+      photos: [],
+      active: true,
+    });
+
+    await admin.asUser.mutation(api.settings.updateKitPricing, {
+      montajeTiers: [{ maxPanels: 8, price: 200 }],
+      montajeOverflowPrice: 350,
+      discountMode: "porcentaje",
+      discountValue: 10,
+    });
+
+    // Order blocked until profile is completed with address and houseVoltage
     await expect(
       client.asUser.mutation(api.orders.create, {
         items: [{ productId: panel!._id, qty: 2 }],
@@ -404,42 +477,71 @@ describe("SolarKit Convex backend", () => {
       }),
     ).rejects.toThrow();
 
+    // Complete profile with 110V house first to verify 220V inverter is blocked
     await client.asUser.mutation(api.users.completeProfile, {
       name: "Lucia Gomez",
       phone: "71234567",
       ci: "4455667",
+      address: "Calle Los Pinos 450",
+      houseVoltage: "110",
     });
 
-    // Reject duplicate product lines exceeding stock (3 + 3 = 6 > 5)
     await expect(
       client.asUser.mutation(api.orders.create, {
         items: [
-          { productId: panel!._id, qty: 3 },
-          { productId: panel!._id, qty: 3 },
+          { productId: panel!._id, qty: 2 },
+          { productId: inverter220!._id, qty: 1 },
+          { productId: battery!._id, qty: 1 },
+        ],
+        montaje: true,
+      }),
+    ).rejects.toThrow(/220 V/);
+
+    // Update profile to 220V home
+    await client.asUser.mutation(api.users.completeProfile, {
+      name: "Lucia Gomez",
+      phone: "71234567",
+      ci: "4455667",
+      address: "Calle Los Pinos 450",
+      houseVoltage: "220",
+    });
+
+    // Reject duplicate product lines exceeding stock (6 + 6 = 12 > 10)
+    await expect(
+      client.asUser.mutation(api.orders.create, {
+        items: [
+          { productId: panel!._id, qty: 6 },
+          { productId: panel!._id, qty: 6 },
         ],
         montaje: false,
       }),
     ).rejects.toThrow();
 
-    // Valid order with clientOrderId for offline-queue idempotency
-    const order = await client.asUser.mutation(api.orders.create, {
+    // Non-kit order (panels only) ignores montaje even if montaje=true is passed
+    const simpleOrder = await client.asUser.mutation(api.orders.create, {
       items: [{ productId: panel!._id, qty: 2 }],
       montaje: true,
+      garantia: true,
       clientOrderId: "queue-order-1",
     });
 
-    expect(order).toMatchObject({
+    expect(simpleOrder).toMatchObject({
       subtotal: 400,
-      montajeCost: 120,
-      total: 520,
+      discount: 0,
+      montaje: false,
+      montajeCost: 0,
+      garantia: false,
+      garantiaCost: 0,
+      isKit: false,
+      total: 400,
       status: "pendiente",
     });
 
-    // Stock was decremented atomically from 5 to 3
+    // Stock was decremented atomically from 10 to 8
     const updatedPanel = await t.query(api.products.getById, {
       productId: panel!._id,
     });
-    expect(updatedPanel?.stock).toBe(3);
+    expect(updatedPanel?.stock).toBe(8);
 
     // Retrying same clientOrderId returns existing order without double-decrementing stock
     const retriedOrder = await client.asUser.mutation(api.orders.create, {
@@ -447,59 +549,70 @@ describe("SolarKit Convex backend", () => {
       montaje: true,
       clientOrderId: "queue-order-1",
     });
-    expect(retriedOrder?._id).toBe(order?._id);
+    expect(retriedOrder?._id).toBe(simpleOrder?._id);
     expect(
       (await t.query(api.products.getById, { productId: panel!._id }))?.stock,
-    ).toBe(3);
+    ).toBe(8);
+
+    // Full kit order (4 panels $800 + 1 inverter $800 + 1 battery $1000 = $2600)
+    // 10% kit discount = $260 -> $2340
+    // 4 panels <= 8 tier -> montaje = $200 -> $2540
+    // 5% warranty on $2540 = $127 -> total $2667
+    const kitOrder = await client.asUser.mutation(api.orders.create, {
+      items: [
+        { productId: panel!._id, qty: 4 },
+        { productId: inverter220!._id, qty: 1 },
+        { productId: battery!._id, qty: 1 },
+      ],
+      montaje: true,
+      garantia: true,
+    });
+    expect(kitOrder).toMatchObject({
+      isKit: true,
+      subtotal: 2600,
+      discount: 260,
+      montaje: true,
+      montajeCost: 200,
+      garantia: true,
+      garantiaCost: 127,
+      total: 2667,
+    });
 
     // Client cannot access admin inbox or update order status
     await expect(client.asUser.query(api.orders.listAll, {})).rejects.toThrow();
     await expect(
       client.asUser.mutation(api.orders.updateStatus, {
-        orderId: order!._id,
+        orderId: simpleOrder!._id,
         status: "atendido",
       }),
     ).rejects.toThrow();
 
     // Client sees own orders
     const myOrders = await client.asUser.query(api.orders.listMine, {});
-    expect(myOrders).toHaveLength(1);
+    expect(myOrders).toHaveLength(2);
 
-    // Admin sees enriched order with customer contact data and updates status
+    // Admin sees enriched orders with customer contact data, address, and houseVoltage
     const inbox = await admin.asUser.query(api.orders.listAll, {
       status: "pendiente",
     });
-    expect(inbox).toHaveLength(1);
+    expect(inbox).toHaveLength(2);
     expect(inbox[0]?.customer).toEqual({
       name: "Lucia Gomez",
       email: "buyer@example.com",
       phone: "71234567",
       ci: "4455667",
+      address: "Calle Los Pinos 450",
+      houseVoltage: "220",
     });
 
     const attended = await admin.asUser.mutation(api.orders.updateStatus, {
-      orderId: order!._id,
+      orderId: simpleOrder!._id,
       status: "atendido",
     });
     expect(attended?.status).toBe("atendido");
     expect(
       await admin.asUser.query(api.orders.listAll, { status: "pendiente" }),
-    ).toHaveLength(0);
-
-    // Percentage montaje calculation on subsequent order
-    await admin.asUser.mutation(api.settings.updateMontaje, {
-      mode: "porcentaje",
-      value: 15,
-    });
-    const percentOrder = await client.asUser.mutation(api.orders.create, {
-      items: [{ productId: panel!._id, qty: 1 }],
-      montaje: true,
-    });
-    expect(percentOrder).toMatchObject({
-      subtotal: 200,
-      montajeCost: 30,
-      total: 230,
-    });
+    ).toHaveLength(1);
   });
 
   it("seeds catalog idempotently and dumps snapshot for Postgres export", async () => {

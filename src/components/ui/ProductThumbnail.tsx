@@ -14,6 +14,7 @@ function renderCategoryIcon(type: ProductType, iconSize = "h-7 w-7") {
     case "controlador":
       return <Sliders {...props} />;
     case "accesorio":
+    default:
       return <Plug {...props} />;
   }
 }

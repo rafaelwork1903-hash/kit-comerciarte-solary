@@ -7,19 +7,8 @@ import { KitSummaryPanel } from "@/features/kit-builder/KitSummaryPanel";
 import { useOfflineCatalogCache } from "@/hooks/useOfflineCatalogCache";
 import type { EnqueueOrderDraft } from "@/hooks/useOfflineQueue";
 import type { ProductType } from "@/lib/data";
-import {
-  PRODUCT_TYPES_ORDER,
-  PRODUCT_TYPE_LABELS,
-} from "@/lib/format";
 import { useKitStore } from "@/stores/kitStore";
 import { ProductCard } from "./ProductCard";
-
-function isProductType(value: string | null): value is ProductType {
-  return (
-    value !== null &&
-    PRODUCT_TYPES_ORDER.includes(value as ProductType)
-  );
-}
 
 export function CatalogPage({
   enqueueOrder,
@@ -28,18 +17,21 @@ export function CatalogPage({
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCategory = searchParams.get("categoria");
-  const selectedType = isProductType(initialCategory)
-    ? initialCategory
-    : undefined;
   const [searchQuery, setSearchQuery] = useState("");
 
   const {
     products: allCategoryProducts,
-    montajeSetting,
+    categories,
+    kitPricing,
     isOnline,
     isFromCache,
     isLoading,
   } = useOfflineCatalogCache();
+
+  const selectedType =
+    initialCategory && categories.some((cat) => cat.key === initialCategory)
+      ? initialCategory
+      : undefined;
 
   const kitItems = useKitStore((state) => state.items);
   const addProduct = useKitStore((state) => state.addProduct);
@@ -88,7 +80,7 @@ export function CatalogPage({
           Catálogo fotovoltaico
         </h1>
         <p className="text-sm text-ink-muted">
-          Elige tus equipos para calcular potencia total y armar tu kit en tienda.
+          Elige tus equipos para ver el desglose de potencia por equipo y armar tu kit solar en tienda.
           {isFromCache ? " Mostrando copia guardada en tu dispositivo." : ""}
         </p>
       </div>
@@ -136,23 +128,23 @@ export function CatalogPage({
               Todos ({allCategoryProducts.length})
             </button>
 
-            {PRODUCT_TYPES_ORDER.map((type) => {
+            {categories.map((category) => {
               const count = allCategoryProducts.filter(
-                (product) => product.type === type,
+                (product) => product.type === category.key,
               ).length;
-              const active = selectedType === type;
+              const active = selectedType === category.key;
               return (
                 <button
-                  key={type}
+                  key={category.key}
                   type="button"
-                  onClick={() => handleSelectType(type)}
+                  onClick={() => handleSelectType(category.key)}
                   className={`min-h-11 sm:min-h-10 shrink-0 rounded-[var(--radius-pill)] px-4 py-2 text-xs font-semibold border transition-colors cursor-pointer ${
                     active
                       ? "bg-action text-white border-action"
                       : "bg-surface text-ink-muted border-border-strong hover:bg-surface-muted hover:text-ink"
                   }`}
                 >
-                  {PRODUCT_TYPE_LABELS[type]} ({count})
+                  {category.label} ({count})
                 </button>
               );
             })}
@@ -226,7 +218,7 @@ export function CatalogPage({
 
         <aside className="hidden lg:block sticky top-48">
           <KitSummaryPanel
-            montajeSetting={montajeSetting}
+            kitPricing={kitPricing}
             isOnline={isOnline}
             enqueueOrder={enqueueOrder}
           />
@@ -234,7 +226,7 @@ export function CatalogPage({
       </div>
 
       <KitMobileDock
-        montajeSetting={montajeSetting}
+        kitPricing={kitPricing}
         isOnline={isOnline}
         enqueueOrder={enqueueOrder}
       />

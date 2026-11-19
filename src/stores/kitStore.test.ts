@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Product, ProductId } from "@/lib/data";
+import type { KitPricing, Product, ProductId } from "@/lib/data";
 import { calculateKitSummary, useKitStore } from "./kitStore";
 
 function makeProduct(overrides: Partial<Product> = {}): Product {
@@ -12,7 +12,7 @@ function makeProduct(overrides: Partial<Product> = {}): Product {
     type: "panel",
     wattage: 550,
     price: 165,
-    stock: 4,
+    stock: 8,
     description: "Panel monocristalino",
     photos: [],
     active: true,
@@ -20,57 +20,105 @@ function makeProduct(overrides: Partial<Product> = {}): Product {
   };
 }
 
+const samplePricing: KitPricing = {
+  montajeTiers: [{ maxPanels: 8, price: 200 }],
+  montajeOverflowPrice: 350,
+  discountMode: "porcentaje",
+  discountValue: 10,
+};
+
 describe("kitStore & calculateKitSummary", () => {
   beforeEach(() => {
     localStorage.clear();
     useKitStore.getState().clearKit();
   });
 
-  it("calculates subtotal, totalWattage, and montaje fijo / porcentaje accurately", () => {
+  it("identifies a solar kit and calculates discount, panel-tiered montaje and 5% warranty", () => {
     const panel = makeProduct({
       _id: "p1" as ProductId,
       wattage: 550,
-      price: 165,
+      price: 150,
     });
     const inverter = makeProduct({
       _id: "p2" as ProductId,
       name: "Inversor 5kW",
       type: "inversor",
       wattage: 5000,
-      price: 780,
+      price: 700,
+    });
+    const battery = makeProduct({
+      _id: "p3" as ProductId,
+      name: "Batería 48V",
+      type: "bateria",
+      wattage: 4800,
+      price: 1000,
     });
 
-    const items = [
+    // Partial order (not a kit): montaje and discount do not apply
+    const nonKitItems = [
       { product: panel, qty: 2 },
       { product: inverter, qty: 1 },
     ];
-
-    const summaryWithoutMontaje = calculateKitSummary(items, false, {
-      mode: "fijo",
-      value: 150,
-    });
-    expect(summaryWithoutMontaje).toEqual({
+    const nonKitSummary = calculateKitSummary(
+      nonKitItems,
+      true,
+      true,
+      samplePricing,
+    );
+    expect(nonKitSummary).toEqual({
       itemCount: 3,
       lineCount: 2,
-      subtotal: 1110,
+      isKit: false,
+      panelCount: 2,
+      subtotal: 1000,
+      discount: 0,
       montajeCost: 0,
-      total: 1110,
-      totalWattage: 6100,
+      garantiaCost: 0,
+      montajeApplied: false,
+      garantiaApplied: false,
+      total: 1000,
     });
 
-    const summaryFijo = calculateKitSummary(items, true, {
-      mode: "fijo",
-      value: 150,
+    // Complete kit (4 panels = $600 + inverter $700 + battery $1000 = $2300)
+    // 10% discount = $230 -> $2070
+    // Montaje (4 panels <= 8) = $200 -> $2270
+    // Warranty (5% of $2270) = $113.50 -> Total $2383.50
+    const kitItems = [
+      { product: panel, qty: 4 },
+      { product: inverter, qty: 1 },
+      { product: battery, qty: 1 },
+    ];
+    const kitWithMontajeAndWarranty = calculateKitSummary(
+      kitItems,
+      true,
+      true,
+      samplePricing,
+    );
+    expect(kitWithMontajeAndWarranty).toEqual({
+      itemCount: 6,
+      lineCount: 3,
+      isKit: true,
+      panelCount: 4,
+      subtotal: 2300,
+      discount: 230,
+      montajeCost: 200,
+      garantiaCost: 113.5,
+      montajeApplied: true,
+      garantiaApplied: true,
+      total: 2383.5,
     });
-    expect(summaryFijo.montajeCost).toBe(150);
-    expect(summaryFijo.total).toBe(1260);
+  });
 
-    const summaryPorcentaje = calculateKitSummary(items, true, {
-      mode: "porcentaje",
-      value: 10,
-    });
-    expect(summaryPorcentaje.montajeCost).toBe(111);
-    expect(summaryPorcentaje.total).toBe(1221);
+  it("disables garantia automatically when montaje is turned off", () => {
+    const store = useKitStore.getState();
+    store.toggleMontaje(true);
+    store.toggleGarantia(true);
+    expect(useKitStore.getState().montaje).toBe(true);
+    expect(useKitStore.getState().garantia).toBe(true);
+
+    store.toggleMontaje(false);
+    expect(useKitStore.getState().montaje).toBe(false);
+    expect(useKitStore.getState().garantia).toBe(false);
   });
 
   it("caps added and updated quantities at available product stock", () => {
@@ -111,7 +159,6 @@ describe("kitStore & calculateKitSummary", () => {
 
     expect(useKitStore.getState().items).toHaveLength(2);
 
-    // Sync with updated server inventory: panel stock dropped to 2, cable became inactive.
     store.syncCatalogProducts([
       { ...panel, stock: 2, price: 170 },
       { ...cable, active: false },

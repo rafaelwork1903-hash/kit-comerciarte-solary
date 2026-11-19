@@ -1,5 +1,9 @@
 import { internalMutation } from "./_generated/server";
-import type { ProductType } from "./lib/pricing";
+import {
+  DEFAULT_KIT_PRICING,
+  type InverterVoltage,
+  type ProductType,
+} from "./lib/pricing";
 
 type SeedProduct = {
   name: string;
@@ -11,6 +15,8 @@ type SeedProduct = {
   description: string;
   photos: string[];
   active: boolean;
+  inputVoltage?: InverterVoltage;
+  outputVoltage?: InverterVoltage;
 };
 
 const INITIAL_PRODUCTS: SeedProduct[] = [
@@ -49,6 +55,8 @@ const INITIAL_PRODUCTS: SeedProduct[] = [
       "Inversor híbrido onda pura con cargador MPPT integrado y soporte de baterías LiFePO4.",
     photos: ["/catalog/inversor-5kw.jpg"],
     active: true,
+    inputVoltage: "220",
+    outputVoltage: "220",
   },
   {
     name: "Batería LiFePO4 48V 100Ah",
@@ -107,6 +115,18 @@ export const seedCatalog = internalMutation({
         value: 150,
       });
       insertedSettings = 1;
+    }
+
+    const existingKitPricing = await ctx.db
+      .query("kitPricing")
+      .withIndex("by_key", (q) => q.eq("key", "kitPricing"))
+      .unique();
+
+    if (existingKitPricing === null) {
+      await ctx.db.insert("kitPricing", {
+        key: "kitPricing",
+        ...DEFAULT_KIT_PRICING,
+      });
     }
 
     let insertedProducts = 0;

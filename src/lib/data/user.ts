@@ -72,11 +72,28 @@ export function usePasswordAuth() {
 }
 
 /**
- * Persist completed client contact details (`name`, `phone`, `ci`) after OAuth sign-in.
+ * Persist completed client contact details (`name`, `phone`, `ci`, `address`, `houseVoltage`).
  */
 export function useCompleteProfile(): (
   input: CompleteProfileInput,
 ) => Promise<UserProfile | null> {
   const completeProfile = useMutation(api.users.completeProfile);
   return (input) => completeProfile(input);
+}
+
+/**
+ * Check whether the user profile has all required fields for confirming an order.
+ */
+export function isUserProfileComplete(
+  user: UserProfile | null | undefined,
+): boolean {
+  return Boolean(
+    user &&
+      user.profileCompleted &&
+      user.name?.trim() &&
+      user.phone?.trim() &&
+      user.ci?.trim() &&
+      user.address?.trim() &&
+      user.houseVoltage,
+  );
 }

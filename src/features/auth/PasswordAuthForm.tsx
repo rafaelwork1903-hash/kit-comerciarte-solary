@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { AlertCircle, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import { Button, FieldLabel, Input } from "@/components/ui";
 import { usePasswordAuth } from "@/lib/data";
+import { formatAuthErrorMessage } from "@/lib/format";
 
 export function PasswordAuthForm({
   defaultMode = "signin",
@@ -56,11 +57,7 @@ export function PasswordAuthForm({
       }
       onSuccess?.();
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message.replace(/^\[.*?\]\s*/, "")
-          : "Ocurrió un error al procesar tu solicitud.";
-      setErrorMessage(msg);
+      setErrorMessage(formatAuthErrorMessage(err));
     } finally {
       setIsLoading(false);
     }

@@ -36,7 +36,6 @@ function makeDraft(
     subtotal: 330,
     montajeCost: 150,
     total: 480,
-    totalWattage: 1100,
     ...overrides,
   };
 }

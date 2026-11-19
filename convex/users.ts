@@ -3,7 +3,7 @@ import { vGoogleProfile } from "@convex-dev/auth/methods/google/server";
 import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { requireAuthUser } from "./lib/auth";
-import { vUserRole } from "./schema";
+import { vHouseVoltage, vUserRole } from "./schema";
 
 const vGoogleMethod = v.object({
   name: v.literal("google"),
@@ -116,6 +116,8 @@ export const completeProfile = mutation({
     name: v.string(),
     phone: v.string(),
     ci: v.string(),
+    address: v.string(),
+    houseVoltage: vHouseVoltage,
   },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
@@ -123,6 +125,7 @@ export const completeProfile = mutation({
     const name = args.name.trim();
     const phone = args.phone.trim();
     const ci = args.ci.trim();
+    const address = args.address.trim();
 
     if (name.length < 2) {
       throw new ConvexError({
@@ -142,11 +145,19 @@ export const completeProfile = mutation({
         message: "Ingresa una cédula de identidad válida",
       });
     }
+    if (address.length < 5) {
+      throw new ConvexError({
+        code: "INVALID_INPUT",
+        message: "Ingresa una dirección de entrega e instalación válida",
+      });
+    }
 
     await ctx.db.patch("users", user._id, {
       name,
       phone,
       ci,
+      address,
+      houseVoltage: args.houseVoltage,
       profileCompleted: true,
     });
 

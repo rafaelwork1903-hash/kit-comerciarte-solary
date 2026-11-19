@@ -8,13 +8,17 @@ import {
   Textarea,
 } from "@/components/ui";
 import {
+  useCategories,
   useCreateProduct,
   useUpdateProduct,
   useUploadProductPhoto,
+  type InverterVoltage,
   type Product,
   type ProductType,
 } from "@/lib/data";
-import { PRODUCT_TYPES_ORDER, PRODUCT_TYPE_SINGULAR } from "@/lib/format";
+import { extractConvexErrorMessage, INVERTER_VOLTAGE_LABELS } from "@/lib/format";
+
+const VOLTAGE_OPTIONS: InverterVoltage[] = ["110", "220", "dual"];
 
 export function AdminProductForm({
   editingProduct,
@@ -28,6 +32,7 @@ export function AdminProductForm({
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
   const uploadPhoto = useUploadProductPhoto();
+  const { categories } = useCategories();
 
   const [name, setName] = useState(editingProduct?.name ?? "");
   const [brand, setBrand] = useState(editingProduct?.brand ?? "");
@@ -36,6 +41,12 @@ export function AdminProductForm({
   );
   const [wattage, setWattage] = useState(
     String(editingProduct?.wattage ?? 550),
+  );
+  const [inputVoltage, setInputVoltage] = useState<InverterVoltage>(
+    editingProduct?.inputVoltage ?? "dual",
+  );
+  const [outputVoltage, setOutputVoltage] = useState<InverterVoltage>(
+    editingProduct?.outputVoltage ?? "dual",
   );
   const [price, setPrice] = useState(String(editingProduct?.price ?? ""));
   const [stock, setStock] = useState(String(editingProduct?.stock ?? 10));
@@ -48,6 +59,10 @@ export function AdminProductForm({
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const selectedCategory = categories.find((cat) => cat.key === type);
+  const categoryHasWattage = selectedCategory?.hasWattage ?? true;
+  const isInverter = type === "inversor";
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const files = event.target.files;
@@ -82,7 +97,7 @@ export function AdminProductForm({
     event.preventDefault();
     setError(null);
 
-    const parsedWattage = Number(wattage);
+    const parsedWattage = categoryHasWattage ? Number(wattage) : 0;
     const parsedPrice = Number(price);
     const parsedStock = Number(stock);
 
@@ -103,6 +118,8 @@ export function AdminProductForm({
       return;
     }
 
+    const voltageFields = isInverter ? { inputVoltage, outputVoltage } : {};
+
     setIsSaving(true);
     try {
       if (editingProduct) {
@@ -117,6 +134,7 @@ export function AdminProductForm({
           description: description.trim(),
           photos,
           active,
+          ...voltageFields,
         });
       } else {
         await createProduct({
@@ -129,14 +147,16 @@ export function AdminProductForm({
           description: description.trim(),
           photos,
           active,
+          ...voltageFields,
         });
       }
       onSaved();
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "No se pudo guardar el producto en el inventario.",
+        extractConvexErrorMessage(
+          err,
+          "No se pudo guardar el producto en el inventario.",
+        ),
       );
     } finally {
       setIsSaving(false);
@@ -183,32 +203,44 @@ export function AdminProductForm({
           />
         </FieldLabel>
 
-        <FieldLabel htmlFor="prod-type" label="Categoría">
+        <FieldLabel
+          htmlFor="prod-type"
+          label="Categoría"
+          hint={
+            categoryHasWattage
+              ? undefined
+              : "Esta categoría no tiene wataje"
+          }
+        >
           <Select
             id="prod-type"
             value={type}
-            onChange={(e) => setType(e.target.value as ProductType)}
+            onChange={(e) => setType(e.target.value)}
           >
-            {PRODUCT_TYPES_ORDER.map((item) => (
-              <option key={item} value={item}>
-                {PRODUCT_TYPE_SINGULAR[item]}
+            {categories.map((category) => (
+              <option key={category.key} value={category.key}>
+                {category.singular}
               </option>
             ))}
           </Select>
         </FieldLabel>
 
-        <div className="grid grid-cols-3 gap-2.5">
-          <FieldLabel htmlFor="prod-wattage" label="Wataje (W)">
-            <Input
-              id="prod-wattage"
-              type="number"
-              min="0"
-              step="1"
-              required
-              value={wattage}
-              onChange={(e) => setWattage(e.target.value)}
-            />
-          </FieldLabel>
+        <div
+          className={`grid gap-2.5 ${categoryHasWattage ? "grid-cols-3" : "grid-cols-2"}`}
+        >
+          {categoryHasWattage ? (
+            <FieldLabel htmlFor="prod-wattage" label="Wataje (W)">
+              <Input
+                id="prod-wattage"
+                type="number"
+                min="0"
+                step="1"
+                required
+                value={wattage}
+                onChange={(e) => setWattage(e.target.value)}
+              />
+            </FieldLabel>
+          ) : null}
 
           <FieldLabel htmlFor="prod-price" label="Precio ($)">
             <Input
@@ -236,6 +268,55 @@ export function AdminProductForm({
           </FieldLabel>
         </div>
       </div>
+
+      {isInverter ? (
+        <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-[var(--radius-control)] border border-border bg-surface-muted p-3.5">
+          <legend className="px-1 text-sm font-semibold text-ink">
+            Voltaje del inversor
+          </legend>
+          <FieldLabel
+            htmlFor="prod-input-voltage"
+            label="Voltaje para cargar las baterías"
+            hint="Entrada desde la red eléctrica"
+          >
+            <Select
+              id="prod-input-voltage"
+              value={inputVoltage}
+              onChange={(e) =>
+                setInputVoltage(e.target.value as InverterVoltage)
+              }
+            >
+              {VOLTAGE_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {INVERTER_VOLTAGE_LABELS[option]}
+                </option>
+              ))}
+            </Select>
+          </FieldLabel>
+          <FieldLabel
+            htmlFor="prod-output-voltage"
+            label="Voltaje que entrega a la vivienda"
+            hint="Salida hacia la casa"
+          >
+            <Select
+              id="prod-output-voltage"
+              value={outputVoltage}
+              onChange={(e) =>
+                setOutputVoltage(e.target.value as InverterVoltage)
+              }
+            >
+              {VOLTAGE_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {INVERTER_VOLTAGE_LABELS[option]}
+                </option>
+              ))}
+            </Select>
+          </FieldLabel>
+          <p className="sm:col-span-2 text-xs text-ink-muted">
+            Si alguno es «220 V», los clientes con vivienda de solo 110 V no podrán confirmar el pedido y verán el motivo.
+          </p>
+        </fieldset>
+      ) : null}
 
       <FieldLabel htmlFor="prod-desc" label="Descripción y especificaciones">
         <Textarea

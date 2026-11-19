@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock,
   Send,
+  ShieldAlert,
   WifiOff,
 } from "lucide-react";
 import { Link } from "react-router";
@@ -12,12 +13,20 @@ import { AuthSection } from "@/features/auth/AuthSection";
 import { ProfileWizard } from "@/features/auth/ProfileWizard";
 import type { EnqueueOrderDraft } from "@/hooks/useOfflineQueue";
 import {
+  buildVoltageConflictMessage,
+  DEFAULT_KIT_PRICING,
+  findVoltageConflicts,
+  isUserProfileComplete,
   useAuthStatus,
   useCreateOrder,
   useCurrentUser,
-  type MontajeConfig,
+  type KitPricingConfig,
 } from "@/lib/data";
-import { formatCurrency } from "@/lib/format";
+import {
+  extractConvexErrorMessage,
+  formatCurrency,
+  HOUSE_VOLTAGE_LABELS,
+} from "@/lib/format";
 import {
   calculateKitSummary,
   useKitStore,
@@ -52,23 +61,6 @@ function isLikelyNetworkError(error: unknown): boolean {
   return false;
 }
 
-function getConvexErrorMessage(error: unknown): string {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "data" in error &&
-    (error as { data?: unknown }).data !== null &&
-    typeof (error as { data?: { message?: unknown } }).data === "object" &&
-    (error as { data?: { message?: unknown } }).data?.message
-  ) {
-    return String((error as { data: { message: unknown } }).data.message);
-  }
-  if (error instanceof Error && error.message.trim().length > 0) {
-    return error.message;
-  }
-  return "No pudimos confirmar tu pedido. Verifica el stock e intenta de nuevo.";
-}
-
 type SubmittedReceipt =
   | {
       kind: "online";
@@ -84,14 +76,16 @@ type SubmittedReceipt =
 export function CheckoutSection({
   items,
   montaje,
-  montajeSetting,
+  garantia,
+  kitPricing,
   isOnline,
   enqueueOrder,
   onOrderConfirmed,
 }: {
   items: KitItem[];
   montaje: boolean;
-  montajeSetting: MontajeConfig | null;
+  garantia: boolean;
+  kitPricing: KitPricingConfig | null;
   isOnline: boolean;
   enqueueOrder: (draft: EnqueueOrderDraft) => Promise<unknown>;
   onOrderConfirmed?: () => void;
@@ -105,7 +99,12 @@ export function CheckoutSection({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<SubmittedReceipt | null>(null);
 
-  const summary = calculateKitSummary(items, montaje, montajeSetting);
+  const summary = calculateKitSummary(
+    items,
+    montaje,
+    garantia,
+    kitPricing ?? DEFAULT_KIT_PRICING,
+  );
 
   if (receipt) {
     return (
@@ -135,8 +134,8 @@ export function CheckoutSection({
             </p>
             <p className="text-ink text-xs leading-relaxed">
               {receipt.kind === "online"
-                ? `Registramos tu kit de ${receipt.itemCount} unidades por ${formatCurrency(receipt.total)}. Acércate al mostrador o espera nuestro aviso.`
-                : `Guardamos tu kit (${formatCurrency(receipt.total)}) en este dispositivo. Se enviará automáticamente apenas vuelva Internet.`}
+                ? `Registramos tu pedido de ${receipt.itemCount} unidades por ${formatCurrency(receipt.total)}. Acércate al mostrador o espera nuestro aviso.`
+                : `Guardamos tu pedido (${formatCurrency(receipt.total)}) en este dispositivo. Se enviará automáticamente apenas vuelva Internet.`}
             </p>
           </div>
         </div>
@@ -188,18 +187,32 @@ export function CheckoutSection({
     );
   }
 
-  if (!user.profileCompleted) {
+  if (!isUserProfileComplete(user)) {
     return (
       <ProfileWizard
         user={user}
         embedded
-        title="Tus datos para retirar el kit"
+        title="Tus datos y voltaje de vivienda"
       />
     );
   }
 
+  const voltageConflicts = findVoltageConflicts(
+    items.map((entry) => ({
+      name: entry.product.name,
+      type: entry.product.type,
+      inputVoltage: entry.product.inputVoltage,
+      outputVoltage: entry.product.outputVoltage,
+    })),
+    user.houseVoltage,
+  );
+  const hasVoltageConflict = voltageConflicts.length > 0;
+  const voltageConflictMessage = hasVoltageConflict
+    ? buildVoltageConflictMessage(voltageConflicts)
+    : null;
+
   async function handleConfirmOrder() {
-    if (items.length === 0) return;
+    if (items.length === 0 || hasVoltageConflict) return;
 
     setErrorMessage(null);
     setIsSubmitting(true);
@@ -212,7 +225,8 @@ export function CheckoutSection({
 
     const offlineDraft: EnqueueOrderDraft = {
       items: orderItems,
-      montaje,
+      montaje: summary.montajeApplied,
+      garantia: summary.garantiaApplied,
       clientOrderId,
       itemsSummary: items.map((entry) => ({
         productId: entry.product._id,
@@ -220,11 +234,14 @@ export function CheckoutSection({
         qty: entry.qty,
         unitPrice: entry.product.price,
         wattage: entry.product.wattage,
+        type: entry.product.type,
       })),
+      isKit: summary.isKit,
       subtotal: summary.subtotal,
+      discount: summary.discount,
       montajeCost: summary.montajeCost,
+      garantiaCost: summary.garantiaCost,
       total: summary.total,
-      totalWattage: summary.totalWattage,
     };
 
     try {
@@ -241,7 +258,8 @@ export function CheckoutSection({
 
       await createOrder({
         items: orderItems,
-        montaje,
+        montaje: summary.montajeApplied,
+        garantia: summary.garantiaApplied,
         clientOrderId,
       });
       clearKit();
@@ -260,7 +278,12 @@ export function CheckoutSection({
           itemCount: summary.itemCount,
         });
       } else {
-        setErrorMessage(getConvexErrorMessage(error));
+        setErrorMessage(
+          extractConvexErrorMessage(
+            error,
+            "No pudimos confirmar tu pedido. Verifica el stock e intenta de nuevo.",
+          ),
+        );
       }
     } finally {
       setIsSubmitting(false);
@@ -269,11 +292,15 @@ export function CheckoutSection({
 
   return (
     <div className="border-t border-border pt-3.5 space-y-3">
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <div className="min-w-0">
+      <div className="flex items-start justify-between gap-2 text-xs">
+        <div className="min-w-0 space-y-0.5">
           <p className="font-semibold text-ink truncate">{user.name}</p>
           <p className="text-ink-muted truncate tabular-nums">
             Tel: {user.phone} · CI: {user.ci}
+          </p>
+          <p className="text-ink-muted truncate">
+            {user.address} ·{" "}
+            {user.houseVoltage ? HOUSE_VOLTAGE_LABELS[user.houseVoltage] : ""}
           </p>
         </div>
         <Link
@@ -284,6 +311,19 @@ export function CheckoutSection({
           Editar
         </Link>
       </div>
+
+      {voltageConflictMessage ? (
+        <div
+          className="flex items-start gap-2.5 rounded-[var(--radius-control)] border border-error-fg/40 bg-error-bg p-3 text-xs font-medium text-error-fg leading-relaxed"
+          role="alert"
+        >
+          <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-bold">Inversor incompatible con tu vivienda</p>
+            <p>{voltageConflictMessage}</p>
+          </div>
+        </div>
+      ) : null}
 
       {errorMessage ? (
         <div
@@ -299,6 +339,7 @@ export function CheckoutSection({
         variant="confirm"
         size="lg"
         fullWidth
+        disabled={hasVoltageConflict}
         isLoading={isSubmitting}
         onClick={() => void handleConfirmOrder()}
       >
@@ -310,9 +351,11 @@ export function CheckoutSection({
         <span>
           {isSubmitting
             ? "Enviando pedido..."
-            : isOnline
-              ? `Confirmar pedido · ${formatCurrency(summary.total)}`
-              : `Guardar pedido sin conexión · ${formatCurrency(summary.total)}`}
+            : hasVoltageConflict
+              ? "Inversor 220 V incompatible con 110 V"
+              : isOnline
+                ? `Confirmar pedido · ${formatCurrency(summary.total)}`
+                : `Guardar pedido sin conexión · ${formatCurrency(summary.total)}`}
         </span>
       </Button>
     </div>

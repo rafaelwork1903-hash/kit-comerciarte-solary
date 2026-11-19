@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Product, ProductId } from "@/lib/data";
+import type { KitPricingConfig, Product, ProductId } from "@/lib/data";
 import { useKitStore } from "@/stores/kitStore";
 
 vi.mock("@/lib/data", async () => {
@@ -27,6 +27,43 @@ vi.mock("@/lib/data", async () => {
 
 import { KitSummaryPanel } from "./KitSummaryPanel";
 
+const pricing: KitPricingConfig = {
+  key: "kitPricing",
+  montajeTiers: [{ maxPanels: 8, price: 200 }],
+  montajeOverflowPrice: 350,
+  discountMode: "porcentaje",
+  discountValue: 10,
+};
+
+function makeProduct(overrides: Partial<Product>): Product {
+  return {
+    _id: "p1" as ProductId,
+    _creationTime: 1,
+    name: "Panel Bifacial 450W",
+    brand: "Longi",
+    type: "panel",
+    wattage: 450,
+    price: 140,
+    stock: 10,
+    description: "",
+    photos: [],
+    active: true,
+    ...overrides,
+  };
+}
+
+function renderPanel() {
+  return render(
+    <MemoryRouter>
+      <KitSummaryPanel
+        kitPricing={pricing}
+        isOnline={true}
+        enqueueOrder={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+}
+
 describe("KitSummaryPanel", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -37,42 +74,73 @@ describe("KitSummaryPanel", () => {
     cleanup();
   });
 
-  it("displays accumulated wattage, updates totals when montaje is toggled", () => {
-    const panel: Product = {
-      _id: "p1" as ProductId,
-      _creationTime: 1,
-      name: "Panel Bifacial 450W",
-      brand: "Longi",
-      type: "panel",
-      wattage: 450,
-      price: 140,
-      stock: 10,
-      description: "Bifacial",
-      photos: [],
-      active: true,
-    };
+  it("shows per-item wattage breakdown and hides kit extras when not a kit", () => {
+    const panel = makeProduct({});
+    const structure = makeProduct({
+      _id: "s1" as ProductId,
+      name: "Estructura Aluminio",
+      type: "Estructuras",
+      wattage: 0,
+      price: 100,
+    });
 
     useKitStore.getState().addProduct(panel);
     useKitStore.getState().setQuantity(panel._id, 2);
+    useKitStore.getState().addProduct(structure);
 
-    render(
-      <MemoryRouter>
-        <KitSummaryPanel
-          montajeSetting={{ key: "montaje", mode: "fijo", value: 150 }}
-          isOnline={true}
-          enqueueOrder={vi.fn()}
-        />
-      </MemoryRouter>,
-    );
+    renderPanel();
 
-    expect(screen.getByText("900 W")).toBeTruthy();
+    expect(screen.getByText("Potencia desglosada por equipo")).toBeTruthy();
+    expect(screen.getByText(/2 × 450 W = 900 W/)).toBeTruthy();
+    expect(screen.getByText(/Sin wataje \(Estructuras\)/)).toBeTruthy();
+    expect(screen.queryByText("Kit solar", { selector: "span" })).toBeNull();
+    expect(screen.queryByLabelText(/Incluir montaje e instalación/i)).toBeNull();
     expect(
-      screen.getAllByText("$280.00", { selector: "dd" }),
+      screen.getAllByText("$380.00", { selector: "dd" }),
     ).toHaveLength(2);
+  });
+
+  it("labels a complete kit, applies discount, panel-tier montaje and enables warranty only with montaje", () => {
+    const panel = makeProduct({ price: 150 });
+    const inverter = makeProduct({
+      _id: "i1" as ProductId,
+      name: "Inversor 5kW",
+      type: "inversor",
+      wattage: 5000,
+      price: 700,
+    });
+    const battery = makeProduct({
+      _id: "b1" as ProductId,
+      name: "Batería 48V",
+      type: "bateria",
+      wattage: 4800,
+      price: 1000,
+    });
+
+    const store = useKitStore.getState();
+    store.addProduct(panel);
+    store.setQuantity(panel._id, 4);
+    store.addProduct(inverter);
+    store.addProduct(battery);
+
+    renderPanel();
+
+    // Kit badge + 10% discount on $2300 subtotal
+    expect(screen.getByText("Kit solar")).toBeTruthy();
+    expect(screen.getByText("-$230.00")).toBeTruthy();
+
+    const garantiaCheckbox = screen.getByLabelText(
+      /Incluir garantía extendida/i,
+    ) as HTMLInputElement;
+    expect(garantiaCheckbox.disabled).toBe(true);
 
     fireEvent.click(screen.getByLabelText(/Incluir montaje e instalación/i));
+    expect(screen.getByText("$200.00", { selector: "dd" })).toBeTruthy();
+    expect(garantiaCheckbox.disabled).toBe(false);
 
-    expect(screen.getByText("$150.00")).toBeTruthy();
-    expect(screen.getByText("$430.00")).toBeTruthy();
+    fireEvent.click(garantiaCheckbox);
+    // ($2300 - $230 + $200) * 5% = $113.50 -> total $2383.50
+    expect(screen.getByText("$113.50", { selector: "dd" })).toBeTruthy();
+    expect(screen.getByText("$2,383.50", { selector: "dd" })).toBeTruthy();
   });
 });

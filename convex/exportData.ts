@@ -6,12 +6,15 @@ import { internalQuery } from "./_generated/server";
 export const dumpAll = internalQuery({
   args: {},
   handler: async (ctx) => {
-    const [users, products, orders, settings] = await Promise.all([
-      ctx.db.query("users").collect(),
-      ctx.db.query("products").collect(),
-      ctx.db.query("orders").collect(),
-      ctx.db.query("settings").collect(),
-    ]);
+    const [users, products, orders, settings, kitPricing, categories] =
+      await Promise.all([
+        ctx.db.query("users").collect(),
+        ctx.db.query("products").collect(),
+        ctx.db.query("orders").collect(),
+        ctx.db.query("settings").collect(),
+        ctx.db.query("kitPricing").collect(),
+        ctx.db.query("categories").collect(),
+      ]);
 
     return {
       exportedAt: Date.now(),
@@ -19,6 +22,8 @@ export const dumpAll = internalQuery({
       products,
       orders,
       settings,
+      kitPricing,
+      categories,
     };
   },
 });

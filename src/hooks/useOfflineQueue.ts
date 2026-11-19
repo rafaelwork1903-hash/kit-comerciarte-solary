@@ -11,10 +11,12 @@ import { useOnlineStatus } from "./useOnlineStatus";
 
 export type EnqueueOrderDraft = CreateOrderInput & {
   itemsSummary: OfflineOrderSummaryItem[];
+  isKit?: boolean;
   subtotal: number;
+  discount?: number;
   montajeCost: number;
+  garantiaCost?: number;
   total: number;
-  totalWattage: number;
 };
 
 export type OrderSubmitter = (input: CreateOrderInput) => Promise<unknown>;
@@ -121,10 +123,13 @@ export function useOfflineQueue(options: UseOfflineQueueOptions = {}) {
         items: draft.items,
         itemsSummary: draft.itemsSummary,
         montaje: draft.montaje,
+        garantia: draft.garantia,
+        isKit: draft.isKit,
         subtotal: draft.subtotal,
+        discount: draft.discount,
         montajeCost: draft.montajeCost,
+        garantiaCost: draft.garantiaCost,
         total: draft.total,
-        totalWattage: draft.totalWattage,
         createdAt: Date.now(),
         status: "pending",
       };
@@ -165,6 +170,9 @@ export function useOfflineQueue(options: UseOfflineQueueOptions = {}) {
               await submitterRef.current({
                 items: order.items,
                 montaje: order.montaje,
+                ...(order.garantia !== undefined
+                  ? { garantia: order.garantia }
+                  : {}),
                 clientOrderId: order.clientOrderId,
               });
               await deleteQueuedOrder(order.clientOrderId);

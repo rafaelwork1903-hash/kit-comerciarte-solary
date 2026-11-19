@@ -5,7 +5,8 @@ import type { Product } from "@/lib/data";
 import {
   formatCompactWattage,
   formatCurrency,
-  PRODUCT_TYPE_SINGULAR,
+  getProductTypeSingular,
+  INVERTER_VOLTAGE_LABELS,
 } from "@/lib/format";
 
 export function ProductCard({
@@ -93,23 +94,38 @@ export function ProductCard({
           </div>
 
           <p className="text-xs font-medium text-ink-muted">
-            {product.brand} · {PRODUCT_TYPE_SINGULAR[product.type]}
+            {product.brand} · {getProductTypeSingular(product.type)}
           </p>
 
           <div className="flex items-end justify-between gap-3 pt-1">
             <div className="space-y-1 min-w-0">
-              {product.wattage > 0 ? (
-                <Badge
-                  tone="info"
-                  icon={<Zap className="h-3 w-3" strokeWidth={2.2} />}
-                >
-                  <span className="tabular-nums">
-                    {formatCompactWattage(product.wattage)}
-                  </span>
-                </Badge>
-              ) : (
-                <Badge tone="neutral">Accesorio</Badge>
-              )}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {product.wattage > 0 ? (
+                  <Badge
+                    tone="info"
+                    icon={<Zap className="h-3 w-3" strokeWidth={2.2} />}
+                  >
+                    <span className="tabular-nums">
+                      {formatCompactWattage(product.wattage)}
+                    </span>
+                  </Badge>
+                ) : (
+                  <Badge tone="neutral">
+                    {getProductTypeSingular(product.type)}
+                  </Badge>
+                )}
+                {product.type === "inversor" &&
+                (product.inputVoltage || product.outputVoltage) ? (
+                  <Badge tone="neutral">
+                    <span className="tabular-nums">
+                      {product.inputVoltage === product.outputVoltage &&
+                      product.inputVoltage
+                        ? INVERTER_VOLTAGE_LABELS[product.inputVoltage]
+                        : `Carga ${product.inputVoltage ? INVERTER_VOLTAGE_LABELS[product.inputVoltage] : "—"} · Salida ${product.outputVoltage ? INVERTER_VOLTAGE_LABELS[product.outputVoltage] : "—"}`}
+                    </span>
+                  </Badge>
+                ) : null}
+              </div>
               <div className="text-lg font-bold text-ink tabular-nums leading-tight">
                 {formatCurrency(product.price)}
               </div>

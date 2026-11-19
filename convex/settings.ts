@@ -1,12 +1,97 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireAdmin } from "./lib/auth";
-import { vMontajeMode } from "./schema";
+import {
+  DEFAULT_KIT_PRICING,
+  sortMontajeTiers,
+  validateKitPricing,
+  type KitPricing,
+} from "./lib/pricing";
+import { vDiscountMode, vMontajeMode, vMontajeTier } from "./schema";
 
 const MONTAJE_KEY = "montaje";
+const KIT_PRICING_KEY = "kitPricing";
 
 /**
- * Get the current montaje pricing configuration (public for offline/kit calculation).
+ * Get the current solar kit pricing configuration (montaje tiers by panel count + kit discount).
+ * Public so the client can cache and compute kit totals offline.
+ */
+export const getKitPricing = query({
+  args: {},
+  handler: async (ctx): Promise<KitPricing & { key: string }> => {
+    const doc = await ctx.db
+      .query("kitPricing")
+      .withIndex("by_key", (q) => q.eq("key", KIT_PRICING_KEY))
+      .unique();
+
+    if (doc === null) {
+      return {
+        key: KIT_PRICING_KEY,
+        ...DEFAULT_KIT_PRICING,
+      };
+    }
+
+    return {
+      key: KIT_PRICING_KEY,
+      montajeTiers: sortMontajeTiers(doc.montajeTiers),
+      montajeOverflowPrice: doc.montajeOverflowPrice,
+      discountMode: doc.discountMode,
+      discountValue: doc.discountValue,
+    };
+  },
+});
+
+/**
+ * Create or update the solar kit pricing configuration (admin only).
+ */
+export const updateKitPricing = mutation({
+  args: {
+    montajeTiers: v.array(vMontajeTier),
+    montajeOverflowPrice: v.number(),
+    discountMode: vDiscountMode,
+    discountValue: v.number(),
+  },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+
+    const validationError = validateKitPricing(args);
+    if (validationError !== null) {
+      throw new ConvexError({
+        code: "INVALID_INPUT",
+        message: validationError,
+      });
+    }
+
+    const normalizedTiers = sortMontajeTiers(args.montajeTiers);
+
+    const existing = await ctx.db
+      .query("kitPricing")
+      .withIndex("by_key", (q) => q.eq("key", KIT_PRICING_KEY))
+      .unique();
+
+    if (existing === null) {
+      const id = await ctx.db.insert("kitPricing", {
+        key: KIT_PRICING_KEY,
+        montajeTiers: normalizedTiers,
+        montajeOverflowPrice: args.montajeOverflowPrice,
+        discountMode: args.discountMode,
+        discountValue: args.discountValue,
+      });
+      return await ctx.db.get("kitPricing", id);
+    }
+
+    await ctx.db.patch("kitPricing", existing._id, {
+      montajeTiers: normalizedTiers,
+      montajeOverflowPrice: args.montajeOverflowPrice,
+      discountMode: args.discountMode,
+      discountValue: args.discountValue,
+    });
+    return await ctx.db.get("kitPricing", existing._id);
+  },
+});
+
+/**
+ * Legacy montaje query kept for backward compatibility with older clients.
  */
 export const getMontaje = query({
   args: {},
@@ -25,7 +110,7 @@ export const getMontaje = query({
 });
 
 /**
- * Create or update the montaje pricing configuration (admin only).
+ * Legacy montaje mutation kept for backward compatibility.
  */
 export const updateMontaje = mutation({
   args: {

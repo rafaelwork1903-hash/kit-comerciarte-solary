@@ -2,24 +2,30 @@ import { useEffect, useState } from "react";
 import { ChevronUp, ShoppingBag, X } from "lucide-react";
 import { Button } from "@/components/ui";
 import type { EnqueueOrderDraft } from "@/hooks/useOfflineQueue";
-import type { MontajeConfig } from "@/lib/data";
-import { formatCompactWattage, formatCurrency } from "@/lib/format";
+import { DEFAULT_KIT_PRICING, type KitPricingConfig } from "@/lib/data";
+import { formatCurrency } from "@/lib/format";
 import { calculateKitSummary, useKitStore } from "@/stores/kitStore";
 import { KitSummaryPanel } from "./KitSummaryPanel";
 
 export function KitMobileDock({
-  montajeSetting,
+  kitPricing,
   isOnline,
   enqueueOrder,
 }: {
-  montajeSetting: MontajeConfig | null;
+  kitPricing: KitPricingConfig | null;
   isOnline: boolean;
   enqueueOrder: (draft: EnqueueOrderDraft) => Promise<unknown>;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const items = useKitStore((state) => state.items);
   const montaje = useKitStore((state) => state.montaje);
-  const summary = calculateKitSummary(items, montaje, montajeSetting);
+  const garantia = useKitStore((state) => state.garantia);
+  const summary = calculateKitSummary(
+    items,
+    montaje,
+    garantia,
+    kitPricing ?? DEFAULT_KIT_PRICING,
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -40,7 +46,7 @@ export function KitMobileDock({
             <p className="text-xs font-semibold text-ink-muted truncate tabular-nums">
               {summary.itemCount === 0
                 ? "Tu kit solar está vacío"
-                : `${summary.itemCount} ${summary.itemCount === 1 ? "equipo" : "equipos"} · ${formatCompactWattage(summary.totalWattage)}${montaje ? " · +Montaje" : ""}`}
+                : `${summary.itemCount} ${summary.itemCount === 1 ? "equipo" : "equipos"}${summary.isKit ? " · Kit solar" : ""}${summary.montajeApplied ? " · +Montaje" : ""}${summary.garantiaApplied ? " · +Garantía" : ""}`}
             </p>
             <p className="text-lg font-bold text-ink tabular-nums leading-tight">
               {formatCurrency(summary.total)}
@@ -93,7 +99,7 @@ export function KitMobileDock({
 
             <KitSummaryPanel
               flat
-              montajeSetting={montajeSetting}
+              kitPricing={kitPricing}
               isOnline={isOnline}
               enqueueOrder={enqueueOrder}
               onOrderConfirmed={() => setIsOpen(false)}

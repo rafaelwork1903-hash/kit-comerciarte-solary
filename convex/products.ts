@@ -1,8 +1,13 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { requireAdmin } from "./lib/auth";
-import { vProductType } from "./schema";
+import {
+  SYSTEM_CATEGORIES,
+  type CategoryDefinition,
+} from "./lib/pricing";
+import { vInverterVoltage, vProductType } from "./schema";
 
 function validateNonEmptyText(value: string, fieldLabel: string): string {
   const trimmed = value.trim();
@@ -38,6 +43,156 @@ function validateStock(value: number): number {
 function normalizePhotos(photos: string[]): string[] {
   return photos.map((url) => url.trim()).filter((url) => url.length > 0);
 }
+
+async function resolveCategoryDefinition(
+  ctx: QueryCtx | MutationCtx,
+  typeKey: string,
+): Promise<CategoryDefinition> {
+  const trimmedKey = typeKey.trim();
+  const systemMatch = SYSTEM_CATEGORIES.find((cat) => cat.key === trimmedKey);
+  if (systemMatch) {
+    return systemMatch;
+  }
+
+  const customDoc = await ctx.db
+    .query("categories")
+    .withIndex("by_label", (q) => q.eq("label", trimmedKey))
+    .unique();
+
+  if (customDoc === null) {
+    throw new ConvexError({
+      code: "INVALID_CATEGORY",
+      message: `La categoría "${trimmedKey}" no existe. Créala primero en el panel.`,
+    });
+  }
+
+  return {
+    key: customDoc.label,
+    label: customDoc.label,
+    singular: customDoc.label,
+    hasWattage: customDoc.hasWattage,
+    system: false,
+  };
+}
+
+/**
+ * List all available product categories (built-in + custom admin categories).
+ */
+export const listCategories = query({
+  args: {},
+  handler: async (ctx): Promise<CategoryDefinition[]> => {
+    const customDocs = await ctx.db.query("categories").collect();
+    const customCategories: CategoryDefinition[] = customDocs.map((doc) => ({
+      key: doc.label,
+      label: doc.label,
+      singular: doc.label,
+      hasWattage: doc.hasWattage,
+      system: false,
+    }));
+
+    return [...SYSTEM_CATEGORIES, ...customCategories];
+  },
+});
+
+/**
+ * Create a new custom product category (admin only).
+ */
+export const createCategory = mutation({
+  args: {
+    label: v.string(),
+    hasWattage: v.boolean(),
+  },
+  handler: async (ctx, args): Promise<CategoryDefinition> => {
+    await requireAdmin(ctx);
+
+    const label = args.label.trim();
+    if (label.length < 2) {
+      throw new ConvexError({
+        code: "INVALID_INPUT",
+        message: "El nombre de la categoría debe tener al menos 2 caracteres",
+      });
+    }
+
+    const lower = label.toLowerCase();
+    const systemCollision = SYSTEM_CATEGORIES.some(
+      (cat) =>
+        cat.key.toLowerCase() === lower ||
+        cat.label.toLowerCase() === lower ||
+        cat.singular.toLowerCase() === lower,
+    );
+    if (systemCollision) {
+      throw new ConvexError({
+        code: "CATEGORY_EXISTS",
+        message: "Ya existe una categoría base con ese nombre",
+      });
+    }
+
+    const allCustom = await ctx.db.query("categories").collect();
+    const customCollision = allCustom.some(
+      (doc) => doc.label.toLowerCase() === lower,
+    );
+    if (customCollision) {
+      throw new ConvexError({
+        code: "CATEGORY_EXISTS",
+        message: "Ya existe una categoría con ese nombre",
+      });
+    }
+
+    await ctx.db.insert("categories", {
+      label,
+      hasWattage: args.hasWattage,
+    });
+
+    return {
+      key: label,
+      label,
+      singular: label,
+      hasWattage: args.hasWattage,
+      system: false,
+    };
+  },
+});
+
+/**
+ * Remove a custom product category when no inventory items depend on it (admin only).
+ */
+export const removeCategory = mutation({
+  args: {
+    label: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+
+    const label = args.label.trim();
+    const existing = await ctx.db
+      .query("categories")
+      .withIndex("by_label", (q) => q.eq("label", label))
+      .unique();
+
+    if (existing === null) {
+      throw new ConvexError({
+        code: "NOT_FOUND",
+        message: "Categoría personalizada no encontrada",
+      });
+    }
+
+    const productUsingCategory = await ctx.db
+      .query("products")
+      .withIndex("by_type", (q) => q.eq("type", label))
+      .first();
+
+    if (productUsingCategory !== null) {
+      throw new ConvexError({
+        code: "CATEGORY_IN_USE",
+        message: `No puedes eliminar "${label}" porque hay equipos asignados a esta categoría`,
+      });
+    }
+
+    await ctx.db.delete("categories", existing._id);
+    return null;
+  },
+});
 
 /**
  * List active catalog products for clients, optionally filtered by product type.
@@ -131,20 +286,34 @@ export const create = mutation({
     description: v.string(),
     photos: v.array(v.string()),
     active: v.optional(v.boolean()),
+    inputVoltage: v.optional(vInverterVoltage),
+    outputVoltage: v.optional(vInverterVoltage),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
+    const category = await resolveCategoryDefinition(ctx, args.type);
+    const effectiveWattage = category.hasWattage
+      ? validateNonNegativeNumber(args.wattage, "El wataje")
+      : 0;
+    const isInverter = category.key === "inversor";
+
     const productId = await ctx.db.insert("products", {
       name: validateNonEmptyText(args.name, "El nombre"),
       brand: validateNonEmptyText(args.brand, "La marca"),
-      type: args.type,
-      wattage: validateNonNegativeNumber(args.wattage, "El wataje"),
+      type: category.key,
+      wattage: effectiveWattage,
       price: validateNonNegativeNumber(args.price, "El precio"),
       stock: validateStock(args.stock),
       description: args.description.trim(),
       photos: normalizePhotos(args.photos),
       active: args.active ?? true,
+      ...(isInverter && args.inputVoltage !== undefined
+        ? { inputVoltage: args.inputVoltage }
+        : {}),
+      ...(isInverter && args.outputVoltage !== undefined
+        ? { outputVoltage: args.outputVoltage }
+        : {}),
     });
 
     return await ctx.db.get("products", productId);
@@ -166,6 +335,8 @@ export const update = mutation({
     description: v.optional(v.string()),
     photos: v.optional(v.array(v.string())),
     active: v.optional(v.boolean()),
+    inputVoltage: v.optional(vInverterVoltage),
+    outputVoltage: v.optional(vInverterVoltage),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
@@ -178,7 +349,12 @@ export const update = mutation({
       });
     }
 
-    const patch: Partial<typeof existing> = {};
+    const nextType = args.type ?? existing.type;
+    const category = await resolveCategoryDefinition(ctx, nextType);
+    const isInverter = category.key === "inversor";
+
+    const patch: Record<string, unknown> = {};
+
     if (args.name !== undefined) {
       patch.name = validateNonEmptyText(args.name, "El nombre");
     }
@@ -186,9 +362,11 @@ export const update = mutation({
       patch.brand = validateNonEmptyText(args.brand, "La marca");
     }
     if (args.type !== undefined) {
-      patch.type = args.type;
+      patch.type = category.key;
     }
-    if (args.wattage !== undefined) {
+    if (!category.hasWattage) {
+      patch.wattage = 0;
+    } else if (args.wattage !== undefined) {
       patch.wattage = validateNonNegativeNumber(args.wattage, "El wataje");
     }
     if (args.price !== undefined) {
@@ -205,6 +383,17 @@ export const update = mutation({
     }
     if (args.active !== undefined) {
       patch.active = args.active;
+    }
+    if (!isInverter) {
+      patch.inputVoltage = undefined;
+      patch.outputVoltage = undefined;
+    } else {
+      if (args.inputVoltage !== undefined) {
+        patch.inputVoltage = args.inputVoltage;
+      }
+      if (args.outputVoltage !== undefined) {
+        patch.outputVoltage = args.outputVoltage;
+      }
     }
 
     await ctx.db.patch("products", args.productId, patch);
@@ -261,7 +450,7 @@ export const remove = mutation({
 });
 
 /**
- * Generate a short-lived upload URL for product photography (admin only).
+ * Generate a short-lived Convex Storage upload URL for product photos (admin only).
  */
 export const generateUploadUrl = mutation({
   args: {},

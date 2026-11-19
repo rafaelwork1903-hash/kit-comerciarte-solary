@@ -21,7 +21,7 @@ describe("ProfileWizard", () => {
     completeProfileMock.mockReset();
   });
 
-  it("guides user step-by-step from prefilled Google name -> phone -> CI and submits", async () => {
+  it("guides user step-by-step from name -> phone -> CI -> address & voltage and submits", async () => {
     const user: UserProfile = {
       _id: "user_1" as UserId,
       _creationTime: 1,
@@ -30,20 +30,25 @@ describe("ProfileWizard", () => {
       role: "client",
       profileCompleted: false,
     };
-    completeProfileMock.mockResolvedValue({ ...user, profileCompleted: true });
+    completeProfileMock.mockResolvedValue({
+      ...user,
+      address: "Calle Sol 123",
+      houseVoltage: "110",
+      profileCompleted: true,
+    });
     const onCompleted = vi.fn();
 
     render(<ProfileWizard user={user} onCompleted={onCompleted} />);
 
     // Step 1: Name prefilled
-    expect(screen.getByText("Paso 1 de 3")).toBeTruthy();
+    expect(screen.getByText("Paso 1 de 4")).toBeTruthy();
     const nameInput = screen.getByLabelText("Nombre y apellido") as HTMLInputElement;
     expect(nameInput.value).toBe("Ana Torres");
 
     fireEvent.click(screen.getByRole("button", { name: /Siguiente/i }));
 
     // Step 2: Phone validation
-    expect(screen.getByText("Paso 2 de 3")).toBeTruthy();
+    expect(screen.getByText("Paso 2 de 4")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Siguiente/i }));
     expect(
       screen.getByText(/Ingresa un teléfono válido/i),
@@ -54,11 +59,20 @@ describe("ProfileWizard", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /Siguiente/i }));
 
-    // Step 3: CI validation & submit
-    expect(screen.getByText("Paso 3 de 3")).toBeTruthy();
+    // Step 3: CI validation
+    expect(screen.getByText("Paso 3 de 4")).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/Cédula de identidad/i), {
       target: { value: "4567890" },
     });
+    fireEvent.click(screen.getByRole("button", { name: /Siguiente/i }));
+
+    // Step 4: Address and houseVoltage (110V vs 220V)
+    expect(screen.getByText("Paso 4 de 4")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Dirección de tu vivienda/i), {
+      target: { value: "Calle Sol #123, Barrio Centro" },
+    });
+    fireEvent.click(screen.getByLabelText(/Solo 110 V/i));
+
     fireEvent.click(screen.getByRole("button", { name: /Guardar datos/i }));
 
     await waitFor(() => {
@@ -66,6 +80,8 @@ describe("ProfileWizard", () => {
         name: "Ana Torres",
         phone: "0981 555 222",
         ci: "4567890",
+        address: "Calle Sol #123, Barrio Centro",
+        houseVoltage: "110",
       });
       expect(onCompleted).toHaveBeenCalledTimes(1);
     });

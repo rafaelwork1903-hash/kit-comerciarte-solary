@@ -88,7 +88,7 @@ export function AdminPage() {
             Administración de tienda
           </h1>
           <p className="text-sm text-ink-muted">
-            Bandeja de pedidos en tiempo real, inventario y tarifa de montaje.
+            Bandeja de pedidos en tiempo real, inventario con categorías y tarifas de Kits Solares.
           </p>
         </div>
 
@@ -142,7 +142,7 @@ export function AdminPage() {
           }`}
         >
           <Wrench className="h-4 w-4" />
-          <span>Montaje</span>
+          <span>Montaje y Kits</span>
         </button>
       </nav>
 

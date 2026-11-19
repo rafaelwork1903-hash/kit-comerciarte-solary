@@ -1,30 +1,95 @@
-export type ProductType =
-  | "panel"
-  | "inversor"
-  | "bateria"
-  | "controlador"
-  | "accesorio";
+/**
+ * Pure pricing, kit-detection and electrical-compatibility rules shared by the
+ * Convex backend (authoritative) and the offline-first client (preview).
+ * Keep this module free of Convex runtime imports so both sides can use it.
+ */
+
+/** Built-in categories. Admin-created categories use their label as key. */
+export const SYSTEM_PRODUCT_TYPES = [
+  "panel",
+  "inversor",
+  "bateria",
+  "controlador",
+  "accesorio",
+] as const;
+
+export type SystemProductType = (typeof SYSTEM_PRODUCT_TYPES)[number];
+
+/** Product category key: a system type or the label of an admin category. */
+export type ProductType = string;
+
+export type CategoryDefinition = {
+  key: ProductType;
+  label: string;
+  singular: string;
+  hasWattage: boolean;
+  system: boolean;
+};
+
+export const SYSTEM_CATEGORIES: CategoryDefinition[] = [
+  { key: "panel", label: "Paneles", singular: "Panel", hasWattage: true, system: true },
+  { key: "inversor", label: "Inversores", singular: "Inversor", hasWattage: true, system: true },
+  { key: "bateria", label: "Baterías", singular: "Batería", hasWattage: true, system: true },
+  { key: "controlador", label: "Controladores", singular: "Controlador", hasWattage: true, system: true },
+  { key: "accesorio", label: "Accesorios", singular: "Accesorio", hasWattage: false, system: true },
+];
+
+export function isSystemProductType(value: string): value is SystemProductType {
+  return (SYSTEM_PRODUCT_TYPES as readonly string[]).includes(value);
+}
+
+/** A purchase containing all of these categories is treated as a solar kit. */
+export const KIT_REQUIRED_TYPES = ["panel", "inversor", "bateria"] as const;
+
+/** Warranty surcharge applied on top of the kit amount when montaje is chosen. */
+export const GARANTIA_RATE = 0.05;
 
 export type MontajeMode = "fijo" | "porcentaje";
-
+export type DiscountMode = "fijo" | "porcentaje";
 export type OrderStatus = "pendiente" | "atendido";
 
-export type MontajeSetting = {
-  mode: MontajeMode;
-  value: number;
+/** Inverter voltage spec: "dual" means it works on both 110 V and 220 V. */
+export type InverterVoltage = "110" | "220" | "dual";
+export type HouseVoltage = "110" | "220";
+
+export type MontajeTier = {
+  /** Applies when the kit has up to this many panels (inclusive). */
+  maxPanels: number;
+  price: number;
+};
+
+export type KitPricing = {
+  montajeTiers: MontajeTier[];
+  /** Flat montaje price when the panel count exceeds the last tier. */
+  montajeOverflowPrice: number;
+  discountMode: DiscountMode;
+  discountValue: number;
+};
+
+export const DEFAULT_KIT_PRICING: KitPricing = {
+  montajeTiers: [{ maxPanels: 8, price: 200 }],
+  montajeOverflowPrice: 350,
+  discountMode: "porcentaje",
+  discountValue: 0,
 };
 
 export type PricedKitItem = {
   qty: number;
   unitPrice: number;
   wattage?: number;
+  type?: ProductType;
 };
 
 export type OrderTotals = {
   subtotal: number;
+  discount: number;
   montajeCost: number;
+  garantiaCost: number;
   total: number;
-  totalWattage: number;
+  isKit: boolean;
+  panelCount: number;
+  montajeApplied: boolean;
+  garantiaApplied: boolean;
 };
 
 /**
@@ -35,51 +100,184 @@ export function roundCurrency(amount: number): number {
 }
 
 /**
- * Compute montaje cost from subtotal and the active montaje setting.
+ * True when the items include at least one panel, one inverter and one battery.
  */
-export function calculateMontajeCost(
-  subtotal: number,
-  montaje: boolean,
-  setting: MontajeSetting | null,
-): number {
-  if (!montaje || setting === null || subtotal <= 0) {
-    return 0;
-  }
-
-  const normalizedValue = Math.max(0, setting.value);
-  if (setting.mode === "fijo") {
-    return roundCurrency(normalizedValue);
-  }
-
-  return roundCurrency(subtotal * (normalizedValue / 100));
+export function isKitComposition(
+  items: Array<{ type?: ProductType; qty: number }>,
+): boolean {
+  return KIT_REQUIRED_TYPES.every((required) =>
+    items.some((item) => item.type === required && item.qty > 0),
+  );
 }
 
 /**
- * Compute kit subtotal, montaje cost, total price, and total wattage.
+ * Total number of solar panels across the items.
+ */
+export function countPanels(
+  items: Array<{ type?: ProductType; qty: number }>,
+): number {
+  return items.reduce(
+    (sum, item) => (item.type === "panel" ? sum + item.qty : sum),
+    0,
+  );
+}
+
+export function sortMontajeTiers(tiers: MontajeTier[]): MontajeTier[] {
+  return [...tiers].sort((a, b) => a.maxPanels - b.maxPanels);
+}
+
+/**
+ * Montaje is offered only once the store configured at least one non-zero price.
+ */
+export function isMontajeConfigured(pricing: KitPricing | null): boolean {
+  if (pricing === null) return false;
+  return (
+    pricing.montajeOverflowPrice > 0 ||
+    pricing.montajeTiers.some((tier) => tier.price > 0)
+  );
+}
+
+/**
+ * Montaje price for a given panel count: the first tier whose `maxPanels`
+ * covers the count, otherwise the overflow price.
+ */
+export function calculateMontajeCost(
+  panelCount: number,
+  pricing: KitPricing | null,
+): number {
+  if (pricing === null || panelCount <= 0) return 0;
+  const tier = sortMontajeTiers(pricing.montajeTiers).find(
+    (candidate) => panelCount <= candidate.maxPanels,
+  );
+  const price = tier ? tier.price : pricing.montajeOverflowPrice;
+  return roundCurrency(Math.max(0, price));
+}
+
+/**
+ * Kit discount amount (never greater than the subtotal).
+ */
+export function calculateKitDiscount(
+  subtotal: number,
+  pricing: KitPricing | null,
+): number {
+  if (pricing === null || subtotal <= 0 || pricing.discountValue <= 0) return 0;
+  const raw =
+    pricing.discountMode === "porcentaje"
+      ? subtotal * (Math.min(pricing.discountValue, 100) / 100)
+      : pricing.discountValue;
+  return roundCurrency(Math.min(raw, subtotal));
+}
+
+/**
+ * Full order breakdown. Kit-only extras (discount, montaje, warranty) apply
+ * only when the items form a kit; warranty additionally requires montaje.
+ * total = subtotal − discount + montaje + warranty, where
+ * warranty = 5% × (subtotal − discount + montaje).
  */
 export function calculateOrderTotals(params: {
   items: PricedKitItem[];
   montaje: boolean;
-  montajeSetting: MontajeSetting | null;
+  garantia?: boolean;
+  pricing: KitPricing | null;
 }): OrderTotals {
+  const { items, pricing } = params;
   const subtotal = roundCurrency(
-    params.items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0),
+    items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0),
   );
-  const montajeCost = calculateMontajeCost(
-    subtotal,
-    params.montaje,
-    params.montajeSetting,
-  );
-  const total = roundCurrency(subtotal + montajeCost);
-  const totalWattage = params.items.reduce(
-    (sum, item) => sum + item.qty * (item.wattage ?? 0),
-    0,
-  );
+  const isKit = isKitComposition(items);
+  const panelCount = countPanels(items);
+
+  const discount = isKit ? calculateKitDiscount(subtotal, pricing) : 0;
+  const montajeApplied =
+    params.montaje && isKit && isMontajeConfigured(pricing);
+  const montajeCost = montajeApplied
+    ? calculateMontajeCost(panelCount, pricing)
+    : 0;
+  const garantiaApplied = montajeApplied && params.garantia === true;
+  const garantiaCost = garantiaApplied
+    ? roundCurrency((subtotal - discount + montajeCost) * GARANTIA_RATE)
+    : 0;
+  const total = roundCurrency(subtotal - discount + montajeCost + garantiaCost);
 
   return {
     subtotal,
+    discount,
     montajeCost,
+    garantiaCost,
     total,
-    totalWattage,
+    isKit,
+    panelCount,
+    montajeApplied,
+    garantiaApplied,
   };
+}
+
+/**
+ * Validate an admin pricing configuration. Returns a Spanish error message or null.
+ */
+export function validateKitPricing(pricing: KitPricing): string | null {
+  const sorted = sortMontajeTiers(pricing.montajeTiers);
+  for (let index = 0; index < sorted.length; index += 1) {
+    const tier = sorted[index];
+    if (!Number.isInteger(tier.maxPanels) || tier.maxPanels < 1) {
+      return "Cada rango de montaje debe indicar una cantidad de paneles entera mayor a 0.";
+    }
+    if (index > 0 && tier.maxPanels === sorted[index - 1].maxPanels) {
+      return `Hay dos rangos de montaje para ${tier.maxPanels} paneles. Deja solo uno.`;
+    }
+    if (!Number.isFinite(tier.price) || tier.price < 0) {
+      return "El precio de cada rango de montaje debe ser mayor o igual a 0.";
+    }
+  }
+  if (
+    !Number.isFinite(pricing.montajeOverflowPrice) ||
+    pricing.montajeOverflowPrice < 0
+  ) {
+    return "El precio de montaje para kits grandes debe ser mayor o igual a 0.";
+  }
+  if (!Number.isFinite(pricing.discountValue) || pricing.discountValue < 0) {
+    return "El descuento debe ser mayor o igual a 0.";
+  }
+  if (pricing.discountMode === "porcentaje" && pricing.discountValue > 100) {
+    return "El descuento en porcentaje no puede superar el 100%.";
+  }
+  return null;
+}
+
+/** True when this inverter spec cannot run on a 110 V-only home. */
+export function requires220(voltage: InverterVoltage | undefined): boolean {
+  return voltage === "220";
+}
+
+/**
+ * Names of products that need 220 V (to charge batteries or to power the home)
+ * when the household only has 110 V. Empty when everything is compatible.
+ */
+export function findVoltageConflicts(
+  items: Array<{
+    name: string;
+    type?: ProductType;
+    inputVoltage?: InverterVoltage;
+    outputVoltage?: InverterVoltage;
+  }>,
+  houseVoltage: HouseVoltage | undefined,
+): string[] {
+  if (houseVoltage !== "110") return [];
+  return items
+    .filter(
+      (item) =>
+        item.type === "inversor" &&
+        (requires220(item.inputVoltage) || requires220(item.outputVoltage)),
+    )
+    .map((item) => item.name);
+}
+
+/**
+ * Human explanation shown to the client when a 220 V inverter is blocked.
+ */
+export function buildVoltageConflictMessage(productNames: string[]): string {
+  const list = productNames.join(", ");
+  const subject =
+    productNames.length === 1 ? `El inversor ${list} necesita` : `Los inversores ${list} necesitan`;
+  return `${subject} una línea de 220 V para cargar las baterías o para dar corriente a la casa, y en tus datos indicaste que tu vivienda solo tiene 110 V. Cambia a un inversor compatible con 110 V o, si tu casa sí tiene fase de 220 V, actualiza ese dato en tu perfil.`;
 }

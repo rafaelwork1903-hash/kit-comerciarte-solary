@@ -4,22 +4,23 @@
 SolarKit: PWA catálogo fotovoltaico (React+Vite+TS+Tailwind / Convex Auth dual / Vercel).
 
 ## Estado actual
-- Sprints 1–4 completos en `main`: backend Convex (`dev:aware-setter-363`) + frontend PWA offline-first + dual auth (Google OAuth + Password).
-- Rama actual: `fix/build-typecheck`. Corregido fallo de typecheck estricto (`TS6133` variable no leída en tests) que detenía el comando `npm run build` en Vercel.
-- Runtime y deps: Node `v26.13.1` LTS (`.nvmrc=26`), React 19.3, Vite 8.3, Tailwind 4.3, `vite-plugin-pwa@2.0.0`, React Router 8.5, Zustand 5.1, idb 8.0.
-- Impeccable y calidad: tokens claros y oscuros en `DESIGN.md`; `impeccable detect` en verde (`[]`); 14 suites / 40 tests en verde (`npm test`), `npm run lint` y `npm run build` en verde.
+- Rama actual: `feat/kits-pricing-profile` (creada desde `main` actualizado).
+- Potencia por equipo y categorías dinámicas: desglose de potencia (`W`/`kW`) por cada equipo en el pedido; soporte de categorías sin wataje (accesorios, estructuras) y CRUD admin de nuevas categorías (`categories`).
+- Reglas de Kit Solar (`panel` + `inversor` + `bateria`): etiqueta `Kit solar` en bandeja admin, resumen y pedidos; montaje disponible solo en kits y calculado por rangos de cantidad de paneles (`kitPricing.montajeTiers` + `montajeOverflowPrice`); descuento de kit configurable (`porcentaje` o `fijo`); garantía extendida del 5% seleccionable únicamente al incluir montaje.
+- Datos eléctricos y bloqueo 220V/110V: perfil del cliente en 4 pasos (`name`, `phone`, `ci`, `address`, `houseVoltage` `"110"`/`"220"`); inversores con `inputVoltage` (carga) y `outputVoltage` (salida); bloqueo automático en frontend y backend con mensaje explicativo si vivienda es `110 V` e inversor requiere `220 V`.
+- Mensajes de error legibles: mapeo amigable en español (`formatAuthErrorMessage` y `extractConvexErrorMessage`).
+- Calidad: `impeccable detect` en verde (`[]`); 14 suites / 47 tests en verde (`npm test`), `npm run lint` y `npm run build` en verde.
 
 ## Decisiones clave (no repetir debates)
-- Capa de datos aislada en `src/lib/data/` (protegida por ESLint `no-restricted-imports`).
-- Dual Auth: Google OAuth + Email/Password autónomo sin servicios externos.
-- Vercel deploy: SPA rewrites configurado en `vercel.json`, `VITE_CONVEX_URL` apunta a Convex dev/prod.
+- Capa de datos aislada en `src/lib/data/` y lógica pura compartida en `convex/lib/pricing.ts`.
+- Compatibilidad de esquema: tablas `kitPricing` y `categories` añadidas manteniendo `settings` y campos opcionales en `orders`/`users`/`products` para migración sin fricción.
 
 ## Próximos pasos
-1. Mergear PR de `fix/build-typecheck` a `main`.
-2. Vercel redesplegará automáticamente `main` y el build pasará en verde.
-3. Configurar `SITE_URL` en Convex con la URL de Vercel.
+1. Sincronizar funciones y esquema en Convex (`npx convex dev --once`).
+2. Mergear PR de `feat/kits-pricing-profile` a `main`.
+3. Desactivar Deployment Protection (Vercel Authentication) en Vercel para acceso público de clientes.
 
 ## ⚠️ NECESITA HUMANO
-- [ ] Mergear rama `fix/build-typecheck` hacia `main` en GitHub.
-- [ ] Configurar variable `SITE_URL` en Convex Dashboard con la URL final de Vercel.
-- [ ] Probar la PWA en el dominio público de Vercel.
+- [ ] En terminal: correr `npx convex dev --once` para subir el nuevo esquema (`kitPricing`, `categories`, voltajes) a Convex.
+- [ ] En GitHub: mergear PR de `feat/kits-pricing-profile` hacia `main`.
+- [ ] En Vercel Dashboard (Project > Settings > Deployment Protection): cambiar **Vercel Authentication** a **Disabled** y guardar, además de compartir el dominio público de producción.
