@@ -17,7 +17,8 @@ import {
   type DiscountMode,
   type KitPricing,
 } from "@/lib/data";
-import { extractConvexErrorMessage, formatCurrency } from "@/lib/format";
+import { extractConvexErrorMessage } from "@/lib/errors";
+import { formatCurrency } from "@/lib/format";
 
 type EditableTier = {
   id: string;
@@ -25,7 +26,17 @@ type EditableTier = {
   price: string;
 };
 
-function KitPricingFormInner({ initial }: { initial: KitPricing }) {
+function KitPricingFormInner({
+  initial,
+  savedBanner,
+  onDirty,
+  onSaved,
+}: {
+  initial: KitPricing;
+  savedBanner: boolean;
+  onDirty: () => void;
+  onSaved: () => void;
+}) {
   const updateKitPricing = useUpdateKitPricingSetting();
 
   const [tiers, setTiers] = useState<EditableTier[]>(() =>
@@ -50,7 +61,6 @@ function KitPricingFormInner({ initial }: { initial: KitPricing }) {
 
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [savedBanner, setSavedBanner] = useState(false);
 
   const parsedTiers = tiers.map((tier) => ({
     maxPanels: Number(tier.maxPanels),
@@ -104,12 +114,12 @@ function KitPricingFormInner({ initial }: { initial: KitPricing }) {
         price: "250",
       },
     ]);
-    setSavedBanner(false);
+    onDirty();
   }
 
   function handleRemoveTier(id: string) {
     setTiers((prev) => prev.filter((item) => item.id !== id));
-    setSavedBanner(false);
+    onDirty();
   }
 
   function handleTierChange(
@@ -120,13 +130,30 @@ function KitPricingFormInner({ initial }: { initial: KitPricing }) {
     setTiers((prev) =>
       prev.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
     );
-    setSavedBanner(false);
+    onDirty();
   }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    setSavedBanner(false);
+    onDirty();
+
+    if (
+      tiers.some(
+        (t) => t.maxPanels.trim().length === 0 || t.price.trim().length === 0,
+      )
+    ) {
+      setError("Completa la cantidad de paneles y el precio en todos los rangos.");
+      return;
+    }
+    if (overflowPriceInput.trim().length === 0) {
+      setError("Ingresa el precio de montaje para kits que superen el último rango.");
+      return;
+    }
+    if (discountValueInput.trim().length === 0) {
+      setError("Ingresa el valor del descuento para kits (usa 0 si no aplica).");
+      return;
+    }
 
     const candidate: KitPricing = {
       montajeTiers: parsedTiers,
@@ -144,7 +171,7 @@ function KitPricingFormInner({ initial }: { initial: KitPricing }) {
     setIsSaving(true);
     try {
       await updateKitPricing(candidate);
-      setSavedBanner(true);
+      onSaved();
     } catch (err) {
       setError(
         extractConvexErrorMessage(
@@ -272,7 +299,7 @@ function KitPricingFormInner({ initial }: { initial: KitPricing }) {
                 value={overflowPriceInput}
                 onChange={(e) => {
                   setOverflowPriceInput(e.target.value);
-                  setSavedBanner(false);
+                  onDirty();
                 }}
               />
             </FieldLabel>
@@ -322,7 +349,7 @@ function KitPricingFormInner({ initial }: { initial: KitPricing }) {
                     checked={active}
                     onChange={() => {
                       setDiscountMode(option.id);
-                      setSavedBanner(false);
+                      onDirty();
                     }}
                     className="accent-action"
                   />
@@ -355,7 +382,7 @@ function KitPricingFormInner({ initial }: { initial: KitPricing }) {
             value={discountValueInput}
             onChange={(e) => {
               setDiscountValueInput(e.target.value);
-              setSavedBanner(false);
+              onDirty();
             }}
           />
         </FieldLabel>
@@ -412,6 +439,7 @@ function KitPricingFormInner({ initial }: { initial: KitPricing }) {
 
 export function AdminMontajeTab() {
   const { setting, isLoading } = useKitPricingSetting();
+  const [savedBanner, setSavedBanner] = useState(false);
 
   if (isLoading || !setting) {
     return (
@@ -423,6 +451,9 @@ export function AdminMontajeTab() {
     <KitPricingFormInner
       key={JSON.stringify(setting)}
       initial={setting}
+      savedBanner={savedBanner}
+      onDirty={() => setSavedBanner(false)}
+      onSaved={() => setSavedBanner(true)}
     />
   );
 }

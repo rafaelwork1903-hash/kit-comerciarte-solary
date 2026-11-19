@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import {
   Eye,
   EyeOff,
@@ -7,39 +7,33 @@ import {
   Plus,
   Search,
   Trash2,
-  X,
 } from "lucide-react";
 import {
   Badge,
   Button,
-  FieldLabel,
   Input,
   ProductThumbnail,
 } from "@/components/ui";
 import {
   useAllProducts,
   useCategories,
-  useCreateCategory,
-  useRemoveCategory,
   useRemoveProduct,
   useToggleProductActive,
   type Product,
   type ProductId,
 } from "@/lib/data";
 import {
-  extractConvexErrorMessage,
   formatCompactWattage,
   formatCurrency,
+  formatInverterVoltage,
   getProductTypeSingular,
-  INVERTER_VOLTAGE_LABELS,
 } from "@/lib/format";
+import { AdminCategoryManager } from "./AdminCategoryManager";
 import { AdminProductForm } from "./AdminProductForm";
 
 export function AdminInventoryTab() {
   const { products, isLoading } = useAllProducts();
   const { categories } = useCategories();
-  const createCategory = useCreateCategory();
-  const removeCategory = useRemoveCategory();
   const toggleActive = useToggleProductActive();
   const removeProduct = useRemoveProduct();
 
@@ -49,12 +43,7 @@ export function AdminInventoryTab() {
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<ProductId | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-
   const [showCategoryManager, setShowCategoryManager] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [newCategoryHasWattage, setNewCategoryHasWattage] = useState(false);
-  const [isSavingCategory, setIsSavingCategory] = useState(false);
-  const [categoryError, setCategoryError] = useState<string | null>(null);
 
   const normalizedSearch = search.trim().toLowerCase();
   const visibleProducts = (products ?? []).filter((product) => {
@@ -65,48 +54,6 @@ export function AdminInventoryTab() {
       product.type.toLowerCase().includes(normalizedSearch)
     );
   });
-
-  async function handleCreateCategory(event: FormEvent) {
-    event.preventDefault();
-    setCategoryError(null);
-    const trimmed = newCategoryName.trim();
-    if (trimmed.length < 2) {
-      setCategoryError(
-        "El nombre de la categoría debe tener al menos 2 caracteres.",
-      );
-      return;
-    }
-
-    setIsSavingCategory(true);
-    try {
-      await createCategory({
-        label: trimmed,
-        hasWattage: newCategoryHasWattage,
-      });
-      setNewCategoryName("");
-      setNewCategoryHasWattage(false);
-    } catch (err) {
-      setCategoryError(
-        extractConvexErrorMessage(err, "No pudimos crear la categoría."),
-      );
-    } finally {
-      setIsSavingCategory(false);
-    }
-  }
-
-  async function handleDeleteCategory(label: string) {
-    setCategoryError(null);
-    try {
-      await removeCategory(label);
-    } catch (err) {
-      setCategoryError(
-        extractConvexErrorMessage(
-          err,
-          "No pudimos eliminar la categoría personalizada.",
-        ),
-      );
-    }
-  }
 
   async function handleToggle(product: Product) {
     setActionError(null);
@@ -178,95 +125,10 @@ export function AdminInventoryTab() {
       </div>
 
       {showCategoryManager ? (
-        <section
-          aria-label="Gestión de categorías"
-          className="rounded-[var(--radius-card)] border border-border-strong bg-surface p-4 sm:p-5 shadow-[var(--shadow-card)] space-y-4"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-base font-bold text-ink">
-                Categorías de equipos
-              </h2>
-              <p className="text-xs text-ink-muted">
-                Crea nuevas categorías (por ejemplo: Estructuras, Protecciones, Herrajes) e indica si sus productos llevan wataje en Watts (W) o no.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowCategoryManager(false)}
-              aria-label="Cerrar gestión de categorías"
-              className="flex h-10 w-10 items-center justify-center rounded-full text-ink-muted hover:bg-surface-muted hover:text-ink cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {categories.map((cat) => (
-              <div
-                key={cat.key}
-                className="inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-pill)] border border-border-strong bg-surface-muted px-3 py-1 text-xs"
-              >
-                <span className="font-semibold text-ink">{cat.label}</span>
-                <span className="text-ink-muted">
-                  ({cat.hasWattage ? "con W" : "sin W"})
-                </span>
-                {!cat.system ? (
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteCategory(cat.key)}
-                    aria-label={`Eliminar categoría ${cat.label}`}
-                    className="ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-subtle hover:bg-error-bg hover:text-error-fg cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                ) : null}
-              </div>
-            ))}
-          </div>
-
-          <form
-            onSubmit={handleCreateCategory}
-            className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_auto] items-end gap-3 border-t border-border pt-3.5"
-          >
-            <FieldLabel
-              htmlFor="new-category-name"
-              label="Nueva categoría"
-              error={categoryError}
-            >
-              <Input
-                id="new-category-name"
-                type="text"
-                placeholder="Ej. Estructuras de montaje"
-                value={newCategoryName}
-                onChange={(e) => {
-                  setNewCategoryName(e.target.value);
-                  if (categoryError) setCategoryError(null);
-                }}
-              />
-            </FieldLabel>
-
-            <label className="flex min-h-11 items-center gap-2.5 rounded-[var(--radius-control)] border border-border bg-surface-muted px-3.5 py-2 text-xs font-semibold text-ink cursor-pointer">
-              <input
-                type="checkbox"
-                checked={newCategoryHasWattage}
-                onChange={(e) => setNewCategoryHasWattage(e.target.checked)}
-                className="h-4 w-4 rounded border-border-strong accent-action cursor-pointer"
-              />
-              <span>Posee wataje (W)</span>
-            </label>
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="md"
-              isLoading={isSavingCategory}
-            >
-              <Plus className="h-4 w-4" />
-              <span>Crear categoría</span>
-            </Button>
-          </form>
-        </section>
+        <AdminCategoryManager
+          categories={categories}
+          onClose={() => setShowCategoryManager(false)}
+        />
       ) : null}
 
       {showForm ? (
@@ -316,6 +178,13 @@ export function AdminInventoryTab() {
           {visibleProducts.map((product) => {
             const isBusy = busyId === product._id;
             const isConfirmingDelete = confirmDeleteId === product._id;
+            const inverterVoltage =
+              product.type === "inversor"
+                ? formatInverterVoltage(
+                    product.inputVoltage,
+                    product.outputVoltage,
+                  )
+                : null;
 
             return (
               <article
@@ -343,10 +212,7 @@ export function AdminInventoryTab() {
                       {product.wattage > 0
                         ? `${formatCompactWattage(product.wattage)} · `
                         : "Sin wataje · "}
-                      {product.type === "inversor" &&
-                      (product.inputVoltage || product.outputVoltage)
-                        ? `Carga ${product.inputVoltage ? INVERTER_VOLTAGE_LABELS[product.inputVoltage] : "—"} / Salida ${product.outputVoltage ? INVERTER_VOLTAGE_LABELS[product.outputVoltage] : "—"} · `
-                        : ""}
+                      {inverterVoltage ? `${inverterVoltage} · ` : ""}
                       <strong className="text-ink">
                         {formatCurrency(product.price)}
                       </strong>{" "}

@@ -241,7 +241,12 @@ describe("SolarKit Convex backend", () => {
       t.mutation(api.products.create, productInput),
     ).rejects.toThrow();
     await expect(
-      t.mutation(api.settings.updateMontaje, { mode: "fijo", value: 100 }),
+      t.mutation(api.settings.updateKitPricing, {
+        montajeTiers: [{ maxPanels: 8, price: 200 }],
+        montajeOverflowPrice: 350,
+        discountMode: "porcentaje",
+        discountValue: 5,
+      }),
     ).rejects.toThrow();
     await expect(t.query(api.products.listAll, {})).rejects.toThrow();
 
@@ -250,9 +255,11 @@ describe("SolarKit Convex backend", () => {
       client.asUser.mutation(api.products.create, productInput),
     ).rejects.toThrow();
     await expect(
-      client.asUser.mutation(api.settings.updateMontaje, {
-        mode: "fijo",
-        value: 100,
+      client.asUser.mutation(api.settings.updateKitPricing, {
+        montajeTiers: [{ maxPanels: 8, price: 200 }],
+        montajeOverflowPrice: 350,
+        discountMode: "porcentaje",
+        discountValue: 5,
       }),
     ).rejects.toThrow();
     await expect(client.asUser.query(api.products.listAll, {})).rejects.toThrow();
@@ -403,6 +410,22 @@ describe("SolarKit Convex backend", () => {
       active: true,
     });
     expect(structureProduct?.wattage).toBe(0);
+
+    // Category in use cannot be deleted; unused category can be deleted
+    await expect(
+      admin.asUser.mutation(api.products.removeCategory, {
+        label: "Estructuras",
+      }),
+    ).rejects.toThrow(/hay equipos asignados/);
+
+    await admin.asUser.mutation(api.products.remove, {
+      productId: structureProduct!._id,
+    });
+    await admin.asUser.mutation(api.products.removeCategory, {
+      label: "Estructuras",
+    });
+    const remainingCategories = await t.query(api.products.listCategories, {});
+    expect(remainingCategories.some((c) => c.key === "Estructuras")).toBe(false);
   });
 
   it("validates profile, voltage compatibility, stock, idempotency, kit pricing, and admin order inbox", async () => {

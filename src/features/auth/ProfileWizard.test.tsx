@@ -66,13 +66,18 @@ describe("ProfileWizard", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /Siguiente/i }));
 
-    // Step 4: Address and houseVoltage (110V vs 220V)
+    // Step 4: Address and houseVoltage (must explicitly pick 110V or 220V)
     expect(screen.getByText("Paso 4 de 4")).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/Dirección de tu vivienda/i), {
       target: { value: "Calle Sol #123, Barrio Centro" },
     });
-    fireEvent.click(screen.getByLabelText(/Solo 110 V/i));
+    fireEvent.click(screen.getByRole("button", { name: /Guardar datos/i }));
+    expect(
+      screen.getByText(/Selecciona si tu vivienda es solo 110 V/i),
+    ).toBeTruthy();
+    expect(completeProfileMock).not.toHaveBeenCalled();
 
+    fireEvent.click(screen.getByLabelText(/Solo 110 V/i));
     fireEvent.click(screen.getByRole("button", { name: /Guardar datos/i }));
 
     await waitFor(() => {

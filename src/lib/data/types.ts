@@ -12,13 +12,13 @@ export type {
   HouseVoltage,
   InverterVoltage,
   KitPricing,
-  MontajeMode,
   MontajeTier,
   OrderStatus,
   OrderTotals,
   PricedKitItem,
   ProductType,
   SystemProductType,
+  VoltageConflict,
 } from "../../../convex/lib/pricing";
 export {
   buildVoltageConflictMessage,

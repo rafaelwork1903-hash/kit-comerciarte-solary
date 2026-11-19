@@ -44,7 +44,6 @@ export const KIT_REQUIRED_TYPES = ["panel", "inversor", "bateria"] as const;
 /** Warranty surcharge applied on top of the kit amount when montaje is chosen. */
 export const GARANTIA_RATE = 0.05;
 
-export type MontajeMode = "fijo" | "porcentaje";
 export type DiscountMode = "fijo" | "porcentaje";
 export type OrderStatus = "pendiente" | "atendido";
 
@@ -244,13 +243,19 @@ export function validateKitPricing(pricing: KitPricing): string | null {
   return null;
 }
 
+export type VoltageConflict = {
+  name: string;
+  needs220Input: boolean;
+  needs220Output: boolean;
+};
+
 /** True when this inverter spec cannot run on a 110 V-only home. */
 export function requires220(voltage: InverterVoltage | undefined): boolean {
   return voltage === "220";
 }
 
 /**
- * Names of products that need 220 V (to charge batteries or to power the home)
+ * Inverters that need 220 V (to charge batteries and/or to power the home)
  * when the household only has 110 V. Empty when everything is compatible.
  */
 export function findVoltageConflicts(
@@ -261,23 +266,50 @@ export function findVoltageConflicts(
     outputVoltage?: InverterVoltage;
   }>,
   houseVoltage: HouseVoltage | undefined,
-): string[] {
+): VoltageConflict[] {
   if (houseVoltage !== "110") return [];
-  return items
-    .filter(
-      (item) =>
-        item.type === "inversor" &&
-        (requires220(item.inputVoltage) || requires220(item.outputVoltage)),
-    )
-    .map((item) => item.name);
+
+  const conflicts: VoltageConflict[] = [];
+  for (const item of items) {
+    if (item.type !== "inversor") continue;
+    const needs220Input = requires220(item.inputVoltage);
+    const needs220Output = requires220(item.outputVoltage);
+    if (needs220Input || needs220Output) {
+      conflicts.push({
+        name: item.name,
+        needs220Input,
+        needs220Output,
+      });
+    }
+  }
+  return conflicts;
+}
+
+function describeVoltageReason(conflict: VoltageConflict): string {
+  if (conflict.needs220Input && conflict.needs220Output) {
+    return "funciona únicamente en 220 V tanto para cargar las baterías como para suministrar corriente a la vivienda";
+  }
+  if (conflict.needs220Input) {
+    return "requiere una entrada de 220 V para cargar las baterías desde la red eléctrica";
+  }
+  return "suministra corriente únicamente en 220 V hacia la vivienda";
 }
 
 /**
  * Human explanation shown to the client when a 220 V inverter is blocked.
  */
-export function buildVoltageConflictMessage(productNames: string[]): string {
-  const list = productNames.join(", ");
-  const subject =
-    productNames.length === 1 ? `El inversor ${list} necesita` : `Los inversores ${list} necesitan`;
-  return `${subject} una línea de 220 V para cargar las baterías o para dar corriente a la casa, y en tus datos indicaste que tu vivienda solo tiene 110 V. Cambia a un inversor compatible con 110 V o, si tu casa sí tiene fase de 220 V, actualiza ese dato en tu perfil.`;
+export function buildVoltageConflictMessage(
+  conflicts: VoltageConflict[],
+): string {
+  if (conflicts.length === 0) return "";
+
+  if (conflicts.length === 1) {
+    const [single] = conflicts;
+    return `El inversor ${single.name} ${describeVoltageReason(single)}, y en tus datos indicaste que tu vivienda solo tiene 110 V. Elige un inversor compatible con 110 V o actualiza el voltaje en tu perfil si tu casa sí posee fase 220 V.`;
+  }
+
+  const details = conflicts
+    .map((conflict) => `${conflict.name} (${describeVoltageReason(conflict)})`)
+    .join("; ");
+  return `Los siguientes inversores requieren fase de 220 V y tu vivienda solo tiene 110 V: ${details}. Cámbialos por modelos compatibles con 110 V o actualiza el voltaje en tu perfil si tu casa sí posee fase 220 V.`;
 }

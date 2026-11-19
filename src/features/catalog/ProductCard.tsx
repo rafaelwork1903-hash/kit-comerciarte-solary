@@ -5,8 +5,8 @@ import type { Product } from "@/lib/data";
 import {
   formatCompactWattage,
   formatCurrency,
+  formatInverterVoltage,
   getProductTypeSingular,
-  INVERTER_VOLTAGE_LABELS,
 } from "@/lib/format";
 
 export function ProductCard({
@@ -25,6 +25,10 @@ export function ProductCard({
 
   const hasPhotos = product.photos.length > 0;
   const activePhoto = product.photos[selectedPhotoIdx] ?? product.photos[0];
+  const inverterVoltageLabel =
+    product.type === "inversor"
+      ? formatInverterVoltage(product.inputVoltage, product.outputVoltage)
+      : null;
 
   function renderStockBadge() {
     if (product.stock <= 0) {
@@ -114,15 +118,9 @@ export function ProductCard({
                     {getProductTypeSingular(product.type)}
                   </Badge>
                 )}
-                {product.type === "inversor" &&
-                (product.inputVoltage || product.outputVoltage) ? (
+                {inverterVoltageLabel ? (
                   <Badge tone="neutral">
-                    <span className="tabular-nums">
-                      {product.inputVoltage === product.outputVoltage &&
-                      product.inputVoltage
-                        ? INVERTER_VOLTAGE_LABELS[product.inputVoltage]
-                        : `Carga ${product.inputVoltage ? INVERTER_VOLTAGE_LABELS[product.inputVoltage] : "—"} · Salida ${product.outputVoltage ? INVERTER_VOLTAGE_LABELS[product.outputVoltage] : "—"}`}
-                    </span>
+                    <span className="tabular-nums">{inverterVoltageLabel}</span>
                   </Badge>
                 ) : null}
               </div>

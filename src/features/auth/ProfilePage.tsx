@@ -105,6 +105,7 @@ export function ProfilePage() {
               : "Completa tus datos en 4 pasos"
           }
           onCompleted={() => setIsEditing(false)}
+          onCancel={profileComplete ? () => setIsEditing(false) : undefined}
         />
       ) : (
         <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-[var(--shadow-card)] space-y-4">

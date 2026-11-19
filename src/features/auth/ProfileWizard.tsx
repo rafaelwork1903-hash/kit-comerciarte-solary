@@ -6,18 +6,20 @@ import {
   type HouseVoltage,
   type UserProfile,
 } from "@/lib/data";
-import { extractConvexErrorMessage } from "@/lib/format";
+import { extractConvexErrorMessage } from "@/lib/errors";
 
 type WizardStep = 0 | 1 | 2 | 3;
 
 export function ProfileWizard({
   user,
   onCompleted,
+  onCancel,
   title = "Completa tus datos de contacto",
   embedded = false,
 }: {
   user: UserProfile;
   onCompleted?: () => void;
+  onCancel?: () => void;
   title?: string;
   embedded?: boolean;
 }) {
@@ -34,8 +36,8 @@ export function ProfileWizard({
   const [phone, setPhone] = useState(user.phone ?? "");
   const [ci, setCi] = useState(user.ci ?? "");
   const [address, setAddress] = useState(user.address ?? "");
-  const [houseVoltage, setHouseVoltage] = useState<HouseVoltage>(
-    user.houseVoltage ?? "220",
+  const [houseVoltage, setHouseVoltage] = useState<HouseVoltage | null>(
+    user.houseVoltage ?? null,
   );
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -59,6 +61,12 @@ export function ProfileWizard({
       );
       return false;
     }
+    if (step === 3 && houseVoltage === null) {
+      setError(
+        "Selecciona si tu vivienda es solo 110 V o si posee fase de 220 V.",
+      );
+      return false;
+    }
     setError(null);
     return true;
   }
@@ -71,6 +79,10 @@ export function ProfileWizard({
 
     if (step < 3) {
       setStep((prev) => (prev + 1) as WizardStep);
+      return;
+    }
+
+    if (houseVoltage === null) {
       return;
     }
 
@@ -249,7 +261,10 @@ export function ProfileWizard({
                         name="wizard-house-voltage"
                         value={option.value}
                         checked={selected}
-                        onChange={() => setHouseVoltage(option.value)}
+                        onChange={() => {
+                          setHouseVoltage(option.value);
+                          if (error) setError(null);
+                        }}
                         className="accent-action"
                       />
                       <span>{option.title}</span>
@@ -278,6 +293,15 @@ export function ProfileWizard({
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Atrás</span>
+          </Button>
+        ) : onCancel ? (
+          <Button
+            variant="ghost"
+            size="md"
+            onClick={onCancel}
+            disabled={isSaving}
+          >
+            Cancelar
           </Button>
         ) : (
           <span />

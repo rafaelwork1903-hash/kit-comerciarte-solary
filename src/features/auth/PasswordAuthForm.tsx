@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { AlertCircle, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import { Button, FieldLabel, Input } from "@/components/ui";
 import { usePasswordAuth } from "@/lib/data";
-import { formatAuthErrorMessage } from "@/lib/format";
+import { formatAuthErrorMessage } from "@/lib/errors";
 
 export function PasswordAuthForm({
   defaultMode = "signin",

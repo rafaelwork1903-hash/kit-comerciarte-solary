@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import {
   calculateOrderTotals,
+  isKitComposition,
   type KitPricing,
   type OrderTotals,
   type Product,
@@ -62,6 +63,15 @@ export function calculateKitSummary(
   };
 }
 
+function withItems(nextItems: KitItem[]) {
+  const stillKit = isKitComposition(
+    nextItems.map((entry) => ({ type: entry.product.type, qty: entry.qty })),
+  );
+  return stillKit
+    ? { items: nextItems }
+    : { items: nextItems, montaje: false, garantia: false };
+}
+
 export const useKitStore = create<KitStoreState>()(
   persist(
     (set) => ({
@@ -107,21 +117,17 @@ export const useKitStore = create<KitStoreState>()(
 
           const sanitizedQty = Math.floor(qty);
           if (sanitizedQty <= 0) {
-            return {
-              items: state.items.filter(
-                (entry) => entry.product._id !== productId,
-              ),
-            };
+            return withItems(
+              state.items.filter((entry) => entry.product._id !== productId),
+            );
           }
 
           const existing = state.items[existingIndex];
           const clampedQty = Math.min(existing.product.stock, sanitizedQty);
           if (clampedQty <= 0) {
-            return {
-              items: state.items.filter(
-                (entry) => entry.product._id !== productId,
-              ),
-            };
+            return withItems(
+              state.items.filter((entry) => entry.product._id !== productId),
+            );
           }
 
           const nextItems = [...state.items];
@@ -130,11 +136,11 @@ export const useKitStore = create<KitStoreState>()(
         }),
 
       removeProduct: (productId) =>
-        set((state) => ({
-          items: state.items.filter(
-            (entry) => entry.product._id !== productId,
+        set((state) =>
+          withItems(
+            state.items.filter((entry) => entry.product._id !== productId),
           ),
-        })),
+        ),
 
       toggleMontaje: (enabled) =>
         set((state) => {
@@ -179,7 +185,7 @@ export const useKitStore = create<KitStoreState>()(
             nextItems.push({ product: latest, qty: clampedQty });
           }
 
-          return changed ? { items: nextItems } : state;
+          return changed ? withItems(nextItems) : state;
         }),
 
       clearKit: () => set({ items: [], montaje: false, garantia: false }),

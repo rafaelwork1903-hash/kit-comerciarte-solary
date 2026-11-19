@@ -1,5 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
+import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { requireAdmin } from "./lib/auth";
@@ -353,7 +354,7 @@ export const update = mutation({
     const category = await resolveCategoryDefinition(ctx, nextType);
     const isInverter = category.key === "inversor";
 
-    const patch: Record<string, unknown> = {};
+    const patch: Partial<Omit<Doc<"products">, "_id" | "_creationTime">> = {};
 
     if (args.name !== undefined) {
       patch.name = validateNonEmptyText(args.name, "El nombre");

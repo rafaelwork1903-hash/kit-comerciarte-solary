@@ -16,7 +16,8 @@ import {
   type Product,
   type ProductType,
 } from "@/lib/data";
-import { extractConvexErrorMessage, INVERTER_VOLTAGE_LABELS } from "@/lib/format";
+import { extractConvexErrorMessage } from "@/lib/errors";
+import { INVERTER_VOLTAGE_LABELS } from "@/lib/format";
 
 const VOLTAGE_OPTIONS: InverterVoltage[] = ["110", "220", "dual"];
 
@@ -60,7 +61,19 @@ export function AdminProductForm({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const selectedCategory = categories.find((cat) => cat.key === type);
+  const categoryOptions = categories.some((cat) => cat.key === type)
+    ? categories
+    : [
+        ...categories,
+        {
+          key: type,
+          label: type,
+          singular: type,
+          hasWattage: (editingProduct?.wattage ?? 0) > 0,
+          system: false,
+        },
+      ];
+  const selectedCategory = categoryOptions.find((cat) => cat.key === type);
   const categoryHasWattage = selectedCategory?.hasWattage ?? true;
   const isInverter = type === "inversor";
 
@@ -79,9 +92,10 @@ export function AdminProductForm({
       setPhotos((prev) => [...prev, ...uploadedUrls]);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "No pudimos subir las fotos. Intenta de nuevo.",
+        extractConvexErrorMessage(
+          err,
+          "No pudimos subir las fotos. Intenta de nuevo.",
+        ),
       );
     } finally {
       setIsUploading(false);
@@ -97,14 +111,27 @@ export function AdminProductForm({
     event.preventDefault();
     setError(null);
 
-    const parsedWattage = categoryHasWattage ? Number(wattage) : 0;
-    const parsedPrice = Number(price);
-    const parsedStock = Number(stock);
-
     if (name.trim().length === 0 || brand.trim().length === 0) {
       setError("Completa el nombre y la marca del equipo.");
       return;
     }
+    if (categoryHasWattage && wattage.trim().length === 0) {
+      setError("Ingresa el wataje del equipo en Watts (W).");
+      return;
+    }
+    if (price.trim().length === 0) {
+      setError("Ingresa el precio del equipo.");
+      return;
+    }
+    if (stock.trim().length === 0) {
+      setError("Ingresa el stock disponible.");
+      return;
+    }
+
+    const parsedWattage = categoryHasWattage ? Number(wattage) : 0;
+    const parsedPrice = Number(price);
+    const parsedStock = Number(stock);
+
     if (!Number.isFinite(parsedWattage) || parsedWattage < 0) {
       setError("El wataje debe ser un número mayor o igual a 0.");
       return;
@@ -118,37 +145,28 @@ export function AdminProductForm({
       return;
     }
 
-    const voltageFields = isInverter ? { inputVoltage, outputVoltage } : {};
+    const payload = {
+      name: name.trim(),
+      brand: brand.trim(),
+      type,
+      wattage: parsedWattage,
+      price: parsedPrice,
+      stock: parsedStock,
+      description: description.trim(),
+      photos,
+      active,
+      ...(isInverter ? { inputVoltage, outputVoltage } : {}),
+    };
 
     setIsSaving(true);
     try {
       if (editingProduct) {
         await updateProduct({
           productId: editingProduct._id,
-          name: name.trim(),
-          brand: brand.trim(),
-          type,
-          wattage: parsedWattage,
-          price: parsedPrice,
-          stock: parsedStock,
-          description: description.trim(),
-          photos,
-          active,
-          ...voltageFields,
+          ...payload,
         });
       } else {
-        await createProduct({
-          name: name.trim(),
-          brand: brand.trim(),
-          type,
-          wattage: parsedWattage,
-          price: parsedPrice,
-          stock: parsedStock,
-          description: description.trim(),
-          photos,
-          active,
-          ...voltageFields,
-        });
+        await createProduct(payload);
       }
       onSaved();
     } catch (err) {
@@ -217,7 +235,7 @@ export function AdminProductForm({
             value={type}
             onChange={(e) => setType(e.target.value)}
           >
-            {categories.map((category) => (
+            {categoryOptions.map((category) => (
               <option key={category.key} value={category.key}>
                 {category.singular}
               </option>

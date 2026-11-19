@@ -8,6 +8,8 @@ export type RawUserDoc = {
   email: string;
   phone?: string;
   ci?: string;
+  address?: string;
+  houseVoltage?: "110" | "220";
   image?: string;
   role: "client" | "admin";
   profileCompleted: boolean;
@@ -18,13 +20,15 @@ export type RawProductDoc = {
   _creationTime: number;
   name: string;
   brand: string;
-  type: "panel" | "inversor" | "bateria" | "controlador" | "accesorio";
+  type: string;
   wattage: number;
   price: number;
   stock: number;
   description: string;
   photos: string[];
   active: boolean;
+  inputVoltage?: "110" | "220" | "dual";
+  outputVoltage?: "110" | "220" | "dual";
 };
 
 export type RawOrderDoc = {
@@ -36,9 +40,17 @@ export type RawOrderDoc = {
     name: string;
     qty: number;
     unitPrice: number;
+    type?: string;
+    wattage?: number;
   }>;
   montaje: boolean;
   montajeCost: number;
+  isKit?: boolean;
+  discount?: number;
+  garantia?: boolean;
+  garantiaCost?: number;
+  deliveryAddress?: string;
+  houseVoltage?: "110" | "220";
   subtotal: number;
   total: number;
   status: "pendiente" | "atendido";
@@ -54,12 +66,31 @@ export type RawSettingDoc = {
   value: number;
 };
 
+export type RawKitPricingDoc = {
+  _id: string;
+  _creationTime: number;
+  key: string;
+  montajeTiers: Array<{ maxPanels: number; price: number }>;
+  montajeOverflowPrice: number;
+  discountMode: "fijo" | "porcentaje";
+  discountValue: number;
+};
+
+export type RawCategoryDoc = {
+  _id: string;
+  _creationTime: number;
+  label: string;
+  hasWattage: boolean;
+};
+
 export type ConvexExportSnapshot = {
   exportedAt: number;
   users: RawUserDoc[];
   products: RawProductDoc[];
   orders: RawOrderDoc[];
   settings: RawSettingDoc[];
+  kitPricing?: RawKitPricingDoc[];
+  categories?: RawCategoryDoc[];
 };
 
 export type PostgresExportBundle = {
@@ -70,6 +101,8 @@ export type PostgresExportBundle = {
     email: string;
     phone: string | null;
     ci: string | null;
+    address: string | null;
+    house_voltage: "110" | "220" | null;
     image: string | null;
     role: "client" | "admin";
     profile_completed: boolean;
@@ -79,20 +112,28 @@ export type PostgresExportBundle = {
     id: string;
     name: string;
     brand: string;
-    type: RawProductDoc["type"];
+    type: string;
     wattage: number;
     price: number;
     stock: number;
     description: string;
     photos: string[];
     active: boolean;
+    input_voltage: "110" | "220" | "dual" | null;
+    output_voltage: "110" | "220" | "dual" | null;
     created_at: string;
   }>;
   orders: Array<{
     id: string;
     user_id: string;
+    is_kit: boolean;
+    discount: number;
     montaje: boolean;
     montaje_cost: number;
+    garantia: boolean;
+    garantia_cost: number;
+    delivery_address: string | null;
+    house_voltage: "110" | "220" | null;
     subtotal: number;
     total: number;
     status: RawOrderDoc["status"];
@@ -103,6 +144,8 @@ export type PostgresExportBundle = {
     order_id: string;
     product_id: string;
     product_name: string;
+    product_type: string | null;
+    wattage: number | null;
     qty: number;
     unit_price: number;
   }>;
@@ -110,6 +153,17 @@ export type PostgresExportBundle = {
     key: string;
     mode: RawSettingDoc["mode"];
     value: number;
+  }>;
+  kit_pricing: Array<{
+    key: string;
+    montaje_tiers: Array<{ maxPanels: number; price: number }>;
+    montaje_overflow_price: number;
+    discount_mode: "fijo" | "porcentaje";
+    discount_value: number;
+  }>;
+  categories: Array<{
+    label: string;
+    has_wattage: boolean;
   }>;
 };
 
@@ -127,6 +181,8 @@ export function normalizeExportForPostgres(
         order_id: order._id,
         product_id: item.productId,
         product_name: item.name,
+        product_type: item.type ?? null,
+        wattage: item.wattage ?? null,
         qty: item.qty,
         unit_price: item.unitPrice,
       });
@@ -135,8 +191,14 @@ export function normalizeExportForPostgres(
     return {
       id: order._id,
       user_id: order.userId,
+      is_kit: order.isKit ?? false,
+      discount: order.discount ?? 0,
       montaje: order.montaje,
       montaje_cost: order.montajeCost,
+      garantia: order.garantia ?? false,
+      garantia_cost: order.garantiaCost ?? 0,
+      delivery_address: order.deliveryAddress ?? null,
+      house_voltage: order.houseVoltage ?? null,
       subtotal: order.subtotal,
       total: order.total,
       status: order.status,
@@ -153,6 +215,8 @@ export function normalizeExportForPostgres(
       email: user.email,
       phone: user.phone ?? null,
       ci: user.ci ?? null,
+      address: user.address ?? null,
+      house_voltage: user.houseVoltage ?? null,
       image: user.image ?? null,
       role: user.role,
       profile_completed: user.profileCompleted,
@@ -169,6 +233,8 @@ export function normalizeExportForPostgres(
       description: product.description,
       photos: product.photos,
       active: product.active,
+      input_voltage: product.inputVoltage ?? null,
+      output_voltage: product.outputVoltage ?? null,
       created_at: new Date(product._creationTime).toISOString(),
     })),
     orders,
@@ -177,6 +243,17 @@ export function normalizeExportForPostgres(
       key: setting.key,
       mode: setting.mode,
       value: setting.value,
+    })),
+    kit_pricing: (snapshot.kitPricing ?? []).map((kp) => ({
+      key: kp.key,
+      montaje_tiers: kp.montajeTiers,
+      montaje_overflow_price: kp.montajeOverflowPrice,
+      discount_mode: kp.discountMode,
+      discount_value: kp.discountValue,
+    })),
+    categories: (snapshot.categories ?? []).map((cat) => ({
+      label: cat.label,
+      has_wattage: cat.hasWattage,
     })),
   };
 }
@@ -204,18 +281,25 @@ async function readJsonlTable<T>(filePath: string): Promise<T[]> {
 async function loadSnapshotFromDir(
   dirPath: string,
 ): Promise<ConvexExportSnapshot> {
-  const [users, products, orders, settings] = await Promise.all([
-    readJsonlTable<RawUserDoc>(path.join(dirPath, "users", "documents.jsonl")),
-    readJsonlTable<RawProductDoc>(
-      path.join(dirPath, "products", "documents.jsonl"),
-    ),
-    readJsonlTable<RawOrderDoc>(
-      path.join(dirPath, "orders", "documents.jsonl"),
-    ),
-    readJsonlTable<RawSettingDoc>(
-      path.join(dirPath, "settings", "documents.jsonl"),
-    ),
-  ]);
+  const [users, products, orders, settings, kitPricing, categories] =
+    await Promise.all([
+      readJsonlTable<RawUserDoc>(path.join(dirPath, "users", "documents.jsonl")),
+      readJsonlTable<RawProductDoc>(
+        path.join(dirPath, "products", "documents.jsonl"),
+      ),
+      readJsonlTable<RawOrderDoc>(
+        path.join(dirPath, "orders", "documents.jsonl"),
+      ),
+      readJsonlTable<RawSettingDoc>(
+        path.join(dirPath, "settings", "documents.jsonl"),
+      ),
+      readJsonlTable<RawKitPricingDoc>(
+        path.join(dirPath, "kitPricing", "documents.jsonl"),
+      ),
+      readJsonlTable<RawCategoryDoc>(
+        path.join(dirPath, "categories", "documents.jsonl"),
+      ),
+    ]);
 
   return {
     exportedAt: Date.now(),
@@ -223,6 +307,8 @@ async function loadSnapshotFromDir(
     products,
     orders,
     settings,
+    kitPricing,
+    categories,
   };
 }
 

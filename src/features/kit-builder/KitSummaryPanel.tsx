@@ -215,8 +215,8 @@ export function KitSummaryPanel({
           ) : null}
 
           {summary.isKit ? (
-            <div className="border-t border-border pt-3 space-y-2.5">
-              {canOfferMontaje ? (
+            canOfferMontaje ? (
+              <div className="border-t border-border pt-3 space-y-2.5">
                 <label className="flex min-h-11 items-start justify-between gap-3 cursor-pointer">
                   <span className="flex items-start gap-2.5">
                     <Wrench className="h-4 w-4 text-action shrink-0 mt-0.5" />
@@ -243,43 +243,43 @@ export function KitSummaryPanel({
                     />
                   </span>
                 </label>
-              ) : null}
 
-              <label
-                className={`flex min-h-11 items-start justify-between gap-3 ${
-                  summary.montajeApplied
-                    ? "cursor-pointer"
-                    : "opacity-60 cursor-not-allowed"
-                }`}
-              >
-                <span className="flex items-start gap-2.5">
-                  <ShieldCheck className="h-4 w-4 text-action shrink-0 mt-0.5" />
-                  <span>
-                    <span className="block text-sm font-semibold text-ink">
-                      Incluir garantía extendida (5%)
-                    </span>
-                    <span className="block text-xs text-ink-muted">
-                      {summary.montajeApplied
-                        ? "Suma el 5% sobre el importe del kit con montaje"
-                        : "Habilitada únicamente al seleccionar el montaje"}
+                <label
+                  className={`flex min-h-11 items-start justify-between gap-3 ${
+                    summary.montajeApplied
+                      ? "cursor-pointer"
+                      : "opacity-60 cursor-not-allowed"
+                  }`}
+                >
+                  <span className="flex items-start gap-2.5">
+                    <ShieldCheck className="h-4 w-4 text-action shrink-0 mt-0.5" />
+                    <span>
+                      <span className="block text-sm font-semibold text-ink">
+                        Incluir garantía extendida (5%)
+                      </span>
+                      <span className="block text-xs text-ink-muted">
+                        {summary.montajeApplied
+                          ? "Suma el 5% sobre el importe del kit con montaje"
+                          : "Habilitada únicamente al seleccionar el montaje"}
+                      </span>
                     </span>
                   </span>
-                </span>
 
-                <span className="flex items-center gap-2.5 shrink-0 pt-0.5">
-                  <span className="text-xs font-bold text-ink tabular-nums">
-                    +{formatCurrency(garantiaPreviewCost)}
+                  <span className="flex items-center gap-2.5 shrink-0 pt-0.5">
+                    <span className="text-xs font-bold text-ink tabular-nums">
+                      +{formatCurrency(garantiaPreviewCost)}
+                    </span>
+                    <input
+                      type="checkbox"
+                      disabled={!summary.montajeApplied}
+                      checked={summary.garantiaApplied}
+                      onChange={(e) => toggleGarantia(e.target.checked)}
+                      className="h-5 w-5 rounded border-border-strong accent-action disabled:cursor-not-allowed cursor-pointer"
+                    />
                   </span>
-                  <input
-                    type="checkbox"
-                    disabled={!summary.montajeApplied}
-                    checked={summary.garantiaApplied}
-                    onChange={(e) => toggleGarantia(e.target.checked)}
-                    className="h-5 w-5 rounded border-border-strong accent-action disabled:cursor-not-allowed cursor-pointer"
-                  />
-                </span>
-              </label>
-            </div>
+                </label>
+              </div>
+            ) : null
           ) : (
             <div className="border-t border-border pt-3">
               <p className="rounded-[var(--radius-control)] border border-border bg-surface-muted px-3 py-2 text-xs text-ink-muted leading-relaxed">

@@ -2,7 +2,8 @@ import { setupConvexAuth } from "@convex-dev/auth/server";
 import { setupGoogle } from "@convex-dev/auth/methods/google/server";
 import { ConvexError, v } from "convex/values";
 import { components, internal } from "./_generated/api";
-import { env, mutation } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { env, mutation, type MutationCtx } from "./_generated/server";
 import { generateSalt, hashPassword } from "./lib/crypto";
 
 function getAllowedRedirectOrigins(): string[] {
@@ -44,6 +45,33 @@ const SESSION_TTL = {
   refreshInactivityTimeoutSeconds: 30 * 24 * 60 * 60,
   sessionMaxLifetimeSeconds: 30 * 24 * 60 * 60,
 };
+
+async function mintPasswordSession(
+  ctx: MutationCtx,
+  params: { userId: Id<"users">; email: string; name: string },
+) {
+  const tokens = await ctx.runMutation(
+    components.auth.public._internal_dangerous_signIn,
+    {
+      claims: {
+        method: "password",
+        profile: {
+          id: params.email,
+          email: params.email,
+          name: params.name,
+        },
+      },
+      componentPath: "authGoogle",
+      userId: params.userId,
+      ...SESSION_TTL,
+    },
+  );
+
+  return {
+    status: "complete" as const,
+    tokens,
+  };
+}
 
 /**
  * Register a new user with name, email, and password.
@@ -105,27 +133,7 @@ export const signUpWithPassword = mutation({
       profileCompleted: false,
     });
 
-    const tokens = await ctx.runMutation(
-      components.auth.public._internal_dangerous_signIn,
-      {
-        claims: {
-          method: "password",
-          profile: {
-            id: email,
-            email,
-            name,
-          },
-        },
-        componentPath: "authGoogle",
-        userId,
-        ...SESSION_TTL,
-      }
-    );
-
-    return {
-      status: "complete" as const,
-      tokens,
-    };
+    return await mintPasswordSession(ctx, { userId, email, name });
   },
 });
 
@@ -169,26 +177,10 @@ export const signInWithPassword = mutation({
       });
     }
 
-    const tokens = await ctx.runMutation(
-      components.auth.public._internal_dangerous_signIn,
-      {
-        claims: {
-          method: "password",
-          profile: {
-            id: user.email,
-            email: user.email,
-            name: user.name,
-          },
-        },
-        componentPath: "authGoogle",
-        userId: user._id,
-        ...SESSION_TTL,
-      }
-    );
-
-    return {
-      status: "complete" as const,
-      tokens,
-    };
+    return await mintPasswordSession(ctx, {
+      userId: user._id,
+      email: user.email,
+      name: user.name,
+    });
   },
 });

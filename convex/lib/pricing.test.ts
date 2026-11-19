@@ -133,26 +133,65 @@ describe("pricing, kit detection and voltage compatibility", () => {
     expect(calculateKitDiscount(100, fixedDiscountPricing)).toBe(100);
   });
 
-  it("blocks 220V-only inverters when the customer home only has 110V", () => {
-    const items = [
+  it("blocks 220V-only inverters on 110V homes with specific input/output reasons", () => {
+    const both220 = {
+      name: "Inversor Growatt 5kW 220V",
+      type: "inversor",
+      inputVoltage: "220" as const,
+      outputVoltage: "220" as const,
+    };
+    const inputOnly220 = {
+      name: "Inversor Carga 220V",
+      type: "inversor",
+      inputVoltage: "220" as const,
+      outputVoltage: "110" as const,
+    };
+    const outputOnly220 = {
+      name: "Inversor Salida 220V",
+      type: "inversor",
+      inputVoltage: "dual" as const,
+      outputVoltage: "220" as const,
+    };
+    const safe110 = {
+      name: "Inversor 3kW 110V",
+      type: "inversor",
+      inputVoltage: "110" as const,
+      outputVoltage: "110" as const,
+    };
+    const dual = {
+      name: "Inversor Dual 110/220V",
+      type: "inversor",
+      inputVoltage: "dual" as const,
+      outputVoltage: "dual" as const,
+    };
+
+    const conflictsBoth = findVoltageConflicts([both220, safe110, dual], "110");
+    expect(conflictsBoth).toEqual([
       {
         name: "Inversor Growatt 5kW 220V",
-        type: "inversor",
-        inputVoltage: "220" as const,
-        outputVoltage: "220" as const,
+        needs220Input: true,
+        needs220Output: true,
       },
-      {
-        name: "Inversor 3kW 110V",
-        type: "inversor",
-        inputVoltage: "110" as const,
-        outputVoltage: "110" as const,
-      },
-    ];
+    ]);
+    expect(buildVoltageConflictMessage(conflictsBoth)).toContain(
+      "tanto para cargar las baterías como para suministrar corriente",
+    );
 
-    const conflicts110 = findVoltageConflicts(items, "110");
-    expect(conflicts110).toEqual(["Inversor Growatt 5kW 220V"]);
-    expect(buildVoltageConflictMessage(conflicts110)).toContain("220 V");
+    const conflictsInputOnly = findVoltageConflicts([inputOnly220], "110");
+    expect(buildVoltageConflictMessage(conflictsInputOnly)).toContain(
+      "entrada de 220 V para cargar las baterías",
+    );
 
-    expect(findVoltageConflicts(items, "220")).toEqual([]);
+    const conflictsOutputOnly = findVoltageConflicts([outputOnly220], "110");
+    expect(buildVoltageConflictMessage(conflictsOutputOnly)).toContain(
+      "suministra corriente únicamente en 220 V",
+    );
+
+    expect(
+      findVoltageConflicts(
+        [both220, inputOnly220, outputOnly220, safe110, dual],
+        "220",
+      ),
+    ).toEqual([]);
   });
 });

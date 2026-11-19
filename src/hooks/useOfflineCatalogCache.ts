@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   SYSTEM_CATEGORIES,
   useActiveProducts,
@@ -26,6 +26,34 @@ type CachedCatalogState = {
   updatedAt: number | null;
   hydrated: boolean;
 };
+
+function usePersistSnapshot<T>(
+  value: T | undefined,
+  save: (data: T) => Promise<number>,
+  onSaved: (data: T, updatedAt: number) => void,
+) {
+  const onSavedRef = useRef(onSaved);
+  useEffect(() => {
+    onSavedRef.current = onSaved;
+  });
+
+  useEffect(() => {
+    if (value === undefined) return;
+    let active = true;
+    save(value)
+      .then((updatedAt) => {
+        if (active) {
+          onSavedRef.current(value, updatedAt);
+        }
+      })
+      .catch(() => {
+        // Ignore storage quota errors cleanly in restricted incognito browsers.
+      });
+    return () => {
+      active = false;
+    };
+  }, [value, save]);
+}
 
 /**
  * Provide active catalog products, categories, and kit pricing config with transparent IndexedDB fallback offline.
@@ -87,65 +115,25 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
     };
   }, []);
 
-  useEffect(() => {
-    if (liveProducts === undefined) return;
-    let active = true;
-    saveCachedProducts(liveProducts)
-      .then((updatedAt) => {
-        if (!active) return;
-        setCached((prev) => ({
-          ...prev,
-          products: liveProducts,
-          updatedAt,
-        }));
-      })
-      .catch(() => {
-        // Ignore storage quota errors cleanly in restricted incognito browsers.
-      });
-    return () => {
-      active = false;
-    };
-  }, [liveProducts]);
+  usePersistSnapshot(liveProducts, saveCachedProducts, (products, updatedAt) => {
+    setCached((prev) => ({ ...prev, products, updatedAt }));
+  });
 
-  useEffect(() => {
-    if (liveKitPricing === undefined) return;
-    let active = true;
-    saveCachedKitPricing(liveKitPricing)
-      .then((updatedAt) => {
-        if (!active) return;
-        setCached((prev) => ({
-          ...prev,
-          kitPricing: liveKitPricing,
-          updatedAt,
-        }));
-      })
-      .catch(() => {
-        // Ignore storage quota errors cleanly in restricted incognito browsers.
-      });
-    return () => {
-      active = false;
-    };
-  }, [liveKitPricing]);
+  usePersistSnapshot(
+    liveKitPricing,
+    saveCachedKitPricing,
+    (kitPricing, updatedAt) => {
+      setCached((prev) => ({ ...prev, kitPricing, updatedAt }));
+    },
+  );
 
-  useEffect(() => {
-    if (isCategoriesLoading) return;
-    let active = true;
-    saveCachedCategories(liveCategories)
-      .then((updatedAt) => {
-        if (!active) return;
-        setCached((prev) => ({
-          ...prev,
-          categories: liveCategories,
-          updatedAt,
-        }));
-      })
-      .catch(() => {
-        // Ignore storage quota errors cleanly.
-      });
-    return () => {
-      active = false;
-    };
-  }, [liveCategories, isCategoriesLoading]);
+  usePersistSnapshot(
+    isCategoriesLoading ? undefined : liveCategories,
+    saveCachedCategories,
+    (categories, updatedAt) => {
+      setCached((prev) => ({ ...prev, categories, updatedAt }));
+    },
+  );
 
   const resolvedProducts = liveProducts ?? cached.products ?? [];
   const filteredProducts = typeFilter

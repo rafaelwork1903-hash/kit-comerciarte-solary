@@ -2,14 +2,12 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import { requireAdmin, requireAuthUser } from "./lib/auth";
+import { loadKitPricing } from "./lib/kitPricingDb";
 import {
   buildVoltageConflictMessage,
   calculateOrderTotals,
-  DEFAULT_KIT_PRICING,
   findVoltageConflicts,
-  sortMontajeTiers,
   type InverterVoltage,
-  type KitPricing,
 } from "./lib/pricing";
 import { vOrderStatus } from "./schema";
 
@@ -148,19 +146,7 @@ export const create = mutation({
       });
     }
 
-    const kitPricingDoc = await ctx.db
-      .query("kitPricing")
-      .withIndex("by_key", (q) => q.eq("key", "kitPricing"))
-      .unique();
-
-    const pricing: KitPricing = kitPricingDoc
-      ? {
-          montajeTiers: sortMontajeTiers(kitPricingDoc.montajeTiers),
-          montajeOverflowPrice: kitPricingDoc.montajeOverflowPrice,
-          discountMode: kitPricingDoc.discountMode,
-          discountValue: kitPricingDoc.discountValue,
-        }
-      : DEFAULT_KIT_PRICING;
+    const pricing = await loadKitPricing(ctx);
 
     const totals = calculateOrderTotals({
       items: resolvedItems,

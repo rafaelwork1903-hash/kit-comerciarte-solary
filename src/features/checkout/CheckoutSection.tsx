@@ -23,43 +23,16 @@ import {
   type KitPricingConfig,
 } from "@/lib/data";
 import {
+  createClientOrderId,
   extractConvexErrorMessage,
-  formatCurrency,
-  HOUSE_VOLTAGE_LABELS,
-} from "@/lib/format";
+  isNetworkError,
+} from "@/lib/errors";
+import { formatCurrency, HOUSE_VOLTAGE_LABELS } from "@/lib/format";
 import {
   calculateKitSummary,
   useKitStore,
   type KitItem,
 } from "@/stores/kitStore";
-
-function createOrderIdempotencyKey(): string {
-  if (
-    typeof crypto !== "undefined" &&
-    typeof crypto.randomUUID === "function"
-  ) {
-    return crypto.randomUUID();
-  }
-  return `ord-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function isLikelyNetworkError(error: unknown): boolean {
-  if (typeof navigator !== "undefined" && !navigator.onLine) {
-    return true;
-  }
-  if (error instanceof TypeError) {
-    return true;
-  }
-  if (error instanceof Error) {
-    const msg = error.message.toLowerCase();
-    return (
-      msg.includes("network") ||
-      msg.includes("failed to fetch") ||
-      msg.includes("offline")
-    );
-  }
-  return false;
-}
 
 type SubmittedReceipt =
   | {
@@ -217,7 +190,7 @@ export function CheckoutSection({
     setErrorMessage(null);
     setIsSubmitting(true);
 
-    const clientOrderId = createOrderIdempotencyKey();
+    const clientOrderId = createClientOrderId();
     const orderItems = items.map((entry) => ({
       productId: entry.product._id,
       qty: entry.qty,
@@ -269,7 +242,7 @@ export function CheckoutSection({
         itemCount: summary.itemCount,
       });
     } catch (error) {
-      if (isLikelyNetworkError(error)) {
+      if (isNetworkError(error)) {
         await enqueueOrder(offlineDraft);
         clearKit();
         setReceipt({
