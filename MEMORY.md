@@ -1,27 +1,23 @@
 # SolarKit — Memoria del proyecto
 
 ## Estado actual
-- **Rama actual:** `feat/admin-cancel-delete-orders` (base: `main` en `73587cb`)
-- **Estado:** Cancelación y eliminación de pedidos por admin implementada y verificada; guía dev/prod lista.
+- **Rama actual:** `docs/tasks-wholesale-montaje-brand` (base: `main` en `6e5b3e4`, PR #8 ya mergeado).
+- **Estado:** Creado `TASKS.md` con las 3 próximas tareas secuenciales para ejecutar 1 por 1 en ramas independientes desde `main`.
 - **Runtime:** Node `v26.13.1` LTS (`nvm use 26`).
 
-## Decisiones tomadas (`feat/admin-cancel-delete-orders`)
-- **Estados de pedido:** `ActiveOrderStatus = "pendiente" | "atendido"`, `OrderStatus = ActiveOrderStatus | "cancelado"` (con `cancelledAt?: number`).
-- **Devolución de stock segura:** helper compartido `restoreOrderStock` en `convex/orders.ts`.
-  - `orders.cancel` es idempotente: devuelve stock una sola vez, guarda `status: "cancelado"` + `cancelledAt`, e impide volver a pendiente/atendido desde `updateStatus`.
-  - `orders.remove` devuelve stock **solo si** `order.status !== "cancelado"` (evita doble devolución) e ignora productos ya borrados del inventario.
-- **UI y exportación:** `OrderStatusBadge` compartido (`AdminOrdersTab` + `MyOrdersPage`), filtro `Cancelados`, confirmación inline en filas de pedido y soporte `cancelled_at` en `scripts/export-data.ts`.
+## Próximas tareas (`TASKS.md`)
+1. `TASK-01` (`feat/wholesale-kit-pricing`): precio mayorista en artículos (oculto en catálogo), descuento automático de Kit Solar y ahorro neto + porcentaje visible al cliente; quitar descuento manual del admin.
+2. `TASK-02` (`feat/montaje-seven-percent`, tras mergear `TASK-01`): montaje automático del 7% sobre importe del kit, garantía mantenida en 5%, retirar configuración manual obsoleta de montaje/kits.
+3. `TASK-03` (`feat/brand-comerciarte-logo`): crear `public/brand/` para que el humano coloque `logo.svg`, integrar logo en frontend/PWA y renombrar la app a **ComerciArte SolarKit**.
 
-## Verificación local (última corrida en verde)
-- `npm run lint` · `npm run build` (`tsc` + Convex + Vite PWA) · `npm test` (18 archivos, 56 tests).
-- `.dsh/skills/impeccable/scripts/impeccable detect` sin hallazgos (`[]`).
+## Decisiones recientes
+- PR #8 (`feat/admin-cancel-delete-orders`) mergeado en `main`: cancelación idempotente y eliminación de pedidos con reposición segura de stock.
+- `TASKS.md` fija la regla estricta: 1 tarea = 1 rama desde `main` actualizado = 1 PR, con validaciones obligatorias de `AGENTS.md` e `impeccable`.
+
+## Verificación local
+- Sin cambios de código en esta rama (solo documentación `TASKS.md` y `MEMORY.md`).
 
 ## ⚠️ NECESITA HUMANO:
-1. Crear PR desde `feat/admin-cancel-delete-orders` y mergear a `main`.
-2. Sincronizar desarrollo local en Convex: `npx convex dev --once`.
-3. Separar BD de Producción en Convex (actualmente Vercel y local comparten `dev:aware-setter-363`):
-   - Crear/desplegar deployment de producción: `npx convex deploy`
-   - Configurar variables en Convex Production (`AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET`, `SITE_URL`) vía Dashboard (`Production`) o `npx convex env set ... --prod`.
-   - Agregar URI de redirección Google OAuth de producción: `https://<prod-deployment>.convex.site/oauth/google/callback`.
-   - Promover admin en producción: `npx convex run --prod users:promoteInitialAdmin '{"email":"rafaelwork1903@gmail.com"}'`.
-   - En Vercel -> Environment Variables: asignar `VITE_CONVEX_URL` (URL `.convex.cloud` de producción) solo al entorno **Production**, y dejar Preview/Development (y `.env.local`) apuntando a `https://aware-setter-363.convex.cloud`.
+1. Crear PR desde `docs/tasks-wholesale-montaje-brand` y mergear a `main` para que las futuras ramas arranquen con `TASKS.md`.
+2. Confirmar antes de `TASK-02` si el 5% de garantía sigue calculándose sobre `(kit mayorista + montaje 7%)` requiriendo montaje (como hoy) o solo sobre el importe del kit.
+3. Tener listo el logo de la empresa en SVG para colocarlo en `public/brand/logo.svg` cuando se ejecute `TASK-03`.
