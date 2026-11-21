@@ -1,7 +1,6 @@
 import {
   AlertCircle,
   ArrowLeft,
-  CheckCircle2,
   Clock,
   RefreshCw,
   ShoppingBag,
@@ -9,7 +8,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Link } from "react-router";
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button, OrderStatusBadge } from "@/components/ui";
 import { AuthSection } from "@/features/auth/AuthSection";
 import type { QueuedOrder } from "@/lib/offlineDb";
 import { isKitComposition, useAuthStatus, useMyOrders } from "@/lib/data";
@@ -18,7 +17,6 @@ import {
   formatOrderRelativeTime,
   formatOrderTimestamp,
   formatWattage,
-  ORDER_STATUS_LABELS,
 } from "@/lib/format";
 
 export function MyOrdersPage({
@@ -237,8 +235,8 @@ export function MyOrdersPage({
         ) : (
           <div className="space-y-3">
             {orders.map((order) => {
-              const isAttended = order.status === "atendido";
               const isKit = order.isKit ?? isKitComposition(order.items);
+              const isCancelled = order.status === "cancelado";
 
               return (
                 <article
@@ -248,18 +246,7 @@ export function MyOrdersPage({
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <Badge
-                          tone={isAttended ? "success" : "warning"}
-                          icon={
-                            isAttended ? (
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                            ) : (
-                              <Clock className="h-3.5 w-3.5" />
-                            )
-                          }
-                        >
-                          {ORDER_STATUS_LABELS[order.status]}
-                        </Badge>
+                        <OrderStatusBadge status={order.status} />
                         {isKit ? (
                           <Badge
                             tone="info"
@@ -273,13 +260,15 @@ export function MyOrdersPage({
                         </span>
                       </div>
                       <p className="text-xs text-ink-muted tabular-nums">
-                        {order.montaje
-                          ? `Incluye montaje (${formatCurrency(order.montajeCost)})`
-                          : "Retiro sin montaje"}
-                        {order.garantia && order.garantiaCost
+                        {isCancelled
+                          ? "Pedido cancelado por la tienda"
+                          : order.montaje
+                            ? `Incluye montaje (${formatCurrency(order.montajeCost)})`
+                            : "Retiro sin montaje"}
+                        {!isCancelled && order.garantia && order.garantiaCost
                           ? ` · Garantía 5% (${formatCurrency(order.garantiaCost)})`
                           : ""}
-                        {order.discount && order.discount > 0
+                        {!isCancelled && order.discount && order.discount > 0
                           ? ` · Descuento kit (-${formatCurrency(order.discount)})`
                           : ""}
                       </p>

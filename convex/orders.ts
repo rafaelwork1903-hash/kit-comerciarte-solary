@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type MutationCtx } from "./_generated/server";
 import { requireAdmin, requireAuthUser } from "./lib/auth";
 import { loadKitPricing } from "./lib/kitPricingDb";
 import {
@@ -9,7 +9,35 @@ import {
   findVoltageConflicts,
   type InverterVoltage,
 } from "./lib/pricing";
-import { vOrderStatus } from "./schema";
+import { vActiveOrderStatus, vOrderStatus } from "./schema";
+
+/**
+ * Return ordered item quantities back to each product's stock inside the same
+ * ACID mutation. Silently skips products that were removed from inventory.
+ */
+async function restoreOrderStock(
+  ctx: MutationCtx,
+  items: Array<{ productId: Id<"products">; qty: number }>,
+): Promise<void> {
+  const qtyByProduct = new Map<Id<"products">, number>();
+  for (const item of items) {
+    if (Number.isInteger(item.qty) && item.qty > 0) {
+      qtyByProduct.set(
+        item.productId,
+        (qtyByProduct.get(item.productId) ?? 0) + item.qty,
+      );
+    }
+  }
+
+  for (const [productId, qty] of qtyByProduct.entries()) {
+    const product = await ctx.db.get("products", productId);
+    if (product !== null) {
+      await ctx.db.patch("products", productId, {
+        stock: product.stock + qty,
+      });
+    }
+  }
+}
 
 /**
  * Create a new order for the authenticated client with server-validated prices,
@@ -254,12 +282,12 @@ export const listAll = query({
 });
 
 /**
- * Update an order's fulfillment status (admin only).
+ * Update an active order's fulfillment status between pendiente and atendido (admin only).
  */
 export const updateStatus = mutation({
   args: {
     orderId: v.id("orders"),
-    status: vOrderStatus,
+    status: vActiveOrderStatus,
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
@@ -272,7 +300,76 @@ export const updateStatus = mutation({
       });
     }
 
+    if (order.status === "cancelado") {
+      throw new ConvexError({
+        code: "ORDER_CANCELLED",
+        message:
+          "No puedes cambiar el estado de un pedido cancelado porque su stock ya fue devuelto",
+      });
+    }
+
     await ctx.db.patch("orders", args.orderId, { status: args.status });
     return await ctx.db.get("orders", args.orderId);
+  },
+});
+
+/**
+ * Cancel an order and return every item's quantity back to product stock (admin only).
+ * Idempotent if the order is already canceled (never restores stock twice).
+ */
+export const cancel = mutation({
+  args: {
+    orderId: v.id("orders"),
+  },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+
+    const order = await ctx.db.get("orders", args.orderId);
+    if (order === null) {
+      throw new ConvexError({
+        code: "NOT_FOUND",
+        message: "Pedido no encontrado",
+      });
+    }
+
+    if (order.status === "cancelado") {
+      return order;
+    }
+
+    await restoreOrderStock(ctx, order.items);
+    await ctx.db.patch("orders", args.orderId, {
+      status: "cancelado",
+      cancelledAt: Date.now(),
+    });
+    return await ctx.db.get("orders", args.orderId);
+  },
+});
+
+/**
+ * Permanently delete an order, returning item quantities to stock unless the
+ * order was already canceled (admin only).
+ */
+export const remove = mutation({
+  args: {
+    orderId: v.id("orders"),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+
+    const order = await ctx.db.get("orders", args.orderId);
+    if (order === null) {
+      throw new ConvexError({
+        code: "NOT_FOUND",
+        message: "Pedido no encontrado",
+      });
+    }
+
+    if (order.status !== "cancelado") {
+      await restoreOrderStock(ctx, order.items);
+    }
+
+    await ctx.db.delete("orders", args.orderId);
+    return null;
   },
 });

@@ -38,6 +38,7 @@ export const HOUSE_VOLTAGE_LABELS: Record<HouseVoltage, string> = {
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pendiente: "Pendiente",
   atendido: "Atendido",
+  cancelado: "Cancelado",
 };
 
 /**

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
+  Ban,
   CheckCircle2,
-  Clock,
   Inbox,
   Mail,
   MapPin,
@@ -10,25 +10,164 @@ import {
   ShieldCheck,
   Sun,
   Tag,
+  Trash2,
   Wrench,
   Zap,
 } from "lucide-react";
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button, OrderStatusBadge } from "@/components/ui";
 import {
   isKitComposition,
   useAllOrders,
+  useCancelOrder,
+  useRemoveOrder,
   useUpdateOrderStatus,
+  type ActiveOrderStatus,
+  type AdminOrder,
   type OrderId,
   type OrderStatus,
 } from "@/lib/data";
+import { extractConvexErrorMessage } from "@/lib/errors";
 import {
   formatCurrency,
   formatOrderRelativeTime,
   formatOrderTimestamp,
   formatWattage,
   HOUSE_VOLTAGE_LABELS,
-  ORDER_STATUS_LABELS,
 } from "@/lib/format";
+
+type PendingOrderAction = {
+  orderId: OrderId;
+  kind: "cancel" | "delete";
+};
+
+const FILTER_TABS: Array<{ label: string; value: OrderStatus | undefined }> = [
+  { label: "Todos", value: undefined },
+  { label: "Pendientes", value: "pendiente" },
+  { label: "Atendidos", value: "atendido" },
+  { label: "Cancelados", value: "cancelado" },
+];
+
+function OrderActions({
+  order,
+  isBusy,
+  pendingAction,
+  onRequestAction,
+  onAbortAction,
+  onToggleStatus,
+  onConfirmCancel,
+  onConfirmDelete,
+}: {
+  order: AdminOrder;
+  isBusy: boolean;
+  pendingAction: PendingOrderAction | null;
+  onRequestAction: (kind: "cancel" | "delete") => void;
+  onAbortAction: () => void;
+  onToggleStatus: () => void;
+  onConfirmCancel: () => void;
+  onConfirmDelete: () => void;
+}) {
+  const customerLabel = order.customer?.name || "cliente";
+
+  if (pendingAction?.orderId === order._id) {
+    const isCanceling = pendingAction.kind === "cancel";
+    const promptText = isCanceling
+      ? "¿Cancelar este pedido? Los artículos volverán al stock."
+      : order.status === "cancelado"
+        ? "¿Eliminar este pedido cancelado permanentemente?"
+        : "¿Eliminar este pedido? Los artículos volverán al stock.";
+
+    return (
+      <div className="flex flex-wrap items-center justify-end gap-2 rounded-[var(--radius-control)] border border-error-fg/30 bg-error-bg/50 px-3 py-2">
+        <span className="text-xs font-semibold text-error-fg">
+          {promptText}
+        </span>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="danger"
+            size="sm"
+            isLoading={isBusy}
+            onClick={isCanceling ? onConfirmCancel : onConfirmDelete}
+          >
+            {isCanceling ? "Confirmar cancelación" : "Confirmar borrado"}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={isBusy}
+            onClick={onAbortAction}
+          >
+            Volver
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (order.status === "cancelado") {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-ink-muted">
+          Artículos devueltos al stock
+        </span>
+        <Button
+          variant="dangerOutline"
+          size="sm"
+          disabled={isBusy}
+          onClick={() => onRequestAction("delete")}
+          aria-label={`Eliminar pedido de ${customerLabel}`}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          <span>Eliminar</span>
+        </Button>
+      </div>
+    );
+  }
+
+  const isAttended = order.status === "atendido";
+
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <Button
+        variant={isAttended ? "secondary" : "confirm"}
+        size="sm"
+        isLoading={isBusy}
+        onClick={onToggleStatus}
+      >
+        {isAttended ? (
+          <>
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>Reabrir como pendiente</span>
+          </>
+        ) : (
+          <>
+            <CheckCircle2 className="h-4 w-4" />
+            <span>Marcar como atendido</span>
+          </>
+        )}
+      </Button>
+
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={isBusy}
+        onClick={() => onRequestAction("cancel")}
+      >
+        <Ban className="h-3.5 w-3.5 text-error-fg" />
+        <span>Cancelar pedido</span>
+      </Button>
+
+      <Button
+        variant="dangerOutline"
+        size="sm"
+        disabled={isBusy}
+        onClick={() => onRequestAction("delete")}
+        aria-label={`Eliminar pedido de ${customerLabel}`}
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+      </Button>
+    </div>
+  );
+}
 
 export function AdminOrdersTab() {
   const [statusFilter, setStatusFilter] = useState<OrderStatus | undefined>(
@@ -36,36 +175,69 @@ export function AdminOrdersTab() {
   );
   const { orders, isLoading } = useAllOrders(statusFilter);
   const updateStatus = useUpdateOrderStatus();
-  const [updatingId, setUpdatingId] = useState<OrderId | null>(null);
+  const cancelOrder = useCancelOrder();
+  const removeOrder = useRemoveOrder();
+
+  const [busyOrderId, setBusyOrderId] = useState<OrderId | null>(null);
+  const [pendingAction, setPendingAction] =
+    useState<PendingOrderAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  async function handleToggleStatus(orderId: OrderId, currentStatus: OrderStatus) {
-    const nextStatus: OrderStatus =
-      currentStatus === "pendiente" ? "atendido" : "pendiente";
+  async function runOrderAction(
+    orderId: OrderId,
+    fallbackError: string,
+    task: () => Promise<unknown>,
+  ) {
     setActionError(null);
-    setUpdatingId(orderId);
+    setBusyOrderId(orderId);
     try {
-      await updateStatus({ orderId, status: nextStatus });
-    } catch {
-      setActionError("No pudimos actualizar el estado del pedido.");
+      await task();
+      setPendingAction(null);
+    } catch (err) {
+      setActionError(extractConvexErrorMessage(err, fallbackError));
     } finally {
-      setUpdatingId(null);
+      setBusyOrderId(null);
     }
+  }
+
+  function handleToggleStatus(
+    orderId: OrderId,
+    currentStatus: ActiveOrderStatus,
+  ) {
+    const nextStatus: ActiveOrderStatus =
+      currentStatus === "pendiente" ? "atendido" : "pendiente";
+    void runOrderAction(
+      orderId,
+      "No pudimos actualizar el estado del pedido.",
+      () => updateStatus({ orderId, status: nextStatus }),
+    );
+  }
+
+  function handleConfirmCancel(orderId: OrderId) {
+    void runOrderAction(
+      orderId,
+      "No pudimos cancelar el pedido ni restaurar el stock.",
+      () => cancelOrder(orderId),
+    );
+  }
+
+  function handleConfirmDelete(orderId: OrderId) {
+    void runOrderAction(
+      orderId,
+      "No pudimos eliminar el pedido.",
+      () => removeOrder(orderId),
+    );
   }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
-          className="flex items-center gap-2"
+          className="flex flex-wrap items-center gap-2"
           role="tablist"
           aria-label="Filtrar pedidos por estado"
         >
-          {[
-            { label: "Todos", value: undefined },
-            { label: "Pendientes", value: "pendiente" as const },
-            { label: "Atendidos", value: "atendido" as const },
-          ].map((option) => {
+          {FILTER_TABS.map((option) => {
             const active = statusFilter === option.value;
             return (
               <button
@@ -74,7 +246,7 @@ export function AdminOrdersTab() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setStatusFilter(option.value)}
-                className={`min-h-10 rounded-[var(--radius-pill)] px-4 py-2 text-xs font-semibold border transition-colors cursor-pointer ${
+                className={`min-h-11 sm:min-h-10 rounded-[var(--radius-pill)] px-4 py-2 text-xs font-semibold border transition-colors cursor-pointer ${
                   active
                     ? "bg-action text-white border-action"
                     : "bg-surface text-ink-muted border-border-strong hover:bg-surface-muted hover:text-ink"
@@ -124,8 +296,7 @@ export function AdminOrdersTab() {
       ) : (
         <div className="space-y-3">
           {orders.map((order) => {
-            const isAttended = order.status === "atendido";
-            const isUpdating = updatingId === order._id;
+            const isBusy = busyOrderId === order._id;
             const isKit = order.isKit ?? isKitComposition(order.items);
             const customerAddress =
               order.customer?.address ?? order.deliveryAddress ?? null;
@@ -140,18 +311,7 @@ export function AdminOrdersTab() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Badge
-                        tone={isAttended ? "success" : "warning"}
-                        icon={
-                          isAttended ? (
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                          ) : (
-                            <Clock className="h-3.5 w-3.5" />
-                          )
-                        }
-                      >
-                        {ORDER_STATUS_LABELS[order.status]}
-                      </Badge>
+                      <OrderStatusBadge status={order.status} />
                       {isKit ? (
                         <Badge
                           tone="info"
@@ -283,26 +443,23 @@ export function AdminOrdersTab() {
                     Subtotal equipos: {formatCurrency(order.subtotal)}
                   </span>
 
-                  <Button
-                    variant={isAttended ? "secondary" : "confirm"}
-                    size="sm"
-                    isLoading={isUpdating}
-                    onClick={() =>
-                      void handleToggleStatus(order._id, order.status)
-                    }
-                  >
-                    {isAttended ? (
-                      <>
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        <span>Reabrir como pendiente</span>
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 className="h-4 w-4" />
-                        <span>Marcar como atendido</span>
-                      </>
-                    )}
-                  </Button>
+                  <OrderActions
+                    order={order}
+                    isBusy={isBusy}
+                    pendingAction={pendingAction}
+                    onRequestAction={(kind) => {
+                      setActionError(null);
+                      setPendingAction({ orderId: order._id, kind });
+                    }}
+                    onAbortAction={() => setPendingAction(null)}
+                    onToggleStatus={() => {
+                      if (order.status !== "cancelado") {
+                        handleToggleStatus(order._id, order.status);
+                      }
+                    }}
+                    onConfirmCancel={() => handleConfirmCancel(order._id)}
+                    onConfirmDelete={() => handleConfirmDelete(order._id)}
+                  />
                 </div>
               </article>
             );

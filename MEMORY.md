@@ -1,26 +1,27 @@
-# MEMORY.md — Estado del proyecto (máx. 50 líneas, reescribir completo al actualizar)
-
-## Proyecto
-SolarKit: PWA catálogo fotovoltaico (React+Vite+TS+Tailwind / Convex Auth dual / Vercel).
+# SolarKit — Memoria del proyecto
 
 ## Estado actual
-- Rama actual: `feat/kits-pricing-profile` (creada desde `main` actualizado, auditada y refactorizada).
-- Potencia por equipo y categorías dinámicas: desglose de potencia (`W`/`kW`) por equipo en el pedido; categorías sin wataje (accesorios, estructuras) y `AdminCategoryManager` dedicado para CRUD de categorías (`categories`).
-- Reglas de Kit Solar (`panel` + `inversor` + `bateria`): etiqueta `Kit solar` en bandeja admin, resumen y pedidos; montaje exclusivo de kits calculado por rangos de paneles (`kitPricing.montajeTiers` + `montajeOverflowPrice`); descuento de kit configurable (`porcentaje`/`fijo`); garantía extendida del 5% seleccionable únicamente con montaje.
-- Datos eléctricos y bloqueo 220V/110V: perfil en 4 pasos con selección explícita de `houseVoltage` (`"110"`/`"220"`) y `address`; inversores con `inputVoltage` y `outputVoltage`; bloqueo en frontend y backend con explicación exacta (carga, salida o ambos).
-- Código limpio y DRY: errores centralizados en `src/lib/errors.ts`, formateo en `src/lib/format.ts` derivado de `SYSTEM_CATEGORIES`, `loadKitPricing` compartido en `convex/lib/kitPricingDb.ts`, `mintPasswordSession` en `convex/auth.ts`, `export-data.ts` actualizado.
-- Calidad: `impeccable detect` en verde (`[]`); 18 suites / 53 tests en verde (`npm test`), `npm run lint`, `npm run build` y `npm audit --omit=dev` en verde.
+- **Rama actual:** `feat/admin-cancel-delete-orders` (base: `main` en `73587cb`)
+- **Estado:** Cancelación y eliminación de pedidos por admin implementada y verificada; guía dev/prod lista.
+- **Runtime:** Node `v26.13.1` LTS (`nvm use 26`).
 
-## Decisiones clave (no repetir debates)
-- Capa de datos aislada en `src/lib/data/` y lógica pura compartida en `convex/lib/pricing.ts`.
-- Compatibilidad de esquema: tablas `kitPricing` y `categories` añadidas manteniendo `settings` y campos opcionales en `orders`/`users`/`products`.
+## Decisiones tomadas (`feat/admin-cancel-delete-orders`)
+- **Estados de pedido:** `ActiveOrderStatus = "pendiente" | "atendido"`, `OrderStatus = ActiveOrderStatus | "cancelado"` (con `cancelledAt?: number`).
+- **Devolución de stock segura:** helper compartido `restoreOrderStock` en `convex/orders.ts`.
+  - `orders.cancel` es idempotente: devuelve stock una sola vez, guarda `status: "cancelado"` + `cancelledAt`, e impide volver a pendiente/atendido desde `updateStatus`.
+  - `orders.remove` devuelve stock **solo si** `order.status !== "cancelado"` (evita doble devolución) e ignora productos ya borrados del inventario.
+- **UI y exportación:** `OrderStatusBadge` compartido (`AdminOrdersTab` + `MyOrdersPage`), filtro `Cancelados`, confirmación inline en filas de pedido y soporte `cancelled_at` en `scripts/export-data.ts`.
 
-## Próximos pasos
-1. Sincronizar funciones y esquema en Convex (`npx convex dev --once`).
-2. Mergear PR de `feat/kits-pricing-profile` a `main`.
-3. Desactivar Deployment Protection (Vercel Authentication) en Vercel.
+## Verificación local (última corrida en verde)
+- `npm run lint` · `npm run build` (`tsc` + Convex + Vite PWA) · `npm test` (18 archivos, 56 tests).
+- `.dsh/skills/impeccable/scripts/impeccable detect` sin hallazgos (`[]`).
 
-## ⚠️ NECESITA HUMANO
-- [ ] En terminal: correr `npx convex dev --once` para subir el esquema y funciones a Convex.
-- [ ] En GitHub: mergear PR de `feat/kits-pricing-profile` hacia `main`.
-- [ ] En Vercel Dashboard (Project > Settings > Deployment Protection): cambiar **Vercel Authentication** a **Disabled** y guardar.
+## ⚠️ NECESITA HUMANO:
+1. Crear PR desde `feat/admin-cancel-delete-orders` y mergear a `main`.
+2. Sincronizar desarrollo local en Convex: `npx convex dev --once`.
+3. Separar BD de Producción en Convex (actualmente Vercel y local comparten `dev:aware-setter-363`):
+   - Crear/desplegar deployment de producción: `npx convex deploy`
+   - Configurar variables en Convex Production (`AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET`, `SITE_URL`) vía Dashboard (`Production`) o `npx convex env set ... --prod`.
+   - Agregar URI de redirección Google OAuth de producción: `https://<prod-deployment>.convex.site/oauth/google/callback`.
+   - Promover admin en producción: `npx convex run --prod users:promoteInitialAdmin '{"email":"rafaelwork1903@gmail.com"}'`.
+   - En Vercel -> Environment Variables: asignar `VITE_CONVEX_URL` (URL `.convex.cloud` de producción) solo al entorno **Production**, y dejar Preview/Development (y `.env.local`) apuntando a `https://aware-setter-363.convex.cloud`.
