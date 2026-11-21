@@ -1,9 +1,5 @@
 import { internalMutation } from "./_generated/server";
-import {
-  DEFAULT_KIT_PRICING,
-  type InverterVoltage,
-  type ProductType,
-} from "./lib/pricing";
+import type { InverterVoltage, ProductType } from "./lib/pricing";
 
 type SeedProduct = {
   name: string;
@@ -122,18 +118,6 @@ export const seedCatalog = internalMutation({
         value: 150,
       });
       insertedSettings = 1;
-    }
-
-    const existingKitPricing = await ctx.db
-      .query("kitPricing")
-      .withIndex("by_key", (q) => q.eq("key", "kitPricing"))
-      .unique();
-
-    if (existingKitPricing === null) {
-      await ctx.db.insert("kitPricing", {
-        key: "kitPricing",
-        ...DEFAULT_KIT_PRICING,
-      });
     }
 
     let insertedProducts = 0;

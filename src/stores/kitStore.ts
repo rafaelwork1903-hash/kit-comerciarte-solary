@@ -3,7 +3,6 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import {
   calculateOrderTotals,
   isKitComposition,
-  type KitPricing,
   type OrderTotals,
   type Product,
   type ProductId,
@@ -33,14 +32,13 @@ type KitStoreState = {
 };
 
 /**
- * Compute kit detection, item count, subtotal, kit discount, panel-tiered montaje,
- * 5% warranty (when montaje is selected), and final total.
+ * Compute kit detection, item count, subtotal, automatic wholesale kit discount,
+ * 7% montaje (when selected on a kit), 5% warranty (when montaje is selected), and final total.
  */
 export function calculateKitSummary(
   items: KitItem[],
   montaje: boolean,
   garantia: boolean,
-  pricing: KitPricing | null,
 ): KitSummary {
   const totals = calculateOrderTotals({
     items: items.map((entry) => ({
@@ -52,7 +50,6 @@ export function calculateKitSummary(
     })),
     montaje,
     garantia,
-    pricing,
   });
 
   const itemCount = items.reduce((sum, entry) => sum + entry.qty, 0);

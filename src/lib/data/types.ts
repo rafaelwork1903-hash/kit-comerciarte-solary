@@ -3,7 +3,6 @@ import type {
   ActiveOrderStatus,
   HouseVoltage,
   InverterVoltage,
-  KitPricing,
 } from "../../../convex/lib/pricing";
 
 export type {
@@ -11,8 +10,6 @@ export type {
   CategoryDefinition,
   HouseVoltage,
   InverterVoltage,
-  KitPricing,
-  MontajeTier,
   OrderStatus,
   OrderTotals,
   PricedKitItem,
@@ -23,24 +20,22 @@ export type {
 export {
   buildVoltageConflictMessage,
   calculateDiscountPercentage,
+  calculateGarantiaCost,
   calculateMontajeCost,
   calculateOrderTotals,
   countPanels,
-  DEFAULT_KIT_PRICING,
   findVoltageConflicts,
   GARANTIA_RATE,
   isKitComposition,
-  isMontajeConfigured,
   isSystemProductType,
   KIT_REQUIRED_TYPES,
+  MONTAJE_RATE,
   requires220,
   resolveDiscountPercentage,
   resolveWholesaleUnitPrice,
   roundCurrency,
-  sortMontajeTiers,
   SYSTEM_CATEGORIES,
   SYSTEM_PRODUCT_TYPES,
-  validateKitPricing,
 } from "../../../convex/lib/pricing";
 
 export type ProductId = Id<"products">;
@@ -51,10 +46,6 @@ export type Product = Doc<"products">;
 export type Order = Doc<"orders">;
 export type UserProfile = Doc<"users">;
 export type UserRole = UserProfile["role"];
-
-export type KitPricingConfig = KitPricing & {
-  key: string;
-};
 
 export type OrderCustomerSummary = {
   name: string;

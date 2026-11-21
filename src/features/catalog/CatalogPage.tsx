@@ -22,7 +22,6 @@ export function CatalogPage({
   const {
     products: allCategoryProducts,
     categories,
-    kitPricing,
     isOnline,
     isFromCache,
     isLoading,
@@ -218,7 +217,6 @@ export function CatalogPage({
 
         <aside className="hidden lg:block sticky top-48">
           <KitSummaryPanel
-            kitPricing={kitPricing}
             isOnline={isOnline}
             enqueueOrder={enqueueOrder}
           />
@@ -226,7 +224,6 @@ export function CatalogPage({
       </div>
 
       <KitMobileDock
-        kitPricing={kitPricing}
         isOnline={isOnline}
         enqueueOrder={enqueueOrder}
       />

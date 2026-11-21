@@ -2,7 +2,6 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { requireAdmin, requireAuthUser } from "./lib/auth";
-import { loadKitPricing } from "./lib/kitPricingDb";
 import {
   buildVoltageConflictMessage,
   calculateOrderTotals,
@@ -183,13 +182,10 @@ export const create = mutation({
       });
     }
 
-    const pricing = await loadKitPricing(ctx);
-
     const totals = calculateOrderTotals({
       items: pricingItems,
       montaje: args.montaje,
       garantia: args.garantia === true,
-      pricing,
     });
 
     for (const update of stockUpdates) {

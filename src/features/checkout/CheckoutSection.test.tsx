@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
-  KitPricingConfig,
   Product,
   ProductId,
   UserId,
@@ -31,12 +30,6 @@ vi.mock("@/lib/data", async () => {
 });
 
 import { CheckoutSection } from "./CheckoutSection";
-
-const pricing: KitPricingConfig = {
-  key: "kitPricing",
-  montajeTiers: [{ maxPanels: 8, price: 200 }],
-  montajeOverflowPrice: 350,
-};
 
 function makeProduct(overrides: Partial<Product>): Product {
   return {
@@ -90,7 +83,6 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
           items={[{ product: inverter, qty: 1 }]}
           montaje={false}
           garantia={false}
-          kitPricing={pricing}
           isOnline={true}
           enqueueOrder={vi.fn()}
         />
@@ -151,7 +143,6 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
           items={items}
           montaje={true}
           garantia={true}
-          kitPricing={pricing}
           isOnline={true}
           enqueueOrder={vi.fn()}
         />
@@ -190,7 +181,6 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
           items={[{ product: makeProduct({}), qty: 1 }]}
           montaje={false}
           garantia={false}
-          kitPricing={pricing}
           isOnline={true}
           enqueueOrder={vi.fn()}
         />

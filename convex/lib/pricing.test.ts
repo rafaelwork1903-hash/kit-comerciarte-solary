@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildVoltageConflictMessage,
   calculateDiscountPercentage,
+  calculateGarantiaCost,
   calculateMontajeCost,
   calculateOrderTotals,
   findVoltageConflicts,
@@ -9,16 +10,7 @@ import {
   resolveDiscountPercentage,
   resolveWholesaleUnitPrice,
   roundCurrency,
-  type KitPricing,
 } from "./pricing";
-
-const samplePricing: KitPricing = {
-  montajeTiers: [
-    { maxPanels: 4, price: 120 },
-    { maxPanels: 8, price: 200 },
-  ],
-  montajeOverflowPrice: 350,
-};
 
 describe("pricing, kit detection and voltage compatibility", () => {
   it("rounds currency cleanly without floating-point drift", () => {
@@ -43,13 +35,15 @@ describe("pricing, kit detection and voltage compatibility", () => {
     ).toBe(true);
   });
 
-  it("calculates montaje cost from panel quantity tiers and overflow price", () => {
-    expect(calculateMontajeCost(3, samplePricing)).toBe(120);
-    expect(calculateMontajeCost(6, samplePricing)).toBe(200);
-    expect(calculateMontajeCost(8, samplePricing)).toBe(200);
-    expect(calculateMontajeCost(10, samplePricing)).toBe(350);
-    expect(calculateMontajeCost(0, samplePricing)).toBe(0);
-    expect(calculateMontajeCost(4, null)).toBe(0);
+  it("calculates 7% montaje and 5% warranty from net kit equipment total", () => {
+    expect(calculateMontajeCost(2000)).toBe(140);
+    expect(calculateMontajeCost(2340)).toBe(163.8);
+    expect(calculateMontajeCost(0)).toBe(0);
+    expect(calculateMontajeCost(-50)).toBe(0);
+
+    expect(calculateGarantiaCost(2140)).toBe(107);
+    expect(calculateGarantiaCost(0)).toBe(0);
+    expect(calculateGarantiaCost(-10)).toBe(0);
   });
 
   it("ignores montaje, wholesale discount and warranty when the order is not a full kit", () => {
@@ -72,7 +66,6 @@ describe("pricing, kit detection and voltage compatibility", () => {
       ],
       montaje: true,
       garantia: true,
-      pricing: samplePricing,
     });
 
     expect(result).toEqual({
@@ -89,12 +82,12 @@ describe("pricing, kit detection and voltage compatibility", () => {
     });
   });
 
-  it("applies automatic wholesale discount, percentage, panel-tiered montaje and 5% warranty on kits", () => {
+  it("applies automatic wholesale discount, percentage, 7% montaje and 5% warranty on kits", () => {
     // Retail: 6 panels ($900) + 1 inverter ($700) + 1 battery ($1000) = $2600 subtotal
     // Wholesale: 6 panels ($810) + 1 inverter ($630) + 1 battery ($900) = $2340 net equipment
     // Savings: $260 (10% of $2600)
-    // 6 panels falls in maxPanels=8 tier -> $200 montaje -> $2540 before warranty
-    // 5% warranty on $2540 = $127 -> total $2667
+    // 7% montaje on $2340 = $163.80 -> $2503.80 before warranty
+    // 5% warranty on $2503.80 = $125.19 -> total $2628.99
     const result = calculateOrderTotals({
       items: [
         {
@@ -121,16 +114,15 @@ describe("pricing, kit detection and voltage compatibility", () => {
       ],
       montaje: true,
       garantia: true,
-      pricing: samplePricing,
     });
 
     expect(result).toEqual({
       subtotal: 2600,
       discount: 260,
       discountPercentage: 10,
-      montajeCost: 200,
-      garantiaCost: 127,
-      total: 2667,
+      montajeCost: 163.8,
+      garantiaCost: 125.19,
+      total: 2628.99,
       isKit: true,
       panelCount: 6,
       montajeApplied: true,
@@ -147,7 +139,6 @@ describe("pricing, kit detection and voltage compatibility", () => {
       ],
       montaje: false,
       garantia: true,
-      pricing: samplePricing,
     });
 
     expect(result.isKit).toBe(true);

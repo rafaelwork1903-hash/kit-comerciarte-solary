@@ -426,7 +426,7 @@ export function AdminOrdersTab() {
                     <li className="flex items-center justify-between gap-2 border-t border-border pt-1.5 text-ink">
                       <span className="inline-flex items-center gap-1.5 font-medium">
                         <Wrench className="h-3.5 w-3.5 text-action" />
-                        <span>Montaje profesional incluido</span>
+                        <span>Montaje profesional incluido (7%)</span>
                       </span>
                       <span className="text-xs font-semibold text-ink-muted tabular-nums">
                         {formatCurrency(order.montajeCost)}

@@ -4,14 +4,12 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SYSTEM_CATEGORIES,
-  type KitPricingConfig,
   type Product,
   type ProductId,
 } from "@/lib/data";
 import { resetOfflineDbForTests, saveCachedProducts } from "@/lib/offlineDb";
 
 let mockLiveProducts: Product[] | undefined;
-let mockLiveKitPricing: KitPricingConfig | undefined;
 
 vi.mock("@/lib/data", async () => {
   const actual = await vi.importActual<typeof import("@/lib/data")>("@/lib/data");
@@ -20,10 +18,6 @@ vi.mock("@/lib/data", async () => {
     useActiveProducts: () => ({
       products: mockLiveProducts,
       isLoading: mockLiveProducts === undefined,
-    }),
-    useKitPricingSetting: () => ({
-      setting: mockLiveKitPricing,
-      isLoading: mockLiveKitPricing === undefined,
     }),
     useCategories: () => ({
       categories: SYSTEM_CATEGORIES,
@@ -45,7 +39,6 @@ function setOnline(online: boolean) {
 describe("useOfflineCatalogCache", () => {
   beforeEach(async () => {
     mockLiveProducts = undefined;
-    mockLiveKitPricing = undefined;
     setOnline(true);
     await resetOfflineDbForTests();
   });

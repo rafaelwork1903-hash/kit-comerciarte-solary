@@ -24,7 +24,7 @@
 | Orden | ID | Tarea | Rama | Depende de | Estado |
 | :---: | --- | --- | --- | --- | :---: |
 | 1 | `TASK-01` | Precios mayoristas por artículo y descuento automático de Kit Solar | `feat/wholesale-kit-pricing` | `main` | `[x] Completada` |
-| 2 | `TASK-02` | Montaje automático del 7% sobre importe del kit y garantía del 5% | `feat/montaje-seven-percent` | `TASK-01` mergeada | `[ ] Pendiente` |
+| 2 | `TASK-02` | Montaje automático del 7% sobre importe del kit y garantía del 5% | `feat/montaje-seven-percent` | `TASK-01` mergeada | `[x] Completada` |
 | 3 | `TASK-03` | Directorio para logo SVG y rebranding a **ComerciArte SolarKit** | `feat/brand-comerciarte-logo` | `main` (+ entrega del SVG) | `[ ] Pendiente` |
 
 ---
@@ -98,7 +98,7 @@
 
 ## TASK-02 — Montaje del 7% sobre importe del kit y garantía del 5%
 
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Completada`
 - **Rama:** `feat/montaje-seven-percent` (crear desde `main` **después** de mergear `TASK-01`)
 - **Objetivo:**
   - Reemplazar las tarifas manuales de montaje por cantidad de paneles por un cálculo automático fijo del **7%** sobre el importe total del kit (a precios mayoristas).
@@ -140,11 +140,11 @@
    - Actualizar y ampliar `convex/lib/pricing.test.ts`, `convex/backend.test.ts`, `src/stores/kitStore.test.ts`, `src/features/kit-builder/KitSummaryPanel.test.tsx`, `src/features/checkout/CheckoutSection.test.tsx`, `src/features/admin/AdminOrdersTab.test.tsx` y `src/hooks/useOfflineCatalogCache.test.ts`.
 
 ### Criterios de aceptación (`TASK-02`)
-- [ ] En cualquier Kit Solar, seleccionar montaje suma exactamente el **7%** del importe neto del kit (a precios mayoristas), incluso sin conexión (offline-first).
-- [ ] En pedidos que no son Kit Solar, ni el montaje ni la garantía están disponibles ni se cobran.
-- [ ] La garantía extendida se mantiene en el **5%**.
-- [ ] Se eliminó la UI y lógica muerta de tarifas por cantidad de paneles sin romper registros existentes en la BD de Convex.
-- [ ] Lint, build, tests e `impeccable detect` en verde.
+- [x] En cualquier Kit Solar, seleccionar montaje suma exactamente el **7%** del importe neto del kit (a precios mayoristas), incluso sin conexión (offline-first).
+- [x] En pedidos que no son Kit Solar, ni el montaje ni la garantía están disponibles ni se cobran.
+- [x] La garantía extendida se mantiene en el **5%**.
+- [x] Se eliminó la UI y lógica muerta de tarifas por cantidad de paneles sin romper registros existentes en la BD de Convex.
+- [x] Lint, build, tests e `impeccable detect` en verde.
 
 ### Acciones humanas tras mergear `TASK-02`
 - Sincronizar dev (`npx convex dev --once`) y desplegar prod (`npx convex deploy`).

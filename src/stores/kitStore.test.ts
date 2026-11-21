@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import type { KitPricing, Product, ProductId } from "@/lib/data";
+import type { Product, ProductId } from "@/lib/data";
 import { calculateKitSummary, useKitStore } from "./kitStore";
 
 function makeProduct(overrides: Partial<Product> = {}): Product {
@@ -20,18 +20,13 @@ function makeProduct(overrides: Partial<Product> = {}): Product {
   };
 }
 
-const samplePricing: KitPricing = {
-  montajeTiers: [{ maxPanels: 8, price: 200 }],
-  montajeOverflowPrice: 350,
-};
-
 describe("kitStore & calculateKitSummary", () => {
   beforeEach(() => {
     localStorage.clear();
     useKitStore.getState().clearKit();
   });
 
-  it("identifies a solar kit and calculates automatic wholesale discount, panel-tiered montaje and 5% warranty", () => {
+  it("identifies a solar kit and calculates automatic wholesale discount, 7% montaje and 5% warranty", () => {
     const panel = makeProduct({
       _id: "p1" as ProductId,
       wattage: 550,
@@ -60,12 +55,7 @@ describe("kitStore & calculateKitSummary", () => {
       { product: panel, qty: 2 },
       { product: inverter, qty: 1 },
     ];
-    const nonKitSummary = calculateKitSummary(
-      nonKitItems,
-      true,
-      true,
-      samplePricing,
-    );
+    const nonKitSummary = calculateKitSummary(nonKitItems, true, true);
     expect(nonKitSummary).toEqual({
       itemCount: 3,
       lineCount: 2,
@@ -83,19 +73,14 @@ describe("kitStore & calculateKitSummary", () => {
 
     // Complete kit (4 panels = $600 + inverter $700 + battery $1000 = $2300 retail)
     // Wholesale: 4*$135 ($540) + $630 + $900 = $2070 -> $230 savings (10%)
-    // Montaje (4 panels <= 8) = $200 -> $2270
-    // Warranty (5% of $2270) = $113.50 -> Total $2383.50
+    // Montaje (7% of $2070) = $144.90 -> $2214.90
+    // Warranty (5% of $2214.90) = $110.75 -> Total $2325.65
     const kitItems = [
       { product: panel, qty: 4 },
       { product: inverter, qty: 1 },
       { product: battery, qty: 1 },
     ];
-    const kitWithMontajeAndWarranty = calculateKitSummary(
-      kitItems,
-      true,
-      true,
-      samplePricing,
-    );
+    const kitWithMontajeAndWarranty = calculateKitSummary(kitItems, true, true);
     expect(kitWithMontajeAndWarranty).toEqual({
       itemCount: 6,
       lineCount: 3,
@@ -104,11 +89,11 @@ describe("kitStore & calculateKitSummary", () => {
       subtotal: 2300,
       discount: 230,
       discountPercentage: 10,
-      montajeCost: 200,
-      garantiaCost: 113.5,
+      montajeCost: 144.9,
+      garantiaCost: 110.75,
       montajeApplied: true,
       garantiaApplied: true,
-      total: 2383.5,
+      total: 2325.65,
     });
   });
 

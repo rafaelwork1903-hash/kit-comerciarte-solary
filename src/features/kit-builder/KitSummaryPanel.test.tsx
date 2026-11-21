@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { KitPricingConfig, Product, ProductId } from "@/lib/data";
+import type { Product, ProductId } from "@/lib/data";
 import { useKitStore } from "@/stores/kitStore";
 
 vi.mock("@/lib/data", async () => {
@@ -27,12 +27,6 @@ vi.mock("@/lib/data", async () => {
 
 import { KitSummaryPanel } from "./KitSummaryPanel";
 
-const pricing: KitPricingConfig = {
-  key: "kitPricing",
-  montajeTiers: [{ maxPanels: 8, price: 200 }],
-  montajeOverflowPrice: 350,
-};
-
 function makeProduct(overrides: Partial<Product>): Product {
   return {
     _id: "p1" as ProductId,
@@ -53,11 +47,7 @@ function makeProduct(overrides: Partial<Product>): Product {
 function renderPanel() {
   return render(
     <MemoryRouter>
-      <KitSummaryPanel
-        kitPricing={pricing}
-        isOnline={true}
-        enqueueOrder={vi.fn()}
-      />
+      <KitSummaryPanel isOnline={true} enqueueOrder={vi.fn()} />
     </MemoryRouter>,
   );
 }
@@ -98,7 +88,7 @@ describe("KitSummaryPanel", () => {
     ).toHaveLength(2);
   });
 
-  it("labels a complete kit, shows automatic wholesale discount net amount and percentage, panel-tier montaje and enables warranty only with montaje", () => {
+  it("labels a complete kit, shows automatic wholesale discount net amount and percentage, 7% montaje and enables 5% warranty only with montaje", () => {
     const panel = makeProduct({ price: 150, wholesalePrice: 135 });
     const inverter = makeProduct({
       _id: "i1" as ProductId,
@@ -125,7 +115,7 @@ describe("KitSummaryPanel", () => {
 
     renderPanel();
 
-    // Kit badge + automatic wholesale savings ($230.00 / 10%) on $2300 retail subtotal
+    // Kit badge + automatic wholesale savings ($230.00 / 10%) on $2300 retail subtotal -> $2070 wholesale
     expect(screen.getByText("Kit solar")).toBeTruthy();
     expect(screen.getByText("Ahorro Kit Solar (10%)")).toBeTruthy();
     expect(screen.getByText("-$230.00")).toBeTruthy();
@@ -138,13 +128,15 @@ describe("KitSummaryPanel", () => {
     ) as HTMLInputElement;
     expect(garantiaCheckbox.disabled).toBe(true);
 
+    // 7% montaje on $2070 = $144.90
     fireEvent.click(screen.getByLabelText(/Incluir montaje e instalación/i));
-    expect(screen.getByText("$200.00", { selector: "dd" })).toBeTruthy();
+    expect(screen.getByText("Montaje técnico (7%)")).toBeTruthy();
+    expect(screen.getByText("$144.90", { selector: "dd" })).toBeTruthy();
     expect(garantiaCheckbox.disabled).toBe(false);
 
     fireEvent.click(garantiaCheckbox);
-    // ($2300 - $230 + $200) * 5% = $113.50 -> total $2383.50
-    expect(screen.getByText("$113.50", { selector: "dd" })).toBeTruthy();
-    expect(screen.getByText("$2,383.50", { selector: "dd" })).toBeTruthy();
+    // ($2070 + $144.90 = $2214.90) * 5% = $110.75 -> total $2325.65
+    expect(screen.getByText("$110.75", { selector: "dd" })).toBeTruthy();
+    expect(screen.getByText("$2,325.65", { selector: "dd" })).toBeTruthy();
   });
 });

@@ -148,7 +148,7 @@ export function MyOrdersPage({
                       </span>
                     </div>
                     <p className="text-xs text-ink-muted tabular-nums">
-                      {queued.montaje ? "Con montaje" : "Sin montaje"}
+                      {queued.montaje ? "Con montaje (7%)" : "Sin montaje"}
                       {queued.garantia ? " · +Garantía 5%" : ""}
                     </p>
                   </div>
@@ -299,7 +299,7 @@ export function MyOrdersPage({
                         {isCancelled
                           ? "Pedido cancelado por la tienda"
                           : order.montaje
-                            ? `Incluye montaje (${formatCurrency(order.montajeCost)})`
+                            ? `Incluye montaje 7% (${formatCurrency(order.montajeCost)})`
                             : "Retiro sin montaje"}
                         {!isCancelled && order.garantia && order.garantiaCost
                           ? ` · Garantía 5% (${formatCurrency(order.garantiaCost)})`

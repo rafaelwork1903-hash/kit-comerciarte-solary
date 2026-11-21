@@ -3,25 +3,20 @@ import {
   SYSTEM_CATEGORIES,
   useActiveProducts,
   useCategories,
-  useKitPricingSetting,
   type CategoryDefinition,
-  type KitPricingConfig,
   type Product,
   type ProductType,
 } from "@/lib/data";
 import {
   loadCachedCategories,
-  loadCachedKitPricing,
   loadCachedProducts,
   saveCachedCategories,
-  saveCachedKitPricing,
   saveCachedProducts,
 } from "@/lib/offlineDb";
 import { useOnlineStatus } from "./useOnlineStatus";
 
 type CachedCatalogState = {
   products: Product[] | undefined;
-  kitPricing: KitPricingConfig | undefined;
   categories: CategoryDefinition[] | undefined;
   updatedAt: number | null;
   hydrated: boolean;
@@ -56,12 +51,11 @@ function usePersistSnapshot<T>(
 }
 
 /**
- * Provide active catalog products, categories, and kit pricing config with transparent IndexedDB fallback offline.
+ * Provide active catalog products and categories with transparent IndexedDB fallback offline.
  */
 export function useOfflineCatalogCache(typeFilter?: ProductType): {
   products: Product[];
   categories: CategoryDefinition[];
-  kitPricing: KitPricingConfig | null;
   isOnline: boolean;
   isFromCache: boolean;
   isLoading: boolean;
@@ -70,13 +64,11 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
   const isOnline = useOnlineStatus();
   const { products: liveProducts, isLoading: isLiveProductsLoading } =
     useActiveProducts();
-  const { setting: liveKitPricing } = useKitPricingSetting();
   const { categories: liveCategories, isLoading: isCategoriesLoading } =
     useCategories();
 
   const [cached, setCached] = useState<CachedCatalogState>({
     products: undefined,
-    kitPricing: undefined,
     categories: undefined,
     updatedAt: null,
     hydrated: false,
@@ -85,21 +77,15 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
   useEffect(() => {
     let active = true;
 
-    Promise.all([
-      loadCachedProducts(),
-      loadCachedKitPricing(),
-      loadCachedCategories(),
-    ])
-      .then(([productSnap, pricingSnap, categoriesSnap]) => {
+    Promise.all([loadCachedProducts(), loadCachedCategories()])
+      .then(([productSnap, categoriesSnap]) => {
         if (!active) return;
         const timestamps = [
           productSnap?.updatedAt ?? 0,
-          pricingSnap?.updatedAt ?? 0,
           categoriesSnap?.updatedAt ?? 0,
         ].filter((t) => t > 0);
         setCached({
           products: productSnap?.products,
-          kitPricing: pricingSnap?.kitPricing,
           categories: categoriesSnap?.categories,
           updatedAt: timestamps.length > 0 ? Math.max(...timestamps) : null,
           hydrated: true,
@@ -120,14 +106,6 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
   });
 
   usePersistSnapshot(
-    liveKitPricing,
-    saveCachedKitPricing,
-    (kitPricing, updatedAt) => {
-      setCached((prev) => ({ ...prev, kitPricing, updatedAt }));
-    },
-  );
-
-  usePersistSnapshot(
     isCategoriesLoading ? undefined : liveCategories,
     saveCachedCategories,
     (categories, updatedAt) => {
@@ -140,7 +118,6 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
     ? resolvedProducts.filter((product) => product.type === typeFilter)
     : resolvedProducts;
 
-  const resolvedKitPricing = liveKitPricing ?? cached.kitPricing ?? null;
   const resolvedCategories = !isCategoriesLoading
     ? liveCategories
     : cached.categories ?? SYSTEM_CATEGORIES;
@@ -156,7 +133,6 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
   return {
     products: filteredProducts,
     categories: resolvedCategories,
-    kitPricing: resolvedKitPricing,
     isOnline,
     isFromCache,
     isLoading,

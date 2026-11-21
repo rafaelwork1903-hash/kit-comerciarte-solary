@@ -2,17 +2,14 @@ import { useEffect, useState } from "react";
 import { ChevronUp, ShoppingBag, X } from "lucide-react";
 import { Button } from "@/components/ui";
 import type { EnqueueOrderDraft } from "@/hooks/useOfflineQueue";
-import { DEFAULT_KIT_PRICING, type KitPricingConfig } from "@/lib/data";
 import { formatCurrency, formatLabelWithPercentage } from "@/lib/format";
 import { calculateKitSummary, useKitStore } from "@/stores/kitStore";
 import { KitSummaryPanel } from "./KitSummaryPanel";
 
 export function KitMobileDock({
-  kitPricing,
   isOnline,
   enqueueOrder,
 }: {
-  kitPricing: KitPricingConfig | null;
   isOnline: boolean;
   enqueueOrder: (draft: EnqueueOrderDraft) => Promise<unknown>;
 }) {
@@ -20,12 +17,7 @@ export function KitMobileDock({
   const items = useKitStore((state) => state.items);
   const montaje = useKitStore((state) => state.montaje);
   const garantia = useKitStore((state) => state.garantia);
-  const summary = calculateKitSummary(
-    items,
-    montaje,
-    garantia,
-    kitPricing ?? DEFAULT_KIT_PRICING,
-  );
+  const summary = calculateKitSummary(items, montaje, garantia);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -109,7 +101,6 @@ export function KitMobileDock({
 
             <KitSummaryPanel
               flat
-              kitPricing={kitPricing}
               isOnline={isOnline}
               enqueueOrder={enqueueOrder}
               onOrderConfirmed={() => setIsOpen(false)}
