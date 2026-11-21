@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   buildVoltageConflictMessage,
+  calculateDiscountPercentage,
   calculateMontajeCost,
   calculateOrderTotals,
   findVoltageConflicts,
   isKitComposition,
+  resolveDiscountPercentage,
   resolveWholesaleUnitPrice,
   roundCurrency,
   type KitPricing,
@@ -160,6 +162,32 @@ describe("pricing, kit detection and voltage compatibility", () => {
     expect(
       resolveWholesaleUnitPrice({ unitPrice: 100, wholesalePrice: 130 }),
     ).toBe(100);
+    expect(
+      resolveWholesaleUnitPrice({ unitPrice: 100, wholesalePrice: -5 }),
+    ).toBe(100);
+    expect(
+      resolveWholesaleUnitPrice({ unitPrice: 100, wholesalePrice: Number.NaN }),
+    ).toBe(100);
+    expect(calculateDiscountPercentage(2400, 240)).toBe(10);
+    expect(calculateDiscountPercentage(0, 100)).toBe(0);
+    expect(calculateDiscountPercentage(1000, 0)).toBe(0);
+    expect(
+      resolveDiscountPercentage({ subtotal: 2400, discount: 240 }),
+    ).toBe(10);
+    expect(
+      resolveDiscountPercentage({
+        subtotal: 2400,
+        discount: 240,
+        discountPercentage: 11.25,
+      }),
+    ).toBe(11.25);
+    expect(
+      resolveDiscountPercentage({
+        subtotal: 2400,
+        discount: 0,
+        discountPercentage: 10,
+      }),
+    ).toBe(0);
   });
 
   it("blocks 220V-only inverters on 110V homes with specific input/output reasons", () => {

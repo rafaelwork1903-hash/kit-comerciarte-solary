@@ -178,6 +178,7 @@ export function AdminInventoryTab() {
           {visibleProducts.map((product) => {
             const isBusy = busyId === product._id;
             const isConfirmingDelete = confirmDeleteId === product._id;
+            const wholesalePrice = product.wholesalePrice;
             const inverterVoltage =
               product.type === "inversor"
                 ? formatInverterVoltage(
@@ -206,6 +207,9 @@ export function AdminInventoryTab() {
                       <Badge tone={product.active ? "success" : "neutral"}>
                         {product.active ? "Visible" : "Oculto"}
                       </Badge>
+                      {wholesalePrice === undefined ? (
+                        <Badge tone="warning">Sin precio mayorista</Badge>
+                      ) : null}
                     </div>
                     <p className="text-xs text-ink-muted tabular-nums">
                       {product.brand} · {getProductTypeSingular(product.type)} ·{" "}
@@ -218,9 +222,15 @@ export function AdminInventoryTab() {
                         {formatCurrency(product.price)}
                       </strong>{" "}
                       · Mayorista (Kit):{" "}
-                      <strong className="text-ink">
-                        {formatCurrency(product.wholesalePrice ?? product.price)}
-                      </strong>{" "}
+                      {wholesalePrice !== undefined ? (
+                        <strong className="text-ink">
+                          {formatCurrency(wholesalePrice)}
+                        </strong>
+                      ) : (
+                        <strong className="text-warning-fg">
+                          Sin definir (usa minorista)
+                        </strong>
+                      )}{" "}
                       · Stock:{" "}
                       <strong
                         className={

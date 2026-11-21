@@ -79,6 +79,8 @@ export function AdminProductForm({
   const selectedCategory = categoryOptions.find((cat) => cat.key === type);
   const categoryHasWattage = selectedCategory?.hasWattage ?? true;
   const isInverter = type === "inversor";
+  const isLegacyMissingWholesale =
+    editingProduct !== null && editingProduct.wholesalePrice === undefined;
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const files = event.target.files;
@@ -273,6 +275,7 @@ export function AdminProductForm({
                 min="0"
                 step="1"
                 required
+                className="tabular-nums"
                 value={wattage}
                 onChange={(e) => setWattage(e.target.value)}
               />
@@ -286,6 +289,7 @@ export function AdminProductForm({
               min="0"
               step="1"
               required
+              className="tabular-nums"
               value={stock}
               onChange={(e) => setStock(e.target.value)}
             />
@@ -294,8 +298,8 @@ export function AdminProductForm({
 
         <FieldLabel
           htmlFor="prod-price"
-          label="Precio minorista ($)"
-          hint="Visible en el catálogo público"
+          label="Precio minorista (USD)"
+          hint="Visible en el catálogo público."
         >
           <Input
             id="prod-price"
@@ -304,6 +308,7 @@ export function AdminProductForm({
             step="0.01"
             required
             placeholder="0.00"
+            className="tabular-nums"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
           />
@@ -311,8 +316,12 @@ export function AdminProductForm({
 
         <FieldLabel
           htmlFor="prod-wholesale-price"
-          label="Precio mayorista / Kit ($)"
-          hint="Oculto en catálogo; se aplica automáticamente en Kits Solares"
+          label="Precio mayorista / Kit (USD)"
+          hint={
+            isLegacyMissingWholesale
+              ? "Aún sin precio mayorista definido (se precargó el minorista). Uso interno para Kits Solares; no se muestra en el catálogo."
+              : "Uso interno para calcular el descuento automático en Kits Solares; no se muestra en el catálogo."
+          }
         >
           <Input
             id="prod-wholesale-price"
@@ -321,6 +330,7 @@ export function AdminProductForm({
             step="0.01"
             required
             placeholder="0.00"
+            className="tabular-nums"
             value={wholesalePrice}
             onChange={(e) => setWholesalePrice(e.target.value)}
           />

@@ -3,7 +3,7 @@ import { ChevronUp, ShoppingBag, X } from "lucide-react";
 import { Button } from "@/components/ui";
 import type { EnqueueOrderDraft } from "@/hooks/useOfflineQueue";
 import { DEFAULT_KIT_PRICING, type KitPricingConfig } from "@/lib/data";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatLabelWithPercentage } from "@/lib/format";
 import { calculateKitSummary, useKitStore } from "@/stores/kitStore";
 import { KitSummaryPanel } from "./KitSummaryPanel";
 
@@ -48,9 +48,19 @@ export function KitMobileDock({
                 ? "Tu kit solar está vacío"
                 : `${summary.itemCount} ${summary.itemCount === 1 ? "equipo" : "equipos"}${summary.isKit ? " · Kit solar" : ""}${summary.montajeApplied ? " · +Montaje" : ""}${summary.garantiaApplied ? " · +Garantía" : ""}`}
             </p>
-            <p className="text-lg font-bold text-ink tabular-nums leading-tight">
-              {formatCurrency(summary.total)}
-            </p>
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <p className="text-lg font-bold text-ink tabular-nums leading-tight">
+                {formatCurrency(summary.total)}
+              </p>
+              {summary.isKit && summary.discount > 0 ? (
+                <span className="text-xs font-semibold text-success-fg tabular-nums">
+                  {formatLabelWithPercentage(
+                    `Ahorras ${formatCurrency(summary.discount)}`,
+                    summary.discountPercentage,
+                  )}
+                </span>
+              ) : null}
+            </div>
           </div>
 
           <Button

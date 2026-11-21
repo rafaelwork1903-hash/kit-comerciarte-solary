@@ -116,6 +116,47 @@ export function resolveWholesaleUnitPrice(item: {
 }
 
 /**
+ * Compute savings percentage relative to retail subtotal, rounded to 2 decimals.
+ */
+export function calculateDiscountPercentage(
+  subtotal: number,
+  discount: number,
+): number {
+  if (
+    !Number.isFinite(subtotal) ||
+    !Number.isFinite(discount) ||
+    subtotal <= 0 ||
+    discount <= 0
+  ) {
+    return 0;
+  }
+  return roundCurrency((discount / subtotal) * 100);
+}
+
+/**
+ * Resolve the kit savings percentage from an order or summary record,
+ * computing it from `discount / subtotal` when `discountPercentage` was not stored.
+ */
+export function resolveDiscountPercentage(params: {
+  subtotal: number;
+  discount?: number;
+  discountPercentage?: number;
+}): number {
+  const discount = params.discount ?? 0;
+  if (!Number.isFinite(discount) || discount <= 0) {
+    return 0;
+  }
+  if (
+    params.discountPercentage !== undefined &&
+    Number.isFinite(params.discountPercentage) &&
+    params.discountPercentage > 0
+  ) {
+    return roundCurrency(params.discountPercentage);
+  }
+  return calculateDiscountPercentage(params.subtotal, discount);
+}
+
+/**
  * True when the items include at least one panel, one inverter and one battery.
  */
 export function isKitComposition(
@@ -201,11 +242,11 @@ export function calculateOrderTotals(params: {
   const discount = isKit
     ? roundCurrency(Math.max(0, subtotal - kitEquipmentSubtotal))
     : 0;
-  const discountPercentage =
-    isKit && subtotal > 0 && discount > 0
-      ? roundCurrency((discount / subtotal) * 100)
-      : 0;
+  const discountPercentage = isKit
+    ? calculateDiscountPercentage(subtotal, discount)
+    : 0;
 
+  const netEquipmentSubtotal = roundCurrency(subtotal - discount);
   const montajeApplied =
     params.montaje && isKit && isMontajeConfigured(pricing);
   const montajeCost = montajeApplied
@@ -213,9 +254,9 @@ export function calculateOrderTotals(params: {
     : 0;
   const garantiaApplied = montajeApplied && params.garantia === true;
   const garantiaCost = garantiaApplied
-    ? roundCurrency((subtotal - discount + montajeCost) * GARANTIA_RATE)
+    ? roundCurrency((netEquipmentSubtotal + montajeCost) * GARANTIA_RATE)
     : 0;
-  const total = roundCurrency(subtotal - discount + montajeCost + garantiaCost);
+  const total = roundCurrency(netEquipmentSubtotal + montajeCost + garantiaCost);
 
   return {
     subtotal,

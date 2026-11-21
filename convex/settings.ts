@@ -61,7 +61,11 @@ export const updateKitPricing = mutation({
       return await ctx.db.get("kitPricing", id);
     }
 
-    await ctx.db.patch("kitPricing", existing._id, payload);
+    await ctx.db.patch("kitPricing", existing._id, {
+      ...payload,
+      discountMode: undefined,
+      discountValue: undefined,
+    });
     return await ctx.db.get("kitPricing", existing._id);
   },
 });

@@ -22,6 +22,7 @@ export type {
 } from "../../../convex/lib/pricing";
 export {
   buildVoltageConflictMessage,
+  calculateDiscountPercentage,
   calculateMontajeCost,
   calculateOrderTotals,
   countPanels,
@@ -33,6 +34,7 @@ export {
   isSystemProductType,
   KIT_REQUIRED_TYPES,
   requires220,
+  resolveDiscountPercentage,
   resolveWholesaleUnitPrice,
   roundCurrency,
   sortMontajeTiers,

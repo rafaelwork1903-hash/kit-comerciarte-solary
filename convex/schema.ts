@@ -27,6 +27,7 @@ export const vMontajeMode = v.union(
   v.literal("porcentaje"),
 );
 
+/** Legacy kit discount mode kept only so old `kitPricing` documents stay valid. */
 export const vDiscountMode = v.union(
   v.literal("fijo"),
   v.literal("porcentaje"),

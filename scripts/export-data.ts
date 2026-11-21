@@ -1,5 +1,9 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import {
+  resolveDiscountPercentage,
+  resolveWholesaleUnitPrice,
+} from "../convex/lib/pricing.ts";
 
 export type RawUserDoc = {
   _id: string;
@@ -195,12 +199,11 @@ export function normalizeExportForPostgres(
     }
 
     const discount = order.discount ?? 0;
-    const discountPercentage =
-      order.discountPercentage ??
-      (order.subtotal > 0 && discount > 0
-        ? Math.round(((discount / order.subtotal) + Number.EPSILON) * 10000) /
-          100
-        : 0);
+    const discountPercentage = resolveDiscountPercentage({
+      subtotal: order.subtotal,
+      discount,
+      discountPercentage: order.discountPercentage,
+    });
 
     return {
       id: order._id,
@@ -247,7 +250,10 @@ export function normalizeExportForPostgres(
       type: product.type,
       wattage: product.wattage,
       price: product.price,
-      wholesale_price: product.wholesalePrice ?? product.price,
+      wholesale_price: resolveWholesaleUnitPrice({
+        unitPrice: product.price,
+        wholesalePrice: product.wholesalePrice,
+      }),
       stock: product.stock,
       description: product.description,
       photos: product.photos,

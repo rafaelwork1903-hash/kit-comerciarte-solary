@@ -358,6 +358,17 @@ describe("SolarKit Convex backend", () => {
       }),
     ).rejects.toThrow();
 
+    // Legacy kitPricing document with obsolete discountMode/discountValue is cleaned on update
+    await t.run(async (ctx) => {
+      await ctx.db.insert("kitPricing", {
+        key: "kitPricing",
+        montajeTiers: [{ maxPanels: 4, price: 150 }],
+        montajeOverflowPrice: 300,
+        discountMode: "porcentaje",
+        discountValue: 15,
+      });
+    });
+
     await admin.asUser.mutation(api.settings.updateKitPricing, {
       montajeTiers: [{ maxPanels: 8, price: 200 }],
       montajeOverflowPrice: 350,
@@ -367,6 +378,14 @@ describe("SolarKit Convex backend", () => {
       montajeTiers: [{ maxPanels: 8, price: 200 }],
       montajeOverflowPrice: 350,
     });
+    const storedKitPricing = await t.run(async (ctx) =>
+      ctx.db
+        .query("kitPricing")
+        .withIndex("by_key", (q) => q.eq("key", "kitPricing"))
+        .unique(),
+    );
+    expect(storedKitPricing?.discountMode).toBeUndefined();
+    expect(storedKitPricing?.discountValue).toBeUndefined();
 
     // Admin can create a custom category without wattage (e.g. Estructuras)
     await expect(
@@ -450,7 +469,7 @@ describe("SolarKit Convex backend", () => {
       active: true,
     });
 
-    // Rejects wholesalePrice higher than retail price on create and update
+    // Rejects invalid wholesalePrice on create and update (higher than retail, negative, or lowering retail below wholesale)
     await expect(
       admin.asUser.mutation(api.products.create, {
         name: "Panel Inválido",
@@ -467,9 +486,31 @@ describe("SolarKit Convex backend", () => {
     ).rejects.toThrow(/mayorista no puede ser mayor/i);
 
     await expect(
+      admin.asUser.mutation(api.products.create, {
+        name: "Panel Negativo",
+        brand: "JA Solar",
+        type: "panel",
+        wattage: 550,
+        price: 200,
+        wholesalePrice: -5,
+        stock: 5,
+        description: "Mayorista negativo",
+        photos: [],
+        active: true,
+      }),
+    ).rejects.toThrow(/mayor o igual a 0/i);
+
+    await expect(
       admin.asUser.mutation(api.products.update, {
         productId: panel!._id,
         wholesalePrice: 250,
+      }),
+    ).rejects.toThrow(/mayorista no puede ser mayor/i);
+
+    await expect(
+      admin.asUser.mutation(api.products.update, {
+        productId: panel!._id,
+        price: 150,
       }),
     ).rejects.toThrow(/mayorista no puede ser mayor/i);
 
@@ -565,6 +606,7 @@ describe("SolarKit Convex backend", () => {
     expect(simpleOrder).toMatchObject({
       subtotal: 400,
       discount: 0,
+      discountPercentage: 0,
       montaje: false,
       montajeCost: 0,
       garantia: false,
@@ -614,6 +656,43 @@ describe("SolarKit Convex backend", () => {
       garantia: true,
       garantiaCost: 127,
       total: 2667,
+    });
+
+    // Legacy product without wholesalePrice in DB falls back to retail price cleanly in a kit
+    const legacyBatteryId = await t.run(async (ctx) =>
+      ctx.db.insert("products", {
+        name: "Batería Legada 48V",
+        brand: "Legacy",
+        type: "bateria",
+        wattage: 4800,
+        price: 1000,
+        stock: 2,
+        description: "Sin wholesalePrice",
+        photos: [],
+        active: true,
+      }),
+    );
+    const legacyKitOrder = await client.asUser.mutation(api.orders.create, {
+      items: [
+        { productId: panel!._id, qty: 2 },
+        { productId: inverter220!._id, qty: 1 },
+        { productId: legacyBatteryId, qty: 1 },
+      ],
+      montaje: false,
+    });
+    // Retail: 2*200 + 800 + 1000 = 2200; Wholesale: 2*180 + 720 + 1000 = 2080 -> savings $120 (5.45%)
+    expect(legacyKitOrder).toMatchObject({
+      isKit: true,
+      subtotal: 2200,
+      discount: 120,
+      discountPercentage: 5.45,
+      total: 2080,
+    });
+    await admin.asUser.mutation(api.orders.remove, {
+      orderId: legacyKitOrder!._id,
+    });
+    await admin.asUser.mutation(api.products.remove, {
+      productId: legacyBatteryId,
     });
 
     // Client cannot access admin inbox or update order status

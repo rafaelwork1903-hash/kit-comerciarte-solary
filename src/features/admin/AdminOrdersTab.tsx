@@ -17,6 +17,7 @@ import {
 import { Badge, Button, OrderStatusBadge } from "@/components/ui";
 import {
   isKitComposition,
+  resolveDiscountPercentage,
   useAllOrders,
   useCancelOrder,
   useRemoveOrder,
@@ -29,12 +30,11 @@ import {
 import { extractConvexErrorMessage } from "@/lib/errors";
 import {
   formatCurrency,
+  formatLabelWithPercentage,
   formatOrderRelativeTime,
   formatOrderTimestamp,
-  formatPercentage,
   formatWattage,
   HOUSE_VOLTAGE_LABELS,
-  resolveDiscountPercentage,
 } from "@/lib/format";
 
 type PendingOrderAction = {
@@ -411,10 +411,10 @@ export function AdminOrdersTab() {
                       <span className="inline-flex items-center gap-1.5 font-medium tabular-nums">
                         <Tag className="h-3.5 w-3.5" />
                         <span>
-                          Descuento Kit Solar
-                          {discountPct > 0
-                            ? ` (${formatPercentage(discountPct)})`
-                            : ""}
+                          {formatLabelWithPercentage(
+                            "Descuento Kit Solar",
+                            discountPct,
+                          )}
                         </span>
                       </span>
                       <span className="text-xs font-semibold tabular-nums">
@@ -448,7 +448,10 @@ export function AdminOrdersTab() {
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-xs text-ink-muted tabular-nums">
-                    Subtotal equipos: {formatCurrency(order.subtotal)}
+                    {order.discount && order.discount > 0
+                      ? "Subtotal minorista"
+                      : "Subtotal equipos"}
+                    : {formatCurrency(order.subtotal)}
                   </span>
 
                   <OrderActions

@@ -23,16 +23,16 @@ export function FieldLabel({
 }) {
   return (
     <div className="space-y-1.5">
-      <div className="flex items-baseline justify-between gap-2">
-        <label
-          htmlFor={htmlFor}
-          className="block text-sm font-semibold text-ink"
-        >
-          {label}
-        </label>
-        {hint ? <span className="text-xs text-ink-muted">{hint}</span> : null}
-      </div>
+      <label
+        htmlFor={htmlFor}
+        className="block text-sm font-semibold text-ink"
+      >
+        {label}
+      </label>
       {children}
+      {hint ? (
+        <p className="text-xs text-ink-muted leading-relaxed">{hint}</p>
+      ) : null}
       {error ? (
         <p className="text-xs font-medium text-error-fg" role="alert">
           {error}

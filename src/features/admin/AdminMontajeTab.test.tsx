@@ -43,10 +43,11 @@ describe("AdminMontajeTab", () => {
 
     const { rerender } = render(<AdminMontajeTab />);
 
-    // Explains that kit discounts come automatically from wholesale prices
+    // Explains that kit discounts come automatically from wholesale prices and removes manual discount inputs
     expect(
       screen.getByText(/2\. Descuento automático por precios mayoristas/i),
     ).toBeTruthy();
+    expect(screen.queryByLabelText(/Descuento/i)).toBeNull();
 
     // Add a second panel range
     fireEvent.click(screen.getByRole("button", { name: /Agregar rango/i }));
@@ -69,7 +70,7 @@ describe("AdminMontajeTab", () => {
     // Simulate live Convex query refresh with the newly saved config
     rerender(<AdminMontajeTab />);
     expect(
-      screen.getByText(/Configuración de montaje y descuentos de kit actualizada/i),
+      screen.getByText(/Configuración de montaje actualizada en tiempo real/i),
     ).toBeTruthy();
   });
 });

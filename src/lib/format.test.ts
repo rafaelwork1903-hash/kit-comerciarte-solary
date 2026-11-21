@@ -4,11 +4,11 @@ import {
   formatCompactWattage,
   formatCurrency,
   formatInverterVoltage,
+  formatLabelWithPercentage,
   formatPercentage,
   formatWattage,
   getProductTypeLabel,
   getProductTypeSingular,
-  resolveDiscountPercentage,
 } from "./format";
 
 describe("format & error helpers", () => {
@@ -16,21 +16,17 @@ describe("format & error helpers", () => {
     expect(formatCurrency(0)).toBe("$0.00");
     expect(formatCurrency(165)).toBe("$165.00");
     expect(formatCurrency(1150.5)).toBe("$1,150.50");
+    expect(formatPercentage(0)).toBe("0%");
+    expect(formatPercentage(-5)).toBe("0%");
+    expect(formatPercentage(Number.NaN)).toBe("0%");
     expect(formatPercentage(10)).toBe("10%");
     expect(formatPercentage(12.5)).toBe("12.5%");
-    expect(
-      resolveDiscountPercentage({
-        subtotal: 2400,
-        discount: 240,
-      }),
-    ).toBe(10);
-    expect(
-      resolveDiscountPercentage({
-        subtotal: 2400,
-        discount: 240,
-        discountPercentage: 11.25,
-      }),
-    ).toBe(11.25);
+    expect(formatLabelWithPercentage("Ahorro Kit Solar", 10)).toBe(
+      "Ahorro Kit Solar (10%)",
+    );
+    expect(formatLabelWithPercentage("Ahorro Kit Solar", 0.001)).toBe(
+      "Ahorro Kit Solar",
+    );
   });
 
   it("formats wattages under and over 1kW cleanly", () => {

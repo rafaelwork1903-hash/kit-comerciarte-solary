@@ -22,6 +22,7 @@ import {
 import {
   formatCompactWattage,
   formatCurrency,
+  formatLabelWithPercentage,
   formatPercentage,
   formatWattage,
   getProductTypeSingular,
@@ -299,8 +300,16 @@ export function KitSummaryPanel({
             >
               <Tag className="h-4 w-4 shrink-0 mt-0.5" />
               <span>
-                Ahorras <strong>{formatCurrency(summary.discount)}</strong> (
-                <strong>{formatPercentage(summary.discountPercentage)}</strong>)
+                Ahorras <strong>{formatCurrency(summary.discount)}</strong>
+                {summary.discountPercentage > 0 ? (
+                  <>
+                    {" "}(
+                    <strong>
+                      {formatPercentage(summary.discountPercentage)}
+                    </strong>
+                    )
+                  </>
+                ) : null}{" "}
                 sobre el importe con precios minoristas por armar un Kit Solar.
               </span>
             </div>
@@ -322,8 +331,10 @@ export function KitSummaryPanel({
                 <dt className="inline-flex items-center gap-1 font-medium tabular-nums">
                   <Tag className="h-3.5 w-3.5" />
                   <span>
-                    Ahorro Kit Solar (
-                    {formatPercentage(summary.discountPercentage)})
+                    {formatLabelWithPercentage(
+                      "Ahorro Kit Solar",
+                      summary.discountPercentage,
+                    )}
                   </span>
                 </dt>
                 <dd className="font-semibold tabular-nums">
@@ -365,6 +376,7 @@ export function KitSummaryPanel({
         montaje={summary.montajeApplied}
         garantia={summary.garantiaApplied}
         kitPricing={kitPricing}
+        summary={summary}
         isOnline={isOnline}
         enqueueOrder={enqueueOrder}
         onOrderConfirmed={onOrderConfirmed}

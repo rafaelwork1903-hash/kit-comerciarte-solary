@@ -5,21 +5,46 @@ import {
   RefreshCw,
   ShoppingBag,
   Sun,
+  Tag,
   Trash2,
 } from "lucide-react";
 import { Link } from "react-router";
 import { Badge, Button, OrderStatusBadge } from "@/components/ui";
 import { AuthSection } from "@/features/auth/AuthSection";
 import type { QueuedOrder } from "@/lib/offlineDb";
-import { isKitComposition, useAuthStatus, useMyOrders } from "@/lib/data";
+import {
+  isKitComposition,
+  resolveDiscountPercentage,
+  useAuthStatus,
+  useMyOrders,
+} from "@/lib/data";
 import {
   formatCurrency,
+  formatLabelWithPercentage,
   formatOrderRelativeTime,
   formatOrderTimestamp,
-  formatPercentage,
   formatWattage,
-  resolveDiscountPercentage,
 } from "@/lib/format";
+
+function OrderSavingsRow({
+  discount,
+  discountPercentage,
+}: {
+  discount: number;
+  discountPercentage: number;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] bg-success-bg px-3 py-1.5 text-xs font-semibold text-success-fg tabular-nums">
+      <span className="inline-flex items-center gap-1.5">
+        <Tag className="h-3.5 w-3.5 shrink-0" />
+        <span>
+          {formatLabelWithPercentage("Ahorro Kit Solar", discountPercentage)}
+        </span>
+      </span>
+      <span>-{formatCurrency(discount)}</span>
+    </div>
+  );
+}
 
 export function MyOrdersPage({
   queuedOrders,
@@ -125,9 +150,6 @@ export function MyOrdersPage({
                     <p className="text-xs text-ink-muted tabular-nums">
                       {queued.montaje ? "Con montaje" : "Sin montaje"}
                       {queued.garantia ? " · +Garantía 5%" : ""}
-                      {queued.discount && queued.discount > 0
-                        ? ` · Ahorro kit ${queuedDiscountPct > 0 ? `${formatPercentage(queuedDiscountPct)} ` : ""}(-${formatCurrency(queued.discount)})`
-                        : ""}
                     </p>
                   </div>
 
@@ -159,6 +181,13 @@ export function MyOrdersPage({
                     </li>
                   ))}
                 </ul>
+
+                {queued.discount && queued.discount > 0 ? (
+                  <OrderSavingsRow
+                    discount={queued.discount}
+                    discountPercentage={queuedDiscountPct}
+                  />
+                ) : null}
 
                 {isError && queued.errorMessage ? (
                   <p className="rounded-[var(--radius-control)] bg-error-bg px-3 py-2 text-xs font-medium text-error-fg">
@@ -275,9 +304,6 @@ export function MyOrdersPage({
                         {!isCancelled && order.garantia && order.garantiaCost
                           ? ` · Garantía 5% (${formatCurrency(order.garantiaCost)})`
                           : ""}
-                        {!isCancelled && order.discount && order.discount > 0
-                          ? ` · Ahorro kit ${discountPct > 0 ? `${formatPercentage(discountPct)} ` : ""}(-${formatCurrency(order.discount)})`
-                          : ""}
                       </p>
                     </div>
 
@@ -309,6 +335,13 @@ export function MyOrdersPage({
                       </li>
                     ))}
                   </ul>
+
+                  {!isCancelled && order.discount && order.discount > 0 ? (
+                    <OrderSavingsRow
+                      discount={order.discount}
+                      discountPercentage={discountPct}
+                    />
+                  ) : null}
                 </article>
               );
             })}

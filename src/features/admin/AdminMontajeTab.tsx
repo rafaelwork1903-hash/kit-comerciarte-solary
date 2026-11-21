@@ -175,7 +175,7 @@ function KitPricingFormInner({
       setError(
         extractConvexErrorMessage(
           err,
-          "No pudimos guardar la configuración de kits y montaje.",
+          "No pudimos guardar la configuración de montaje.",
         ),
       );
     } finally {
@@ -194,10 +194,10 @@ function KitPricingFormInner({
         </div>
         <div>
           <h2 className="text-base font-bold text-ink">
-            Montaje por cantidad de paneles y descuentos de Kit Solar
+            Tarifas de montaje y reglas de Kit Solar
           </h2>
           <p className="text-sm text-ink-muted">
-            Un pedido se considera <strong>Kit solar</strong> cuando incluye al menos un panel, un inversor y una batería. Aquí defines el precio del montaje según la cantidad de paneles y el descuento aplicable al kit.
+            Un pedido se considera <strong>Kit solar</strong> cuando incluye al menos un panel, un inversor y una batería. Aquí defines el precio del montaje según la cantidad de paneles; el ahorro del kit se calcula automáticamente desde los precios mayoristas del inventario.
           </p>
         </div>
       </div>
@@ -239,6 +239,7 @@ function KitPricingFormInner({
                   min="1"
                   step="1"
                   required
+                  className="tabular-nums"
                   value={tier.maxPanels}
                   onChange={(e) =>
                     handleTierChange(tier.id, "maxPanels", e.target.value)
@@ -256,6 +257,7 @@ function KitPricingFormInner({
                   min="0"
                   step="0.01"
                   required
+                  className="tabular-nums"
                   value={tier.price}
                   onChange={(e) =>
                     handleTierChange(tier.id, "price", e.target.value)
@@ -295,6 +297,7 @@ function KitPricingFormInner({
                 min="0"
                 step="0.01"
                 required
+                className="tabular-nums"
                 value={overflowPriceInput}
                 onChange={(e) => {
                   setOverflowPriceInput(e.target.value);
@@ -354,7 +357,7 @@ function KitPricingFormInner({
           role="status"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>Configuración de montaje y descuentos de kit actualizada en tiempo real.</span>
+          <span>Configuración de montaje actualizada en tiempo real.</span>
         </p>
       ) : null}
 

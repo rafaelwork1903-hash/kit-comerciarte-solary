@@ -1,6 +1,7 @@
 import { format, formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
 import {
+  roundCurrency,
   SYSTEM_CATEGORIES,
   type HouseVoltage,
   type InverterVoltage,
@@ -76,31 +77,27 @@ export function formatCurrency(amount: number): string {
  * Format a percentage value cleanly without trailing `.00` noise (e.g. `10%`, `12.5%`).
  */
 export function formatPercentage(percentage: number): string {
-  const rounded = Math.round((percentage + Number.EPSILON) * 100) / 100;
-  return `${Number(rounded.toFixed(2))}%`;
+  if (!Number.isFinite(percentage) || percentage <= 0) {
+    return "0%";
+  }
+  return `${roundCurrency(percentage)}%`;
 }
 
 /**
- * Resolve the kit savings percentage from an order or summary record,
- * computing it from `discount / subtotal` when `discountPercentage` was not stored.
+ * Append a parenthesized percentage suffix when it rounds above 0% (e.g. `"Ahorro Kit Solar (10%)"`).
  */
-export function resolveDiscountPercentage(params: {
-  subtotal: number;
-  discount?: number;
-  discountPercentage?: number;
-}): number {
-  if (
-    params.discountPercentage !== undefined &&
-    Number.isFinite(params.discountPercentage) &&
-    params.discountPercentage > 0
-  ) {
-    return params.discountPercentage;
+export function formatLabelWithPercentage(
+  label: string,
+  percentage: number,
+): string {
+  if (!Number.isFinite(percentage)) {
+    return label;
   }
-  const discount = params.discount ?? 0;
-  if (params.subtotal <= 0 || discount <= 0) {
-    return 0;
+  const rounded = roundCurrency(percentage);
+  if (rounded <= 0) {
+    return label;
   }
-  return Math.round(((discount / params.subtotal) + Number.EPSILON) * 10000) / 100;
+  return `${label} (${rounded}%)`;
 }
 
 export function formatInteger(value: number): string {

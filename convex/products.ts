@@ -410,14 +410,9 @@ export const update = mutation({
       );
     } else if (
       args.price !== undefined &&
-      existing.wholesalePrice !== undefined &&
-      existing.wholesalePrice > nextRetailPrice
+      existing.wholesalePrice !== undefined
     ) {
-      throw new ConvexError({
-        code: "INVALID_INPUT",
-        message:
-          "El precio mayorista no puede ser mayor que el precio minorista",
-      });
+      validateWholesalePrice(existing.wholesalePrice, nextRetailPrice);
     }
     if (args.stock !== undefined) {
       patch.stock = validateStock(args.stock);

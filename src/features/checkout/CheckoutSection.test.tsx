@@ -123,12 +123,13 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
           type: "panel",
           wattage: 550,
           price: 150,
+          wholesalePrice: 135,
           inputVoltage: undefined,
           outputVoltage: undefined,
         }),
         qty: 4,
       },
-      { product: makeProduct({}), qty: 1 },
+      { product: makeProduct({ price: 700, wholesalePrice: 630 }), qty: 1 },
       {
         product: makeProduct({
           _id: "b1" as ProductId,
@@ -136,6 +137,7 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
           type: "bateria",
           wattage: 4800,
           price: 1000,
+          wholesalePrice: 900,
           inputVoltage: undefined,
           outputVoltage: undefined,
         }),
@@ -173,6 +175,10 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
         }),
       );
     });
+
+    expect(
+      screen.getByText(/Ahorro Kit Solar \(10%\): -\$230\.00/i),
+    ).toBeTruthy();
   });
 
   it("prompts profile wizard when address or houseVoltage is missing on a legacy user", () => {

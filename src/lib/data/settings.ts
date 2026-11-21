@@ -3,7 +3,7 @@ import { api } from "../../../convex/_generated/api";
 import type { KitPricing, KitPricingConfig } from "./types";
 
 /**
- * Subscribe to the current solar kit pricing configuration (montaje tiers by panel count + kit discount).
+ * Subscribe to the current solar kit pricing configuration (montaje tiers by panel count).
  */
 export function useKitPricingSetting(): {
   setting: KitPricingConfig | undefined;
