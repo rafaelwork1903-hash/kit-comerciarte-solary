@@ -19,6 +19,7 @@
 
   --color-action: #2563eb;
   --color-action-hover: #1d4ed8;
+  --color-brand-plate: transparent;
   --color-confirm: #15803d;
   --color-confirm-hover: #166534;
   --color-danger: #dc2626;
@@ -58,6 +59,7 @@
 
   --color-action: #3b82f6;
   --color-action-hover: #60a5fa;
+  --color-brand-plate: #f8fafc;
   --color-confirm: #16a34a;
   --color-confirm-hover: #22c55e;
   --color-danger: #ef4444;

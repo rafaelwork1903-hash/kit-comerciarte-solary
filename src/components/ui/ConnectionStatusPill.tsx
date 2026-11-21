@@ -11,44 +11,62 @@ export function ConnectionStatusPill({
   compact?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-1.5 shrink-0">
       {isOnline ? (
-        <Badge
-          tone="success"
-          icon={<Wifi className="h-3.5 w-3.5" strokeWidth={2} />}
-        >
-          {compact ? (
-            <>
-              <span className="sm:hidden">Red OK</span>
+        compact ? (
+          <Badge tone="success">
+            <span className="inline-flex items-center min-[420px]:gap-1.5">
+              <Wifi
+                className="h-3.5 w-3.5 shrink-0"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              <span className="sr-only min-[420px]:not-sr-only min-[420px]:inline sm:hidden">
+                Red OK
+              </span>
               <span className="hidden sm:inline">En línea</span>
-            </>
-          ) : (
-            "En línea"
-          )}
+            </span>
+          </Badge>
+        ) : (
+          <Badge
+            tone="success"
+            icon={<Wifi className="h-3.5 w-3.5" strokeWidth={2} />}
+          >
+            En línea
+          </Badge>
+        )
+      ) : compact ? (
+        <Badge tone="warning">
+          <span className="inline-flex items-center min-[420px]:gap-1.5">
+            <WifiOff
+              className="h-3.5 w-3.5 shrink-0"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <span className="sr-only min-[420px]:not-sr-only min-[420px]:inline sm:hidden">
+              Offline
+            </span>
+            <span className="hidden sm:inline">Sin conexión</span>
+          </span>
         </Badge>
       ) : (
         <Badge
           tone="warning"
           icon={<WifiOff className="h-3.5 w-3.5" strokeWidth={2} />}
         >
-          {compact ? (
-            <>
-              <span className="sm:hidden">Offline</span>
-              <span className="hidden sm:inline">Sin conexión</span>
-            </>
-          ) : (
-            "Sin conexión · Catálogo local"
-          )}
+          Sin conexión · Catálogo local
         </Badge>
       )}
       {pendingCount > 0 ? (
-        <Badge
-          tone="warning"
-          icon={<Clock className="h-3.5 w-3.5" strokeWidth={2} />}
-        >
-          <span className="tabular-nums">{pendingCount}</span>
-          <span className="hidden sm:inline"> en cola</span>
-        </Badge>
+        <span className={compact ? "hidden sm:inline-flex" : "inline-flex"}>
+          <Badge
+            tone="warning"
+            icon={<Clock className="h-3.5 w-3.5" strokeWidth={2} />}
+          >
+            <span className="tabular-nums">{pendingCount}</span>
+            <span className="hidden sm:inline"> en cola</span>
+          </Badge>
+        </span>
       ) : null}
     </div>
   );

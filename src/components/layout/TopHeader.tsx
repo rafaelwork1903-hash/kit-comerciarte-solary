@@ -1,6 +1,6 @@
-import { ClipboardList, ShieldCheck, Sun, User } from "lucide-react";
+import { ClipboardList, ShieldCheck, User } from "lucide-react";
 import { Link, NavLink } from "react-router";
-import { ConnectionStatusPill, ThemeToggle } from "@/components/ui";
+import { BrandLogo, ConnectionStatusPill, ThemeToggle } from "@/components/ui";
 import { useAuthStatus, useCurrentUser } from "@/lib/data";
 
 export function TopHeader({
@@ -12,21 +12,27 @@ export function TopHeader({
 }) {
   const { isAuthenticated } = useAuthStatus();
   const { user } = useCurrentUser();
+  const accountDisplayName =
+    isAuthenticated && user?.name ? user.name.split(" ")[0] : "Cuenta";
+  const accountAriaLabel =
+    isAuthenticated && user?.name
+      ? `Mi cuenta (${user.name})`
+      : "Mi cuenta";
+  const ordersAriaLabel =
+    pendingCount > 0
+      ? `Mis pedidos (${pendingCount} pendientes)`
+      : "Mis pedidos";
 
   return (
     <header className="sticky top-0 z-40 h-14 border-b border-border bg-surface">
-      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-4">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-4">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <Link
             to="/"
-            className="flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] py-1 pr-1 text-ink hover:text-action transition-colors shrink-0"
+            aria-label="ComerciArte SolarKit — Ir al catálogo"
+            className="flex min-h-11 items-center rounded-[var(--radius-control)] py-1 text-ink hover:text-action transition-colors min-w-0"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] bg-action text-white">
-              <Sun className="h-4 w-4" strokeWidth={2.2} />
-            </span>
-            <span className="text-base sm:text-lg font-bold tracking-tight">
-              SolarKit
-            </span>
+            <BrandLogo variant="header" />
           </Link>
 
           <ConnectionStatusPill
@@ -42,9 +48,9 @@ export function TopHeader({
         >
           <NavLink
             to="/pedidos"
-            aria-label="Mis pedidos"
+            aria-label={ordersAriaLabel}
             className={({ isActive }) =>
-              `inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold border transition-colors ${
+              `inline-flex min-h-11 min-w-11 justify-center items-center gap-1.5 rounded-[var(--radius-control)] px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold border transition-colors ${
                 isActive
                   ? "border-action bg-surface-subtle text-action"
                   : "border-transparent text-ink-muted hover:bg-surface-muted hover:text-ink"
@@ -63,8 +69,10 @@ export function TopHeader({
           {user?.role === "admin" ? (
             <NavLink
               to="/admin"
+              aria-label="Admin"
+              title="Panel de administración"
               className={({ isActive }) =>
-                `inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold border transition-colors ${
+                `inline-flex min-h-11 min-w-11 justify-center items-center gap-1.5 rounded-[var(--radius-control)] px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold border transition-colors ${
                   isActive
                     ? "border-action bg-surface-subtle text-action"
                     : "border-transparent text-ink-muted hover:bg-surface-muted hover:text-ink"
@@ -72,14 +80,15 @@ export function TopHeader({
               }
             >
               <ShieldCheck className="h-4 w-4 shrink-0" />
-              <span>Admin</span>
+              <span className="hidden sm:inline">Admin</span>
             </NavLink>
           ) : null}
 
           <NavLink
             to="/perfil"
+            aria-label={accountAriaLabel}
             className={({ isActive }) =>
-              `inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold border transition-colors ${
+              `inline-flex min-h-11 min-w-11 justify-center items-center gap-1.5 rounded-[var(--radius-control)] px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold border transition-colors ${
                 isActive
                   ? "border-action bg-surface-subtle text-action"
                   : "border-border-strong bg-surface text-ink hover:bg-surface-muted"
@@ -87,10 +96,8 @@ export function TopHeader({
             }
           >
             <User className="h-4 w-4 shrink-0" />
-            <span className="max-w-20 truncate">
-              {isAuthenticated && user?.name
-                ? user.name.split(" ")[0]
-                : "Cuenta"}
+            <span className="hidden sm:inline max-w-20 truncate">
+              {accountDisplayName}
             </span>
           </NavLink>
 

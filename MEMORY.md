@@ -1,32 +1,23 @@
-# SolarKit — Memoria del proyecto
+# ComerciArte SolarKit — Memoria del proyecto
 
 ## Estado actual
-- **Rama actual:** `feat/montaje-seven-percent` (base: `main` en `8724c19`, PR #10 mergeado).
-- **Estado:** `TASK-02` completada, auditada y refactorizada. Siguiente: `TASK-03` (`feat/brand-comerciarte-logo`, tras mergear `TASK-02` en `main`).
+- **Rama actual:** `feat/brand-comerciarte-logo` (base: `main` en `5169f1c`, PR #11 mergeado).
+- **Estado:** Auditoría y corrección de `TASK-03` completada; `TASKS.md` eliminado al concluir las 3 tareas del plan.
 - **Runtime:** Node `v26.13.1` LTS (`nvm use 26`).
 
-## Decisiones tomadas (`TASK-02` — `feat/montaje-seven-percent`)
-- **Fuente única de cálculo (`convex/lib/pricing.ts`, `convex/orders.ts`):**
-  - `MONTAJE_RATE = 0.07` (sobre importe neto del kit a mayorista) y `GARANTIA_RATE = 0.05` (sobre `netEquipmentSubtotal + montajeCost`, requiriendo montaje).
-  - Centralizados `calculateKitExtrasPreview` (consumido por `calculateOrderTotals` y `KitSummaryPanel` sin duplicar fórmulas) e `isCurrentMontajeRateOrder` (evita etiquetar pedidos históricos de tarifa fija/tramos como `7%` en `AdminOrdersTab` y `MyOrdersPage`).
-- **Limpieza real de código obsoleto y documentación viva:**
-  - Eliminados `convex/settings.ts`, `convex/lib/kitPricingDb.ts`, `src/lib/data/settings.ts` y `AdminMontajeTab`; retirada la siembra muerta de `settings` en `convex/seed.ts`; comentadas `settings`, `kitPricing` y `vMontajeTier` como legacy en `convex/schema.ts`.
-  - Actualizados `DESIGN.md`, `PRODUCT.md` y `AGENTS.md` (añadida **§15 Lecciones aprendidas y errores prohibidos** para futuros agentes).
-
-## Reglas clave a recordar antes de la próxima tarea (`AGENTS.md §15`)
-- Cero fórmulas de negocio en componentes UI o scripts; todo cálculo vive en `convex/lib/pricing.ts`.
-- Validar datos históricos antes de aplicar etiquetas nuevas y ejecutar `git grep` al retirar código obsoleto.
-- Cubrir con pruebas cada vista tocada (caso feliz, legados/históricos, errores y flujo offline) y sincronizar `DESIGN.md`/`PRODUCT.md`/`AGENTS.md`.
+## Decisiones tomadas (`TASK-03` — auditoría y pulido)
+- **Activos reales de marca sin duplicación (`public/brand/logo.svg`, `public/icons/icon.{svg,png}`):**
+  - Eliminada la copia duplicada `public/brand/Recurso 26.svg` (precaché limpio con 22 entradas en Workbox).
+  - Refactorizado `BrandLogo.tsx` para cargar los archivos reales mediante `<img src="/brand/logo.svg" />` (`variant="full"` sobre el token `--color-brand-plate`: `transparent` claro / `#f8fafc` oscuro) y `<img src="/icons/icon.svg" />` (`variant="header"`), eliminando el SVG inline duplicado, `data-logo-src` ficticio y el token CSS huérfano `--color-brand-accent`.
+  - Corregidos favicon (`index.html`) y `manifest.icons` (`vite.config.ts`) para usar solo activos 1:1 (`/icons/icon.svg`, `icon-192.png`, `icon-512.png`) manteniendo `"brand/*.svg"` en `includeAssets`.
+  - Regenerados `public/icons/icon-192.png` y `public/icons/icon-512.png` desde `public/icons/icon.svg` con margen seguro `maskable` (12%) y verificados visualmente.
+- **Responsive móvil 360px y accesibilidad (`TopHeader.tsx`, `ConnectionStatusPill.tsx`, `ProfilePage.tsx`):**
+  - Enlaces de navegación (`Pedidos`, `Admin`, `Cuenta`) con targets `44×44px` icon-only + `aria-label` debajo de `sm:`, y `ConnectionStatusPill` compacto sin badges duplicados ni desplazamiento de icono por `sr-only`.
+  - Actualizado fallback de avatar en `ProfilePage.tsx` (`"C"`), sincronizados `DESIGN.md` / `AGENTS.md` (§15 ampliado con lecciones 8–10) y añadida cobertura en `TopHeader.test.tsx` + `ProfilePage.test.tsx`.
 
 ## Verificación local (en verde)
-- `npm run lint` · `npm run build` (`tsc` + Convex + Vite PWA) · `npm test` (21 archivos, 62 tests).
-- `.dsh/skills/impeccable/scripts/impeccable detect --json` sobre los 7 archivos UI tocados sin hallazgos (`[]`).
-
-## Próximas tareas (`TASKS.md`)
-- `TASK-03` (`feat/brand-comerciarte-logo`): crear `public/brand/` para que el humano coloque `logo.svg`, e integrar logo + nombre **ComerciArte SolarKit**.
+- `npm run lint` · `npm run build` (`tsc` + Convex + Vite PWA, 22 entradas precacheadas) · `npm test` (23 archivos, 68 tests).
+- `.dsh/skills/impeccable/scripts/impeccable detect --json` sobre los archivos UI y CSS tocados sin hallazgos (`[]`).
 
 ## ⚠️ NECESITA HUMANO:
-1. Confirmar si el `5%` de garantía queda sobre `(kit mayorista + montaje 7%)` requiriendo montaje (implementación vigente) o si debe calcularse solo sobre el importe del kit.
-2. Crear PR desde `feat/montaje-seven-percent` y mergear a `main`.
-3. Sincronizar Convex dev (`npx convex dev --once`, regenera `convex/_generated/api.d.ts`) y desplegar prod (`npx convex deploy`).
-4. Tener listo el logo de la empresa en SVG para colocarlo en `public/brand/logo.svg` al iniciar `TASK-03`.
+1. Crear PR desde `feat/brand-comerciarte-logo` y mergear a `main`.

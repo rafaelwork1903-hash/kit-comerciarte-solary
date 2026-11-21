@@ -17,7 +17,7 @@ Secundario: admin = dueño de la tienda, cuenta fija, gestiona inventario (produ
 
 ## Product Purpose
 
-PWA de catálogo fotovoltaico offline-first. Permite al cliente armar un kit sin conexión (solo confirmar el pedido requiere internet) y permite al dueño de la tienda mantener el inventario y los pedidos en tiempo real.
+PWA de catálogo fotovoltaico offline-first (**ComerciArte SolarKit**). Permite al cliente armar un kit sin conexión (solo confirmar el pedido requiere internet) y permite al dueño de la tienda mantener el inventario y los pedidos en tiempo real.
 
 ## Positioning
 
