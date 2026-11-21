@@ -31,6 +31,24 @@ function validateNonNegativeNumber(value: number, fieldLabel: string): number {
   return value;
 }
 
+function validateWholesalePrice(
+  wholesalePrice: number,
+  retailPrice: number,
+): number {
+  const validWholesale = validateNonNegativeNumber(
+    wholesalePrice,
+    "El precio mayorista",
+  );
+  if (validWholesale > retailPrice) {
+    throw new ConvexError({
+      code: "INVALID_INPUT",
+      message:
+        "El precio mayorista no puede ser mayor que el precio minorista",
+    });
+  }
+  return validWholesale;
+}
+
 function validateStock(value: number): number {
   if (!Number.isInteger(value) || value < 0) {
     throw new ConvexError({
@@ -283,6 +301,7 @@ export const create = mutation({
     type: vProductType,
     wattage: v.number(),
     price: v.number(),
+    wholesalePrice: v.optional(v.number()),
     stock: v.number(),
     description: v.string(),
     photos: v.array(v.string()),
@@ -298,13 +317,19 @@ export const create = mutation({
       ? validateNonNegativeNumber(args.wattage, "El wataje")
       : 0;
     const isInverter = category.key === "inversor";
+    const retailPrice = validateNonNegativeNumber(args.price, "El precio");
+    const wholesalePrice =
+      args.wholesalePrice !== undefined
+        ? validateWholesalePrice(args.wholesalePrice, retailPrice)
+        : retailPrice;
 
     const productId = await ctx.db.insert("products", {
       name: validateNonEmptyText(args.name, "El nombre"),
       brand: validateNonEmptyText(args.brand, "La marca"),
       type: category.key,
       wattage: effectiveWattage,
-      price: validateNonNegativeNumber(args.price, "El precio"),
+      price: retailPrice,
+      wholesalePrice,
       stock: validateStock(args.stock),
       description: args.description.trim(),
       photos: normalizePhotos(args.photos),
@@ -332,6 +357,7 @@ export const update = mutation({
     type: v.optional(vProductType),
     wattage: v.optional(v.number()),
     price: v.optional(v.number()),
+    wholesalePrice: v.optional(v.number()),
     stock: v.optional(v.number()),
     description: v.optional(v.string()),
     photos: v.optional(v.array(v.string())),
@@ -370,8 +396,23 @@ export const update = mutation({
     } else if (args.wattage !== undefined) {
       patch.wattage = validateNonNegativeNumber(args.wattage, "El wataje");
     }
+    const nextRetailPrice =
+      args.price !== undefined
+        ? validateNonNegativeNumber(args.price, "El precio")
+        : existing.price;
     if (args.price !== undefined) {
-      patch.price = validateNonNegativeNumber(args.price, "El precio");
+      patch.price = nextRetailPrice;
+    }
+    if (args.wholesalePrice !== undefined) {
+      patch.wholesalePrice = validateWholesalePrice(
+        args.wholesalePrice,
+        nextRetailPrice,
+      );
+    } else if (
+      args.price !== undefined &&
+      existing.wholesalePrice !== undefined
+    ) {
+      validateWholesalePrice(existing.wholesalePrice, nextRetailPrice);
     }
     if (args.stock !== undefined) {
       patch.stock = validateStock(args.stock);

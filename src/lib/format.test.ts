@@ -4,16 +4,29 @@ import {
   formatCompactWattage,
   formatCurrency,
   formatInverterVoltage,
+  formatLabelWithPercentage,
+  formatPercentage,
   formatWattage,
   getProductTypeLabel,
   getProductTypeSingular,
 } from "./format";
 
 describe("format & error helpers", () => {
-  it("formats USD currency cleanly with two decimals and thousands grouping", () => {
+  it("formats USD currency and percentages cleanly", () => {
     expect(formatCurrency(0)).toBe("$0.00");
     expect(formatCurrency(165)).toBe("$165.00");
     expect(formatCurrency(1150.5)).toBe("$1,150.50");
+    expect(formatPercentage(0)).toBe("0%");
+    expect(formatPercentage(-5)).toBe("0%");
+    expect(formatPercentage(Number.NaN)).toBe("0%");
+    expect(formatPercentage(10)).toBe("10%");
+    expect(formatPercentage(12.5)).toBe("12.5%");
+    expect(formatLabelWithPercentage("Ahorro Kit Solar", 10)).toBe(
+      "Ahorro Kit Solar (10%)",
+    );
+    expect(formatLabelWithPercentage("Ahorro Kit Solar", 0.001)).toBe(
+      "Ahorro Kit Solar",
+    );
   });
 
   it("formats wattages under and over 1kW cleanly", () => {

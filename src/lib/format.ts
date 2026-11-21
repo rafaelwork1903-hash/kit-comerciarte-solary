@@ -1,6 +1,7 @@
 import { format, formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
 import {
+  roundCurrency,
   SYSTEM_CATEGORIES,
   type HouseVoltage,
   type InverterVoltage,
@@ -70,6 +71,33 @@ const numberFormatter = new Intl.NumberFormat("en-US");
 
 export function formatCurrency(amount: number): string {
   return currencyFormatter.format(amount);
+}
+
+/**
+ * Format a percentage value cleanly without trailing `.00` noise (e.g. `10%`, `12.5%`).
+ */
+export function formatPercentage(percentage: number): string {
+  if (!Number.isFinite(percentage) || percentage <= 0) {
+    return "0%";
+  }
+  return `${roundCurrency(percentage)}%`;
+}
+
+/**
+ * Append a parenthesized percentage suffix when it rounds above 0% (e.g. `"Ahorro Kit Solar (10%)"`).
+ */
+export function formatLabelWithPercentage(
+  label: string,
+  percentage: number,
+): string {
+  if (!Number.isFinite(percentage)) {
+    return label;
+  }
+  const rounded = roundCurrency(percentage);
+  if (rounded <= 0) {
+    return label;
+  }
+  return `${label} (${rounded}%)`;
 }
 
 export function formatInteger(value: number): string {

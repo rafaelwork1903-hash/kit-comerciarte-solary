@@ -7,10 +7,10 @@ import {
   validateKitPricing,
   type KitPricing,
 } from "./lib/pricing";
-import { vDiscountMode, vMontajeTier } from "./schema";
+import { vMontajeTier } from "./schema";
 
 /**
- * Get the current solar kit pricing configuration (montaje tiers by panel count + kit discount).
+ * Get the current solar kit pricing configuration (montaje tiers by panel count).
  * Public so the client can cache and compute kit totals offline.
  */
 export const getKitPricing = query({
@@ -31,8 +31,6 @@ export const updateKitPricing = mutation({
   args: {
     montajeTiers: v.array(vMontajeTier),
     montajeOverflowPrice: v.number(),
-    discountMode: vDiscountMode,
-    discountValue: v.number(),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
@@ -48,8 +46,6 @@ export const updateKitPricing = mutation({
     const payload = {
       montajeTiers: sortMontajeTiers(args.montajeTiers),
       montajeOverflowPrice: args.montajeOverflowPrice,
-      discountMode: args.discountMode,
-      discountValue: args.discountValue,
     };
 
     const existing = await ctx.db
@@ -65,7 +61,11 @@ export const updateKitPricing = mutation({
       return await ctx.db.get("kitPricing", id);
     }
 
-    await ctx.db.patch("kitPricing", existing._id, payload);
+    await ctx.db.patch("kitPricing", existing._id, {
+      ...payload,
+      discountMode: undefined,
+      discountValue: undefined,
+    });
     return await ctx.db.get("kitPricing", existing._id);
   },
 });

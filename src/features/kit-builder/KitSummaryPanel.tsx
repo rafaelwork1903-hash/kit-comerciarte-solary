@@ -22,6 +22,8 @@ import {
 import {
   formatCompactWattage,
   formatCurrency,
+  formatLabelWithPercentage,
+  formatPercentage,
   formatWattage,
   getProductTypeSingular,
 } from "@/lib/format";
@@ -291,18 +293,49 @@ export function KitSummaryPanel({
             </div>
           )}
 
+          {summary.isKit && summary.discount > 0 ? (
+            <div
+              className="rounded-[var(--radius-control)] bg-success-bg px-3 py-2 text-xs text-success-fg tabular-nums flex items-start gap-2"
+              role="status"
+            >
+              <Tag className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>
+                Ahorras <strong>{formatCurrency(summary.discount)}</strong>
+                {summary.discountPercentage > 0 ? (
+                  <>
+                    {" "}(
+                    <strong>
+                      {formatPercentage(summary.discountPercentage)}
+                    </strong>
+                    )
+                  </>
+                ) : null}{" "}
+                sobre el importe con precios minoristas por armar un Kit Solar.
+              </span>
+            </div>
+          ) : null}
+
           <dl className="space-y-2 border-t border-border pt-3 text-sm">
             <div className="flex items-center justify-between text-ink-muted">
-              <dt>Subtotal equipos</dt>
+              <dt>
+                {summary.isKit && summary.discount > 0
+                  ? "Subtotal precios minoristas"
+                  : "Subtotal equipos"}
+              </dt>
               <dd className="font-medium text-ink tabular-nums">
                 {formatCurrency(summary.subtotal)}
               </dd>
             </div>
             {summary.isKit && summary.discount > 0 ? (
               <div className="flex items-center justify-between text-success-fg">
-                <dt className="inline-flex items-center gap-1 font-medium">
+                <dt className="inline-flex items-center gap-1 font-medium tabular-nums">
                   <Tag className="h-3.5 w-3.5" />
-                  <span>Descuento Kit Solar</span>
+                  <span>
+                    {formatLabelWithPercentage(
+                      "Ahorro Kit Solar",
+                      summary.discountPercentage,
+                    )}
+                  </span>
                 </dt>
                 <dd className="font-semibold tabular-nums">
                   -{formatCurrency(summary.discount)}
@@ -343,6 +376,7 @@ export function KitSummaryPanel({
         montaje={summary.montajeApplied}
         garantia={summary.garantiaApplied}
         kitPricing={kitPricing}
+        summary={summary}
         isOnline={isOnline}
         enqueueOrder={enqueueOrder}
         onOrderConfirmed={onOrderConfirmed}

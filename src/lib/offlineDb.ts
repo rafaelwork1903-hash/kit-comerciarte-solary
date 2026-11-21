@@ -28,6 +28,7 @@ export type QueuedOrder = {
   isKit?: boolean;
   subtotal: number;
   discount?: number;
+  discountPercentage?: number;
   montajeCost: number;
   garantiaCost?: number;
   total: number;

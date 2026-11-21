@@ -7,8 +7,6 @@ let mockSetting: KitPricingConfig = {
   key: "kitPricing",
   montajeTiers: [{ maxPanels: 8, price: 200 }],
   montajeOverflowPrice: 350,
-  discountMode: "porcentaje",
-  discountValue: 10,
 };
 const updatePricingMock = vi.fn();
 
@@ -34,12 +32,10 @@ describe("AdminMontajeTab", () => {
       key: "kitPricing",
       montajeTiers: [{ maxPanels: 8, price: 200 }],
       montajeOverflowPrice: 350,
-      discountMode: "porcentaje",
-      discountValue: 10,
     };
   });
 
-  it("configures panel ranges, fixed kit discount, saves and keeps confirmation banner visible on live re-render", async () => {
+  it("configures panel ranges, displays automatic wholesale discount notice, saves and keeps confirmation banner visible on live re-render", async () => {
     updatePricingMock.mockImplementationOnce(async (input: KitPricing) => {
       mockSetting = { key: "kitPricing", ...input };
       return mockSetting;
@@ -47,15 +43,15 @@ describe("AdminMontajeTab", () => {
 
     const { rerender } = render(<AdminMontajeTab />);
 
+    // Explains that kit discounts come automatically from wholesale prices and removes manual discount inputs
+    expect(
+      screen.getByText(/2\. Descuento automático por precios mayoristas/i),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText(/Descuento/i)).toBeNull();
+
     // Add a second panel range
     fireEvent.click(screen.getByRole("button", { name: /Agregar rango/i }));
     expect(screen.getByText(/Rango 2: Hasta cuántos paneles/i)).toBeTruthy();
-
-    // Switch kit discount to fixed USD amount
-    fireEvent.click(screen.getByLabelText(/Monto fijo \(\$\)/i));
-    fireEvent.change(screen.getByLabelText(/Descuento fijo del kit/i), {
-      target: { value: "125" },
-    });
 
     fireEvent.click(
       screen.getByRole("button", { name: /Guardar configuración/i }),
@@ -68,15 +64,13 @@ describe("AdminMontajeTab", () => {
           { maxPanels: 12, price: 250 },
         ],
         montajeOverflowPrice: 350,
-        discountMode: "fijo",
-        discountValue: 125,
       });
     });
 
     // Simulate live Convex query refresh with the newly saved config
     rerender(<AdminMontajeTab />);
     expect(
-      screen.getByText(/Configuración de montaje y descuentos de kit actualizada/i),
+      screen.getByText(/Configuración de montaje actualizada en tiempo real/i),
     ).toBeTruthy();
   });
 });

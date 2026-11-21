@@ -200,7 +200,8 @@ describe("AdminOrdersTab", () => {
     expect(screen.getByText(/Vivienda: Posee 220 V/)).toBeTruthy();
     expect(screen.getByText(/Vivienda: Solo 110 V/)).toBeTruthy();
 
-    // Discount, montaje and 5% warranty visible
+    // Discount (with percentage), montaje and 5% warranty visible
+    expect(screen.getByText("Descuento Kit Solar (10%)")).toBeTruthy();
     expect(screen.getByText("-$240.00")).toBeTruthy();
     expect(screen.getByText("$200.00")).toBeTruthy();
     expect(screen.getByText("$118.00")).toBeTruthy();

@@ -26,6 +26,7 @@ describe("export-data Postgres normalizer", () => {
           type: "panel",
           wattage: 550,
           price: 165,
+          wholesalePrice: 145,
           stock: 10,
           description: "Monocristalino",
           photos: ["https://example.com/panel.jpg"],
@@ -75,10 +76,14 @@ describe("export-data Postgres normalizer", () => {
       id: "prod_1",
       type: "panel",
       wattage: 550,
+      price: 165,
+      wholesale_price: 145,
     });
     expect(bundle.orders[0]).toMatchObject({
       id: "order_1",
       user_id: "user_1",
+      discount: 0,
+      discount_percentage: 0,
       montaje_cost: 150,
       subtotal: 330,
       total: 480,
@@ -100,6 +105,90 @@ describe("export-data Postgres normalizer", () => {
     expect(bundle.settings).toEqual([
       { key: "montaje", mode: "fijo", value: 150 },
     ]);
+  });
+
+  it("normalizes legacy products without wholesalePrice and computes kit discount_percentage", () => {
+    const bundle = normalizeExportForPostgres({
+      exportedAt: 1_763_401_000_000,
+      users: [],
+      products: [
+        {
+          _id: "prod_legacy",
+          _creationTime: 1_763_391_000_000,
+          name: "Panel Antiguo",
+          brand: "Longi",
+          type: "panel",
+          wattage: 450,
+          price: 140,
+          stock: 4,
+          description: "Sin mayorista",
+          photos: [],
+          active: true,
+        },
+      ],
+      orders: [
+        {
+          _id: "order_kit_legacy",
+          _creationTime: 1_763_395_000_000,
+          userId: "user_1",
+          items: [
+            {
+              productId: "prod_legacy",
+              name: "Panel Antiguo",
+              qty: 4,
+              unitPrice: 140,
+            },
+          ],
+          isKit: true,
+          discount: 56,
+          montaje: false,
+          montajeCost: 0,
+          subtotal: 560,
+          total: 504,
+          status: "pendiente",
+          createdAt: 1_763_395_000_000,
+        },
+        {
+          _id: "order_kit_stored_pct",
+          _creationTime: 1_763_396_000_000,
+          userId: "user_1",
+          items: [
+            {
+              productId: "prod_legacy",
+              name: "Panel Antiguo",
+              qty: 2,
+              unitPrice: 140,
+            },
+          ],
+          isKit: true,
+          discount: 35,
+          discountPercentage: 12.5,
+          montaje: false,
+          montajeCost: 0,
+          subtotal: 280,
+          total: 245,
+          status: "atendido",
+          createdAt: 1_763_396_000_000,
+        },
+      ],
+      settings: [],
+    });
+
+    expect(bundle.products[0]).toMatchObject({
+      id: "prod_legacy",
+      price: 140,
+      wholesale_price: 140,
+    });
+    expect(bundle.orders[0]).toMatchObject({
+      id: "order_kit_legacy",
+      discount: 56,
+      discount_percentage: 10,
+    });
+    expect(bundle.orders[1]).toMatchObject({
+      id: "order_kit_stored_pct",
+      discount: 35,
+      discount_percentage: 12.5,
+    });
   });
 
   it("exports cancelled orders with normalized cancelled_at timestamp", () => {

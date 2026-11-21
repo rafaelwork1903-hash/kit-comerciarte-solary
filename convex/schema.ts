@@ -27,6 +27,7 @@ export const vMontajeMode = v.union(
   v.literal("porcentaje"),
 );
 
+/** Legacy kit discount mode kept only so old `kitPricing` documents stay valid. */
 export const vDiscountMode = v.union(
   v.literal("fijo"),
   v.literal("porcentaje"),
@@ -69,6 +70,8 @@ export default defineSchema({
     type: vProductType,
     wattage: v.number(),
     price: v.number(),
+    /** Wholesale unit price used automatically when the order qualifies as a solar kit. */
+    wholesalePrice: v.optional(v.number()),
     stock: v.number(),
     description: v.string(),
     photos: v.array(v.string()),
@@ -104,6 +107,7 @@ export default defineSchema({
     clientOrderId: v.optional(v.string()),
     isKit: v.optional(v.boolean()),
     discount: v.optional(v.number()),
+    discountPercentage: v.optional(v.number()),
     garantia: v.optional(v.boolean()),
     garantiaCost: v.optional(v.number()),
     deliveryAddress: v.optional(v.string()),
@@ -124,13 +128,13 @@ export default defineSchema({
     value: v.number(),
   }).index("by_key", ["key"]),
 
-  /** Singleton (key "kitPricing"): montaje tiers by panel count and kit discount. */
+  /** Singleton (key "kitPricing"): montaje tiers by panel count (legacy discount fields kept optional). */
   kitPricing: defineTable({
     key: v.string(),
     montajeTiers: v.array(vMontajeTier),
     montajeOverflowPrice: v.number(),
-    discountMode: vDiscountMode,
-    discountValue: v.number(),
+    discountMode: v.optional(vDiscountMode),
+    discountValue: v.optional(v.number()),
   }).index("by_key", ["key"]),
 
   /** Admin-created product categories (built-in ones live in code). */

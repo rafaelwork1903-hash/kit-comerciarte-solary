@@ -27,30 +27,32 @@ import {
   extractConvexErrorMessage,
   isNetworkError,
 } from "@/lib/errors";
-import { formatCurrency, HOUSE_VOLTAGE_LABELS } from "@/lib/format";
+import {
+  formatCurrency,
+  formatLabelWithPercentage,
+  HOUSE_VOLTAGE_LABELS,
+} from "@/lib/format";
 import {
   calculateKitSummary,
   useKitStore,
   type KitItem,
+  type KitSummary,
 } from "@/stores/kitStore";
 
-type SubmittedReceipt =
-  | {
-      kind: "online";
-      total: number;
-      itemCount: number;
-    }
-  | {
-      kind: "offline";
-      total: number;
-      itemCount: number;
-    };
+type SubmittedReceipt = {
+  kind: "online" | "offline";
+  total: number;
+  itemCount: number;
+  discount: number;
+  discountPercentage: number;
+};
 
 export function CheckoutSection({
   items,
   montaje,
   garantia,
   kitPricing,
+  summary: providedSummary,
   isOnline,
   enqueueOrder,
   onOrderConfirmed,
@@ -59,6 +61,7 @@ export function CheckoutSection({
   montaje: boolean;
   garantia: boolean;
   kitPricing: KitPricingConfig | null;
+  summary?: KitSummary;
   isOnline: boolean;
   enqueueOrder: (draft: EnqueueOrderDraft) => Promise<unknown>;
   onOrderConfirmed?: () => void;
@@ -72,12 +75,14 @@ export function CheckoutSection({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<SubmittedReceipt | null>(null);
 
-  const summary = calculateKitSummary(
-    items,
-    montaje,
-    garantia,
-    kitPricing ?? DEFAULT_KIT_PRICING,
-  );
+  const summary =
+    providedSummary ??
+    calculateKitSummary(
+      items,
+      montaje,
+      garantia,
+      kitPricing ?? DEFAULT_KIT_PRICING,
+    );
 
   if (receipt) {
     return (
@@ -105,11 +110,26 @@ export function CheckoutSection({
                 ? "Pedido recibido en tienda"
                 : "Pedido guardado en cola sin conexión"}
             </p>
-            <p className="text-ink text-xs leading-relaxed">
+            <p className="text-ink text-xs leading-relaxed tabular-nums">
               {receipt.kind === "online"
                 ? `Registramos tu pedido de ${receipt.itemCount} unidades por ${formatCurrency(receipt.total)}. Acércate al mostrador o espera nuestro aviso.`
                 : `Guardamos tu pedido (${formatCurrency(receipt.total)}) en este dispositivo. Se enviará automáticamente apenas vuelva Internet.`}
             </p>
+            {receipt.discount > 0 ? (
+              <p
+                className={`text-xs font-semibold tabular-nums ${
+                  receipt.kind === "online"
+                    ? "text-success-fg"
+                    : "text-warning-fg"
+                }`}
+              >
+                {formatLabelWithPercentage(
+                  "Ahorro Kit Solar",
+                  receipt.discountPercentage,
+                )}
+                : -{formatCurrency(receipt.discount)} respecto al precio minorista.
+              </p>
+            ) : null}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -212,20 +232,25 @@ export function CheckoutSection({
       isKit: summary.isKit,
       subtotal: summary.subtotal,
       discount: summary.discount,
+      discountPercentage: summary.discountPercentage,
       montajeCost: summary.montajeCost,
       garantiaCost: summary.garantiaCost,
       total: summary.total,
     };
 
+    const buildReceipt = (kind: SubmittedReceipt["kind"]): SubmittedReceipt => ({
+      kind,
+      total: summary.total,
+      itemCount: summary.itemCount,
+      discount: summary.isKit ? summary.discount : 0,
+      discountPercentage: summary.isKit ? summary.discountPercentage : 0,
+    });
+
     try {
       if (!isOnline) {
         await enqueueOrder(offlineDraft);
         clearKit();
-        setReceipt({
-          kind: "offline",
-          total: summary.total,
-          itemCount: summary.itemCount,
-        });
+        setReceipt(buildReceipt("offline"));
         return;
       }
 
@@ -236,20 +261,12 @@ export function CheckoutSection({
         clientOrderId,
       });
       clearKit();
-      setReceipt({
-        kind: "online",
-        total: summary.total,
-        itemCount: summary.itemCount,
-      });
+      setReceipt(buildReceipt("online"));
     } catch (error) {
       if (isNetworkError(error)) {
         await enqueueOrder(offlineDraft);
         clearKit();
-        setReceipt({
-          kind: "offline",
-          total: summary.total,
-          itemCount: summary.itemCount,
-        });
+        setReceipt(buildReceipt("offline"));
       } else {
         setErrorMessage(
           extractConvexErrorMessage(

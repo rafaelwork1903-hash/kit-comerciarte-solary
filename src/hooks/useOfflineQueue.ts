@@ -19,6 +19,7 @@ export type EnqueueOrderDraft = CreateOrderInput & {
   isKit?: boolean;
   subtotal: number;
   discount?: number;
+  discountPercentage?: number;
   montajeCost: number;
   garantiaCost?: number;
   total: number;
@@ -87,6 +88,7 @@ export function useOfflineQueue(options: UseOfflineQueueOptions = {}) {
         isKit: draft.isKit,
         subtotal: draft.subtotal,
         discount: draft.discount,
+        discountPercentage: draft.discountPercentage,
         montajeCost: draft.montajeCost,
         garantiaCost: draft.garantiaCost,
         total: draft.total,
