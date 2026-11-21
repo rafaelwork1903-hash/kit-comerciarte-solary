@@ -636,6 +636,113 @@ describe("SolarKit Convex backend", () => {
     expect(
       await admin.asUser.query(api.orders.listAll, { status: "pendiente" }),
     ).toHaveLength(1);
+
+    // Unauthenticated and non-admin callers cannot cancel or remove orders
+    await expect(
+      t.mutation(api.orders.cancel, { orderId: kitOrder!._id }),
+    ).rejects.toThrow();
+    await expect(
+      t.mutation(api.orders.remove, { orderId: kitOrder!._id }),
+    ).rejects.toThrow();
+    await expect(
+      client.asUser.mutation(api.orders.cancel, { orderId: kitOrder!._id }),
+    ).rejects.toThrow();
+    await expect(
+      client.asUser.mutation(api.orders.remove, { orderId: kitOrder!._id }),
+    ).rejects.toThrow();
+
+    // Admin cancels pending kitOrder -> restores all items back to stock
+    const cancelledKit = await admin.asUser.mutation(api.orders.cancel, {
+      orderId: kitOrder!._id,
+    });
+    expect(cancelledKit?.status).toBe("cancelado");
+    expect(typeof cancelledKit?.cancelledAt).toBe("number");
+    expect(
+      (await t.query(api.products.getById, { productId: panel!._id }))?.stock,
+    ).toBe(8);
+    expect(
+      (await t.query(api.products.getById, { productId: inverter220!._id }))
+        ?.stock,
+    ).toBe(5);
+    expect(
+      (await t.query(api.products.getById, { productId: battery!._id }))?.stock,
+    ).toBe(5);
+
+    expect(
+      await admin.asUser.query(api.orders.listAll, { status: "pendiente" }),
+    ).toHaveLength(0);
+    const cancelledInbox = await admin.asUser.query(api.orders.listAll, {
+      status: "cancelado",
+    });
+    expect(cancelledInbox).toHaveLength(1);
+    expect(cancelledInbox[0]?._id).toBe(kitOrder!._id);
+
+    // Cancelled orders cannot transition back to active statuses
+    await expect(
+      admin.asUser.mutation(api.orders.updateStatus, {
+        orderId: kitOrder!._id,
+        status: "pendiente",
+      }),
+    ).rejects.toThrow();
+
+    // Cancelling an already-cancelled order is idempotent (no double stock restoration)
+    const cancelledTwice = await admin.asUser.mutation(api.orders.cancel, {
+      orderId: kitOrder!._id,
+    });
+    expect(cancelledTwice?.status).toBe("cancelado");
+    expect(
+      (await t.query(api.products.getById, { productId: panel!._id }))?.stock,
+    ).toBe(8);
+
+    // Removing an already-cancelled order deletes it without double-restoring stock
+    await admin.asUser.mutation(api.orders.remove, { orderId: kitOrder!._id });
+    expect(
+      (await t.query(api.products.getById, { productId: panel!._id }))?.stock,
+    ).toBe(8);
+    expect(await admin.asUser.query(api.orders.listAll, {})).toHaveLength(1);
+
+    // Removing an active order restores stock for existing items and skips deleted products
+    const tempAccessory = await admin.asUser.mutation(api.products.create, {
+      name: "Cable Solar 4mm",
+      brand: "Generic",
+      type: "accesorio",
+      wattage: 0,
+      price: 25,
+      stock: 3,
+      description: "Cable fotovoltaico",
+      photos: [],
+      active: true,
+    });
+    const mixedOrder = await client.asUser.mutation(api.orders.create, {
+      items: [
+        { productId: panel!._id, qty: 3 },
+        { productId: tempAccessory!._id, qty: 2 },
+      ],
+      montaje: false,
+    });
+    expect(
+      (await t.query(api.products.getById, { productId: panel!._id }))?.stock,
+    ).toBe(5);
+
+    await admin.asUser.mutation(api.products.remove, {
+      productId: tempAccessory!._id,
+    });
+    await admin.asUser.mutation(api.orders.remove, {
+      orderId: mixedOrder!._id,
+    });
+    expect(
+      (await t.query(api.products.getById, { productId: panel!._id }))?.stock,
+    ).toBe(8);
+    expect(await admin.asUser.query(api.orders.listAll, {})).toHaveLength(1);
+
+    // Removing an attended order also restores its stock
+    await admin.asUser.mutation(api.orders.remove, {
+      orderId: simpleOrder!._id,
+    });
+    expect(
+      (await t.query(api.products.getById, { productId: panel!._id }))?.stock,
+    ).toBe(10);
+    expect(await admin.asUser.query(api.orders.listAll, {})).toHaveLength(0);
   });
 
   it("seeds catalog idempotently and dumps snapshot for Postgres export", async () => {

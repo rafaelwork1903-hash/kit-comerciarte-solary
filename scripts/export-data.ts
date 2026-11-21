@@ -53,8 +53,9 @@ export type RawOrderDoc = {
   houseVoltage?: "110" | "220";
   subtotal: number;
   total: number;
-  status: "pendiente" | "atendido";
+  status: "pendiente" | "atendido" | "cancelado";
   createdAt: number;
+  cancelledAt?: number;
   clientOrderId?: string;
 };
 
@@ -139,6 +140,7 @@ export type PostgresExportBundle = {
     status: RawOrderDoc["status"];
     client_order_id: string | null;
     created_at: string;
+    cancelled_at: string | null;
   }>;
   order_items: Array<{
     order_id: string;
@@ -204,6 +206,9 @@ export function normalizeExportForPostgres(
       status: order.status,
       client_order_id: order.clientOrderId ?? null,
       created_at: new Date(order.createdAt).toISOString(),
+      cancelled_at: order.cancelledAt
+        ? new Date(order.cancelledAt).toISOString()
+        : null,
     };
   });
 

@@ -5,6 +5,7 @@ import type {
   AdminOrder,
   CreateOrderInput,
   Order,
+  OrderId,
   OrderStatus,
   UpdateOrderStatusInput,
 } from "./types";
@@ -63,11 +64,27 @@ export function useAllOrders(
 }
 
 /**
- * Update an order's fulfillment status (admin only).
+ * Update an order's fulfillment status between pendiente and atendido (admin only).
  */
 export function useUpdateOrderStatus(): (
   input: UpdateOrderStatusInput,
 ) => Promise<Order | null> {
   const updateStatus = useMutation(api.orders.updateStatus);
   return (input) => updateStatus(input);
+}
+
+/**
+ * Cancel an order and restore ordered quantities back to product stock (admin only).
+ */
+export function useCancelOrder(): (orderId: OrderId) => Promise<Order | null> {
+  const cancelOrder = useMutation(api.orders.cancel);
+  return (orderId) => cancelOrder({ orderId });
+}
+
+/**
+ * Permanently delete an order, restoring stock if it was not already canceled (admin only).
+ */
+export function useRemoveOrder(): (orderId: OrderId) => Promise<null> {
+  const removeOrder = useMutation(api.orders.remove);
+  return (orderId) => removeOrder({ orderId });
 }

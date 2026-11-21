@@ -10,9 +10,15 @@ export const vUserRole = v.union(v.literal("client"), v.literal("admin"));
  */
 export const vProductType = v.string();
 
+export const vActiveOrderStatus = v.union(
+  v.literal("pendiente"),
+  v.literal("atendido"),
+);
+
 export const vOrderStatus = v.union(
   v.literal("pendiente"),
   v.literal("atendido"),
+  v.literal("cancelado"),
 );
 
 /** Legacy montaje mode kept only so old `settings` documents stay valid. */
@@ -94,6 +100,7 @@ export default defineSchema({
     total: v.number(),
     status: vOrderStatus,
     createdAt: v.number(),
+    cancelledAt: v.optional(v.number()),
     clientOrderId: v.optional(v.string()),
     isKit: v.optional(v.boolean()),
     discount: v.optional(v.number()),

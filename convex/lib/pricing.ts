@@ -45,7 +45,8 @@ export const KIT_REQUIRED_TYPES = ["panel", "inversor", "bateria"] as const;
 export const GARANTIA_RATE = 0.05;
 
 export type DiscountMode = "fijo" | "porcentaje";
-export type OrderStatus = "pendiente" | "atendido";
+export type ActiveOrderStatus = "pendiente" | "atendido";
+export type OrderStatus = ActiveOrderStatus | "cancelado";
 
 /** Inverter voltage spec: "dual" means it works on both 110 V and 220 V. */
 export type InverterVoltage = "110" | "220" | "dual";

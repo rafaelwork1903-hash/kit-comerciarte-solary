@@ -1,25 +1,89 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AdminOrder, OrderId, ProductId, UserId } from "@/lib/data";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type {
+  AdminOrder,
+  OrderId,
+  OrderStatus,
+  ProductId,
+  UserId,
+} from "@/lib/data";
 
 let mockOrders: AdminOrder[] = [];
+let lastStatusFilter: OrderStatus | undefined;
+const mockUpdateStatus = vi.fn().mockResolvedValue(null);
+const mockCancelOrder = vi.fn().mockResolvedValue(null);
+const mockRemoveOrder = vi.fn().mockResolvedValue(null);
 
 vi.mock("@/lib/data", async () => {
   const actual = await vi.importActual<typeof import("@/lib/data")>("@/lib/data");
   return {
     ...actual,
-    useAllOrders: () => ({
-      orders: mockOrders,
-      isLoading: false,
-    }),
-    useUpdateOrderStatus: () => vi.fn(),
+    useAllOrders: (status?: OrderStatus) => {
+      lastStatusFilter = status;
+      return {
+        orders:
+          status === undefined
+            ? mockOrders
+            : mockOrders.filter((order) => order.status === status),
+        isLoading: false,
+      };
+    },
+    useUpdateOrderStatus: () => mockUpdateStatus,
+    useCancelOrder: () => mockCancelOrder,
+    useRemoveOrder: () => mockRemoveOrder,
   };
 });
 
 import { AdminOrdersTab } from "./AdminOrdersTab";
 
+function makeSampleOrder(
+  overrides: Partial<AdminOrder> = {},
+): AdminOrder {
+  return {
+    _id: "ord_sample" as OrderId,
+    _creationTime: 1_763_400_000_000,
+    userId: "u1" as UserId,
+    items: [
+      {
+        productId: "p1" as ProductId,
+        name: "Panel 550W",
+        qty: 2,
+        unitPrice: 150,
+        type: "panel",
+        wattage: 550,
+      },
+    ],
+    isKit: false,
+    subtotal: 300,
+    discount: 0,
+    montaje: false,
+    montajeCost: 0,
+    garantia: false,
+    garantiaCost: 0,
+    total: 300,
+    status: "pendiente",
+    createdAt: 1_763_400_000_000,
+    customer: {
+      name: "Elena Solar",
+      email: "elena@example.com",
+      phone: "+5355112233",
+      ci: "85010112345",
+      address: "Av. Libertad #88",
+      houseVoltage: "220",
+    },
+    ...overrides,
+  };
+}
+
 describe("AdminOrdersTab", () => {
+  beforeEach(() => {
+    lastStatusFilter = undefined;
+    mockUpdateStatus.mockClear();
+    mockCancelOrder.mockClear();
+    mockRemoveOrder.mockClear();
+  });
+
   afterEach(() => {
     cleanup();
     mockOrders = [];
@@ -141,5 +205,77 @@ describe("AdminOrdersTab", () => {
     expect(screen.getByText("$200.00")).toBeTruthy();
     expect(screen.getByText("$118.00")).toBeTruthy();
     expect(screen.getByText("$2,478.00")).toBeTruthy();
+  });
+
+  it("supports inline confirmation to cancel or remove active orders returning stock", async () => {
+    const order = makeSampleOrder({ _id: "ord_active" as OrderId });
+    mockOrders = [order];
+
+    render(<AdminOrdersTab />);
+
+    // Open cancel inline confirmation and abort with Volver
+    fireEvent.click(screen.getByRole("button", { name: /Cancelar pedido/i }));
+    expect(
+      screen.getByText("¿Cancelar este pedido? Los artículos volverán al stock."),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Volver" }));
+    expect(mockCancelOrder).not.toHaveBeenCalled();
+
+    // Re-open cancel confirmation and confirm
+    fireEvent.click(screen.getByRole("button", { name: /Cancelar pedido/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Confirmar cancelación/i }),
+    );
+
+    await waitFor(() => {
+      expect(mockCancelOrder).toHaveBeenCalledTimes(1);
+      expect(mockCancelOrder).toHaveBeenCalledWith("ord_active");
+    });
+
+    // Open delete confirmation for the same active order and confirm
+    fireEvent.click(
+      screen.getByRole("button", { name: /Eliminar pedido de Elena Solar/i }),
+    );
+    expect(
+      screen.getByText("¿Eliminar este pedido? Los artículos volverán al stock."),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Confirmar borrado/i }));
+
+    await waitFor(() => {
+      expect(mockRemoveOrder).toHaveBeenCalledTimes(1);
+      expect(mockRemoveOrder).toHaveBeenCalledWith("ord_active");
+    });
+  });
+
+  it("filters by Cancelados tab and allows permanent deletion without double stock prompt", async () => {
+    const cancelledOrder = makeSampleOrder({
+      _id: "ord_cancelled" as OrderId,
+      status: "cancelado",
+      cancelledAt: 1_763_400_500_000,
+    });
+    mockOrders = [cancelledOrder];
+
+    render(<AdminOrdersTab />);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Cancelados" }));
+    expect(lastStatusFilter).toBe("cancelado");
+
+    expect(screen.getByText("Cancelado")).toBeTruthy();
+    expect(screen.getByText("Artículos devueltos al stock")).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Eliminar pedido de Elena Solar/i }),
+    );
+    expect(
+      screen.getByText("¿Eliminar este pedido cancelado permanentemente?"),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Confirmar borrado/i }));
+
+    await waitFor(() => {
+      expect(mockRemoveOrder).toHaveBeenCalledWith("ord_cancelled");
+    });
   });
 });

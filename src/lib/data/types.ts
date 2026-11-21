@@ -1,12 +1,13 @@
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import type {
+  ActiveOrderStatus,
   HouseVoltage,
   InverterVoltage,
   KitPricing,
-  OrderStatus,
 } from "../../../convex/lib/pricing";
 
 export type {
+  ActiveOrderStatus,
   CategoryDefinition,
   DiscountMode,
   HouseVoltage,
@@ -118,5 +119,5 @@ export type CompleteProfileInput = {
 
 export type UpdateOrderStatusInput = {
   orderId: OrderId;
-  status: OrderStatus;
+  status: ActiveOrderStatus;
 };

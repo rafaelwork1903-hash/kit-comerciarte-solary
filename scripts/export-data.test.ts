@@ -82,6 +82,8 @@ describe("export-data Postgres normalizer", () => {
       montaje_cost: 150,
       subtotal: 330,
       total: 480,
+      status: "pendiente",
+      cancelled_at: null,
       client_order_id: "offline-uuid-1",
     });
     expect(bundle.order_items).toEqual([
@@ -98,5 +100,43 @@ describe("export-data Postgres normalizer", () => {
     expect(bundle.settings).toEqual([
       { key: "montaje", mode: "fijo", value: 150 },
     ]);
+  });
+
+  it("exports cancelled orders with normalized cancelled_at timestamp", () => {
+    const cancelledAt = 1_763_400_500_000;
+    const bundle = normalizeExportForPostgres({
+      exportedAt: 1_763_401_000_000,
+      users: [],
+      products: [],
+      orders: [
+        {
+          _id: "order_cancelled",
+          _creationTime: 1_763_395_000_000,
+          userId: "user_1",
+          items: [
+            {
+              productId: "prod_1",
+              name: "Panel 550W",
+              qty: 1,
+              unitPrice: 165,
+            },
+          ],
+          montaje: false,
+          montajeCost: 0,
+          subtotal: 165,
+          total: 165,
+          status: "cancelado",
+          createdAt: 1_763_395_000_000,
+          cancelledAt,
+        },
+      ],
+      settings: [],
+    });
+
+    expect(bundle.orders[0]).toMatchObject({
+      id: "order_cancelled",
+      status: "cancelado",
+      cancelled_at: new Date(cancelledAt).toISOString(),
+    });
   });
 });
