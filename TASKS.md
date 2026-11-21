@@ -23,7 +23,7 @@
 
 | Orden | ID | Tarea | Rama | Depende de | Estado |
 | :---: | --- | --- | --- | --- | :---: |
-| 1 | `TASK-01` | Precios mayoristas por artículo y descuento automático de Kit Solar | `feat/wholesale-kit-pricing` | `main` | `[ ] Pendiente` |
+| 1 | `TASK-01` | Precios mayoristas por artículo y descuento automático de Kit Solar | `feat/wholesale-kit-pricing` | `main` | `[x] Completada` |
 | 2 | `TASK-02` | Montaje automático del 7% sobre importe del kit y garantía del 5% | `feat/montaje-seven-percent` | `TASK-01` mergeada | `[ ] Pendiente` |
 | 3 | `TASK-03` | Directorio para logo SVG y rebranding a **ComerciArte SolarKit** | `feat/brand-comerciarte-logo` | `main` (+ entrega del SVG) | `[ ] Pendiente` |
 
@@ -31,7 +31,7 @@
 
 ## TASK-01 — Precios mayoristas en artículos y descuento automático de Kit Solar
 
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Completada`
 - **Rama:** `feat/wholesale-kit-pricing` (desde `main` actualizado)
 - **Objetivo:**
   - Agregar **precio mayorista** al formulario de creación/edición de artículos del administrador.
@@ -83,12 +83,12 @@
    - Actualizar y añadir tests en `convex/lib/pricing.test.ts`, `convex/backend.test.ts`, `scripts/export-data.test.ts`, `src/stores/kitStore.test.ts`, `src/features/catalog/ProductCard.test.tsx` (asegurar que no muestra el precio mayorista), `src/features/kit-builder/KitSummaryPanel.test.tsx`, `src/features/admin/AdminOrdersTab.test.tsx` y `src/features/admin/AdminMontajeTab.test.tsx`.
 
 ### Criterios de aceptación (`TASK-01`)
-- [ ] El admin puede crear y editar productos con precio minorista y precio mayorista, bloqueando `wholesalePrice > price`.
-- [ ] En el catálogo cliente nunca se renderiza el precio mayorista.
-- [ ] Al armar un pedido sin kit (ej. solo paneles), cobra precio minorista y `discount === 0`.
-- [ ] Al completar un Kit Solar (`panel` + `inversor` + `batería`), calcula el importe con precios mayoristas y muestra al cliente tanto el monto neto ahorrado como el porcentaje de ahorro respecto al subtotal minorista.
-- [ ] El admin ya no configura reglas ni porcentajes manuales de descuento para kits.
-- [ ] Lint, build, tests e `impeccable detect` en verde.
+- [x] El admin puede crear y editar productos con precio minorista y precio mayorista, bloqueando `wholesalePrice > price`.
+- [x] En el catálogo cliente nunca se renderiza el precio mayorista.
+- [x] Al armar un pedido sin kit (ej. solo paneles), cobra precio minorista y `discount === 0`.
+- [x] Al completar un Kit Solar (`panel` + `inversor` + `batería`), calcula el importe con precios mayoristas y muestra al cliente tanto el monto neto ahorrado como el porcentaje de ahorro respecto al subtotal minorista.
+- [x] El admin ya no configura reglas ni porcentajes manuales de descuento para kits.
+- [x] Lint, build, tests e `impeccable detect` en verde.
 
 ### Acciones humanas tras mergear `TASK-01`
 - Sincronizar dev (`npx convex dev --once`) y desplegar prod (`npx convex deploy`).

@@ -31,8 +31,10 @@ import {
   formatCurrency,
   formatOrderRelativeTime,
   formatOrderTimestamp,
+  formatPercentage,
   formatWattage,
   HOUSE_VOLTAGE_LABELS,
+  resolveDiscountPercentage,
 } from "@/lib/format";
 
 type PendingOrderAction = {
@@ -298,6 +300,7 @@ export function AdminOrdersTab() {
           {orders.map((order) => {
             const isBusy = busyOrderId === order._id;
             const isKit = order.isKit ?? isKitComposition(order.items);
+            const discountPct = resolveDiscountPercentage(order);
             const customerAddress =
               order.customer?.address ?? order.deliveryAddress ?? null;
             const customerVoltage =
@@ -405,9 +408,14 @@ export function AdminOrdersTab() {
                   ))}
                   {order.discount && order.discount > 0 ? (
                     <li className="flex items-center justify-between gap-2 border-t border-border pt-1.5 text-success-fg">
-                      <span className="inline-flex items-center gap-1.5 font-medium">
+                      <span className="inline-flex items-center gap-1.5 font-medium tabular-nums">
                         <Tag className="h-3.5 w-3.5" />
-                        <span>Descuento Kit Solar</span>
+                        <span>
+                          Descuento Kit Solar
+                          {discountPct > 0
+                            ? ` (${formatPercentage(discountPct)})`
+                            : ""}
+                        </span>
                       </span>
                       <span className="text-xs font-semibold tabular-nums">
                         -{formatCurrency(order.discount)}

@@ -9,7 +9,6 @@ import type {
 export type {
   ActiveOrderStatus,
   CategoryDefinition,
-  DiscountMode,
   HouseVoltage,
   InverterVoltage,
   KitPricing,
@@ -23,7 +22,6 @@ export type {
 } from "../../../convex/lib/pricing";
 export {
   buildVoltageConflictMessage,
-  calculateKitDiscount,
   calculateMontajeCost,
   calculateOrderTotals,
   countPanels,
@@ -35,6 +33,7 @@ export {
   isSystemProductType,
   KIT_REQUIRED_TYPES,
   requires220,
+  resolveWholesaleUnitPrice,
   roundCurrency,
   sortMontajeTiers,
   SYSTEM_CATEGORIES,
@@ -86,6 +85,7 @@ export type CreateProductInput = {
   type: Product["type"];
   wattage: number;
   price: number;
+  wholesalePrice?: number;
   stock: number;
   description: string;
   photos: string[];
@@ -101,6 +101,7 @@ export type UpdateProductInput = {
   type?: Product["type"];
   wattage?: number;
   price?: number;
+  wholesalePrice?: number;
   stock?: number;
   description?: string;
   photos?: string[];

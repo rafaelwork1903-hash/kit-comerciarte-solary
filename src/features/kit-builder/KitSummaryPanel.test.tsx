@@ -31,8 +31,6 @@ const pricing: KitPricingConfig = {
   key: "kitPricing",
   montajeTiers: [{ maxPanels: 8, price: 200 }],
   montajeOverflowPrice: 350,
-  discountMode: "porcentaje",
-  discountValue: 10,
 };
 
 function makeProduct(overrides: Partial<Product>): Product {
@@ -100,14 +98,15 @@ describe("KitSummaryPanel", () => {
     ).toHaveLength(2);
   });
 
-  it("labels a complete kit, applies discount, panel-tier montaje and enables warranty only with montaje", () => {
-    const panel = makeProduct({ price: 150 });
+  it("labels a complete kit, shows automatic wholesale discount net amount and percentage, panel-tier montaje and enables warranty only with montaje", () => {
+    const panel = makeProduct({ price: 150, wholesalePrice: 135 });
     const inverter = makeProduct({
       _id: "i1" as ProductId,
       name: "Inversor 5kW",
       type: "inversor",
       wattage: 5000,
       price: 700,
+      wholesalePrice: 630,
     });
     const battery = makeProduct({
       _id: "b1" as ProductId,
@@ -115,6 +114,7 @@ describe("KitSummaryPanel", () => {
       type: "bateria",
       wattage: 4800,
       price: 1000,
+      wholesalePrice: 900,
     });
 
     const store = useKitStore.getState();
@@ -125,9 +125,13 @@ describe("KitSummaryPanel", () => {
 
     renderPanel();
 
-    // Kit badge + 10% discount on $2300 subtotal
+    // Kit badge + automatic wholesale savings ($230.00 / 10%) on $2300 retail subtotal
     expect(screen.getByText("Kit solar")).toBeTruthy();
+    expect(screen.getByText("Ahorro Kit Solar (10%)")).toBeTruthy();
     expect(screen.getByText("-$230.00")).toBeTruthy();
+    expect(
+      screen.getByText(/sobre el importe con precios minoristas por armar un Kit Solar/i),
+    ).toBeTruthy();
 
     const garantiaCheckbox = screen.getByLabelText(
       /Incluir garantía extendida/i,

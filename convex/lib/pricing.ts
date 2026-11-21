@@ -44,7 +44,6 @@ export const KIT_REQUIRED_TYPES = ["panel", "inversor", "bateria"] as const;
 /** Warranty surcharge applied on top of the kit amount when montaje is chosen. */
 export const GARANTIA_RATE = 0.05;
 
-export type DiscountMode = "fijo" | "porcentaje";
 export type ActiveOrderStatus = "pendiente" | "atendido";
 export type OrderStatus = ActiveOrderStatus | "cancelado";
 
@@ -62,20 +61,17 @@ export type KitPricing = {
   montajeTiers: MontajeTier[];
   /** Flat montaje price when the panel count exceeds the last tier. */
   montajeOverflowPrice: number;
-  discountMode: DiscountMode;
-  discountValue: number;
 };
 
 export const DEFAULT_KIT_PRICING: KitPricing = {
   montajeTiers: [{ maxPanels: 8, price: 200 }],
   montajeOverflowPrice: 350,
-  discountMode: "porcentaje",
-  discountValue: 0,
 };
 
 export type PricedKitItem = {
   qty: number;
   unitPrice: number;
+  wholesalePrice?: number;
   wattage?: number;
   type?: ProductType;
 };
@@ -83,6 +79,7 @@ export type PricedKitItem = {
 export type OrderTotals = {
   subtotal: number;
   discount: number;
+  discountPercentage: number;
   montajeCost: number;
   garantiaCost: number;
   total: number;
@@ -97,6 +94,25 @@ export type OrderTotals = {
  */
 export function roundCurrency(amount: number): number {
   return Math.round((amount + Number.EPSILON) * 100) / 100;
+}
+
+/**
+ * Resolve the effective wholesale unit price for an item inside a solar kit.
+ * Falls back to retail `unitPrice` for legacy products without `wholesalePrice`,
+ * and never exceeds the retail unit price.
+ */
+export function resolveWholesaleUnitPrice(item: {
+  unitPrice: number;
+  wholesalePrice?: number;
+}): number {
+  if (
+    item.wholesalePrice === undefined ||
+    !Number.isFinite(item.wholesalePrice) ||
+    item.wholesalePrice < 0
+  ) {
+    return item.unitPrice;
+  }
+  return Math.min(item.unitPrice, item.wholesalePrice);
 }
 
 /**
@@ -154,24 +170,11 @@ export function calculateMontajeCost(
 }
 
 /**
- * Kit discount amount (never greater than the subtotal).
- */
-export function calculateKitDiscount(
-  subtotal: number,
-  pricing: KitPricing | null,
-): number {
-  if (pricing === null || subtotal <= 0 || pricing.discountValue <= 0) return 0;
-  const raw =
-    pricing.discountMode === "porcentaje"
-      ? subtotal * (Math.min(pricing.discountValue, 100) / 100)
-      : pricing.discountValue;
-  return roundCurrency(Math.min(raw, subtotal));
-}
-
-/**
- * Full order breakdown. Kit-only extras (discount, montaje, warranty) apply
- * only when the items form a kit; warranty additionally requires montaje.
- * total = subtotal − discount + montaje + warranty, where
+ * Full order breakdown. When the items form a solar kit (`panel` + `inversor` +
+ * `bateria`), each item is priced at its wholesale unit price instead of retail,
+ * yielding an automatic net savings (`discount`) and percentage (`discountPercentage`)
+ * compared against the retail `subtotal`.
+ * total = (subtotal − discount) + montaje + warranty, where
  * warranty = 5% × (subtotal − discount + montaje).
  */
 export function calculateOrderTotals(params: {
@@ -187,7 +190,22 @@ export function calculateOrderTotals(params: {
   const isKit = isKitComposition(items);
   const panelCount = countPanels(items);
 
-  const discount = isKit ? calculateKitDiscount(subtotal, pricing) : 0;
+  const kitEquipmentSubtotal = isKit
+    ? roundCurrency(
+        items.reduce(
+          (sum, item) => sum + item.qty * resolveWholesaleUnitPrice(item),
+          0,
+        ),
+      )
+    : subtotal;
+  const discount = isKit
+    ? roundCurrency(Math.max(0, subtotal - kitEquipmentSubtotal))
+    : 0;
+  const discountPercentage =
+    isKit && subtotal > 0 && discount > 0
+      ? roundCurrency((discount / subtotal) * 100)
+      : 0;
+
   const montajeApplied =
     params.montaje && isKit && isMontajeConfigured(pricing);
   const montajeCost = montajeApplied
@@ -202,6 +220,7 @@ export function calculateOrderTotals(params: {
   return {
     subtotal,
     discount,
+    discountPercentage,
     montajeCost,
     garantiaCost,
     total,
@@ -234,12 +253,6 @@ export function validateKitPricing(pricing: KitPricing): string | null {
     pricing.montajeOverflowPrice < 0
   ) {
     return "El precio de montaje para kits grandes debe ser mayor o igual a 0.";
-  }
-  if (!Number.isFinite(pricing.discountValue) || pricing.discountValue < 0) {
-    return "El descuento debe ser mayor o igual a 0.";
-  }
-  if (pricing.discountMode === "porcentaje" && pricing.discountValue > 100) {
-    return "El descuento en porcentaje no puede superar el 100%.";
   }
   return null;
 }

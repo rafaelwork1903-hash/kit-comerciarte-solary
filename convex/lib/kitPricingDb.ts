@@ -26,7 +26,5 @@ export async function loadKitPricing(
   return {
     montajeTiers: sortMontajeTiers(doc.montajeTiers),
     montajeOverflowPrice: doc.montajeOverflowPrice,
-    discountMode: doc.discountMode,
-    discountValue: doc.discountValue,
   };
 }

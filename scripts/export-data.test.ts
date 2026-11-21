@@ -26,6 +26,7 @@ describe("export-data Postgres normalizer", () => {
           type: "panel",
           wattage: 550,
           price: 165,
+          wholesalePrice: 145,
           stock: 10,
           description: "Monocristalino",
           photos: ["https://example.com/panel.jpg"],
@@ -75,10 +76,14 @@ describe("export-data Postgres normalizer", () => {
       id: "prod_1",
       type: "panel",
       wattage: 550,
+      price: 165,
+      wholesale_price: 145,
     });
     expect(bundle.orders[0]).toMatchObject({
       id: "order_1",
       user_id: "user_1",
+      discount: 0,
+      discount_percentage: 0,
       montaje_cost: 150,
       subtotal: 330,
       total: 480,

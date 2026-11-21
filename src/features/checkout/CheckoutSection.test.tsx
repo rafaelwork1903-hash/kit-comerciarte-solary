@@ -36,8 +36,6 @@ const pricing: KitPricingConfig = {
   key: "kitPricing",
   montajeTiers: [{ maxPanels: 8, price: 200 }],
   montajeOverflowPrice: 350,
-  discountMode: "porcentaje",
-  discountValue: 10,
 };
 
 function makeProduct(overrides: Partial<Product>): Product {

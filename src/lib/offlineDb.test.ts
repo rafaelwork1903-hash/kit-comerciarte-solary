@@ -46,8 +46,6 @@ describe("offlineDb catalog snapshot cache", () => {
       key: "kitPricing",
       montajeTiers: [{ maxPanels: 8, price: 200 }],
       montajeOverflowPrice: 350,
-      discountMode: "porcentaje",
-      discountValue: 10,
     };
 
     await saveCachedProducts(sampleProducts);

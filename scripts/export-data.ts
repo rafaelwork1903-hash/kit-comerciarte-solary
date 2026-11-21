@@ -23,6 +23,7 @@ export type RawProductDoc = {
   type: string;
   wattage: number;
   price: number;
+  wholesalePrice?: number;
   stock: number;
   description: string;
   photos: string[];
@@ -47,6 +48,7 @@ export type RawOrderDoc = {
   montajeCost: number;
   isKit?: boolean;
   discount?: number;
+  discountPercentage?: number;
   garantia?: boolean;
   garantiaCost?: number;
   deliveryAddress?: string;
@@ -73,8 +75,8 @@ export type RawKitPricingDoc = {
   key: string;
   montajeTiers: Array<{ maxPanels: number; price: number }>;
   montajeOverflowPrice: number;
-  discountMode: "fijo" | "porcentaje";
-  discountValue: number;
+  discountMode?: "fijo" | "porcentaje";
+  discountValue?: number;
 };
 
 export type RawCategoryDoc = {
@@ -116,6 +118,7 @@ export type PostgresExportBundle = {
     type: string;
     wattage: number;
     price: number;
+    wholesale_price: number;
     stock: number;
     description: string;
     photos: string[];
@@ -129,6 +132,7 @@ export type PostgresExportBundle = {
     user_id: string;
     is_kit: boolean;
     discount: number;
+    discount_percentage: number;
     montaje: boolean;
     montaje_cost: number;
     garantia: boolean;
@@ -190,11 +194,20 @@ export function normalizeExportForPostgres(
       });
     }
 
+    const discount = order.discount ?? 0;
+    const discountPercentage =
+      order.discountPercentage ??
+      (order.subtotal > 0 && discount > 0
+        ? Math.round(((discount / order.subtotal) + Number.EPSILON) * 10000) /
+          100
+        : 0);
+
     return {
       id: order._id,
       user_id: order.userId,
       is_kit: order.isKit ?? false,
-      discount: order.discount ?? 0,
+      discount,
+      discount_percentage: discountPercentage,
       montaje: order.montaje,
       montaje_cost: order.montajeCost,
       garantia: order.garantia ?? false,
@@ -234,6 +247,7 @@ export function normalizeExportForPostgres(
       type: product.type,
       wattage: product.wattage,
       price: product.price,
+      wholesale_price: product.wholesalePrice ?? product.price,
       stock: product.stock,
       description: product.description,
       photos: product.photos,
@@ -253,8 +267,8 @@ export function normalizeExportForPostgres(
       key: kp.key,
       montaje_tiers: kp.montajeTiers,
       montaje_overflow_price: kp.montajeOverflowPrice,
-      discount_mode: kp.discountMode,
-      discount_value: kp.discountValue,
+      discount_mode: kp.discountMode ?? "porcentaje",
+      discount_value: kp.discountValue ?? 0,
     })),
     categories: (snapshot.categories ?? []).map((cat) => ({
       label: cat.label,

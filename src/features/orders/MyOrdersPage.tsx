@@ -16,7 +16,9 @@ import {
   formatCurrency,
   formatOrderRelativeTime,
   formatOrderTimestamp,
+  formatPercentage,
   formatWattage,
+  resolveDiscountPercentage,
 } from "@/lib/format";
 
 export function MyOrdersPage({
@@ -83,6 +85,7 @@ export function MyOrdersPage({
             const isError = queued.status === "error";
             const isKit =
               queued.isKit ?? isKitComposition(queued.itemsSummary);
+            const queuedDiscountPct = resolveDiscountPercentage(queued);
 
             return (
               <article
@@ -122,6 +125,9 @@ export function MyOrdersPage({
                     <p className="text-xs text-ink-muted tabular-nums">
                       {queued.montaje ? "Con montaje" : "Sin montaje"}
                       {queued.garantia ? " · +Garantía 5%" : ""}
+                      {queued.discount && queued.discount > 0
+                        ? ` · Ahorro kit ${queuedDiscountPct > 0 ? `${formatPercentage(queuedDiscountPct)} ` : ""}(-${formatCurrency(queued.discount)})`
+                        : ""}
                     </p>
                   </div>
 
@@ -237,6 +243,7 @@ export function MyOrdersPage({
             {orders.map((order) => {
               const isKit = order.isKit ?? isKitComposition(order.items);
               const isCancelled = order.status === "cancelado";
+              const discountPct = resolveDiscountPercentage(order);
 
               return (
                 <article
@@ -269,7 +276,7 @@ export function MyOrdersPage({
                           ? ` · Garantía 5% (${formatCurrency(order.garantiaCost)})`
                           : ""}
                         {!isCancelled && order.discount && order.discount > 0
-                          ? ` · Descuento kit (-${formatCurrency(order.discount)})`
+                          ? ` · Ahorro kit ${discountPct > 0 ? `${formatPercentage(discountPct)} ` : ""}(-${formatCurrency(order.discount)})`
                           : ""}
                       </p>
                     </div>

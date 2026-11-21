@@ -50,6 +50,9 @@ export function AdminProductForm({
     editingProduct?.outputVoltage ?? "dual",
   );
   const [price, setPrice] = useState(String(editingProduct?.price ?? ""));
+  const [wholesalePrice, setWholesalePrice] = useState(
+    String(editingProduct?.wholesalePrice ?? editingProduct?.price ?? ""),
+  );
   const [stock, setStock] = useState(String(editingProduct?.stock ?? 10));
   const [description, setDescription] = useState(
     editingProduct?.description ?? "",
@@ -120,7 +123,11 @@ export function AdminProductForm({
       return;
     }
     if (price.trim().length === 0) {
-      setError("Ingresa el precio del equipo.");
+      setError("Ingresa el precio minorista del equipo.");
+      return;
+    }
+    if (wholesalePrice.trim().length === 0) {
+      setError("Ingresa el precio mayorista del equipo para Kits Solares.");
       return;
     }
     if (stock.trim().length === 0) {
@@ -130,6 +137,7 @@ export function AdminProductForm({
 
     const parsedWattage = categoryHasWattage ? Number(wattage) : 0;
     const parsedPrice = Number(price);
+    const parsedWholesalePrice = Number(wholesalePrice);
     const parsedStock = Number(stock);
 
     if (!Number.isFinite(parsedWattage) || parsedWattage < 0) {
@@ -137,7 +145,17 @@ export function AdminProductForm({
       return;
     }
     if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
-      setError("Ingresa un precio válido mayor o igual a 0.");
+      setError("Ingresa un precio minorista válido mayor o igual a 0.");
+      return;
+    }
+    if (!Number.isFinite(parsedWholesalePrice) || parsedWholesalePrice < 0) {
+      setError("Ingresa un precio mayorista válido mayor o igual a 0.");
+      return;
+    }
+    if (parsedWholesalePrice > parsedPrice) {
+      setError(
+        "El precio mayorista no puede ser mayor que el precio minorista.",
+      );
       return;
     }
     if (!Number.isInteger(parsedStock) || parsedStock < 0) {
@@ -151,6 +169,7 @@ export function AdminProductForm({
       type,
       wattage: parsedWattage,
       price: parsedPrice,
+      wholesalePrice: parsedWholesalePrice,
       stock: parsedStock,
       description: description.trim(),
       photos,
@@ -244,7 +263,7 @@ export function AdminProductForm({
         </FieldLabel>
 
         <div
-          className={`grid gap-2.5 ${categoryHasWattage ? "grid-cols-3" : "grid-cols-2"}`}
+          className={`grid gap-2.5 ${categoryHasWattage ? "grid-cols-2" : "grid-cols-1"}`}
         >
           {categoryHasWattage ? (
             <FieldLabel htmlFor="prod-wattage" label="Wataje (W)">
@@ -260,20 +279,7 @@ export function AdminProductForm({
             </FieldLabel>
           ) : null}
 
-          <FieldLabel htmlFor="prod-price" label="Precio ($)">
-            <Input
-              id="prod-price"
-              type="number"
-              min="0"
-              step="0.01"
-              required
-              placeholder="0.00"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-            />
-          </FieldLabel>
-
-          <FieldLabel htmlFor="prod-stock" label="Stock">
+          <FieldLabel htmlFor="prod-stock" label="Stock disponible">
             <Input
               id="prod-stock"
               type="number"
@@ -285,6 +291,40 @@ export function AdminProductForm({
             />
           </FieldLabel>
         </div>
+
+        <FieldLabel
+          htmlFor="prod-price"
+          label="Precio minorista ($)"
+          hint="Visible en el catálogo público"
+        >
+          <Input
+            id="prod-price"
+            type="number"
+            min="0"
+            step="0.01"
+            required
+            placeholder="0.00"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+          />
+        </FieldLabel>
+
+        <FieldLabel
+          htmlFor="prod-wholesale-price"
+          label="Precio mayorista / Kit ($)"
+          hint="Oculto en catálogo; se aplica automáticamente en Kits Solares"
+        >
+          <Input
+            id="prod-wholesale-price"
+            type="number"
+            min="0"
+            step="0.01"
+            required
+            placeholder="0.00"
+            value={wholesalePrice}
+            onChange={(e) => setWholesalePrice(e.target.value)}
+          />
+        </FieldLabel>
       </div>
 
       {isInverter ? (

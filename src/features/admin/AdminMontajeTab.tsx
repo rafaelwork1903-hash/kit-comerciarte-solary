@@ -14,11 +14,10 @@ import {
   useKitPricingSetting,
   useUpdateKitPricingSetting,
   validateKitPricing,
-  type DiscountMode,
   type KitPricing,
 } from "@/lib/data";
 import { extractConvexErrorMessage } from "@/lib/errors";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatPercentage } from "@/lib/format";
 
 type EditableTier = {
   id: string;
@@ -52,12 +51,6 @@ function KitPricingFormInner({
   const [overflowPriceInput, setOverflowPriceInput] = useState(
     String(initial.montajeOverflowPrice),
   );
-  const [discountMode, setDiscountMode] = useState<DiscountMode>(
-    initial.discountMode,
-  );
-  const [discountValueInput, setDiscountValueInput] = useState(
-    String(initial.discountValue),
-  );
 
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +60,6 @@ function KitPricingFormInner({
     price: Number(tier.price),
   }));
   const parsedOverflow = Number(overflowPriceInput);
-  const parsedDiscount = Number(discountValueInput);
 
   const draftPricing: KitPricing = {
     montajeTiers: parsedTiers.filter(
@@ -81,11 +73,6 @@ function KitPricingFormInner({
       Number.isFinite(parsedOverflow) && parsedOverflow >= 0
         ? parsedOverflow
         : 0,
-    discountMode,
-    discountValue:
-      Number.isFinite(parsedDiscount) && parsedDiscount >= 0
-        ? parsedDiscount
-        : 0,
   };
 
   const highestTierPanels = draftPricing.montajeTiers.reduce(
@@ -95,9 +82,27 @@ function KitPricingFormInner({
 
   const previewTotals = calculateOrderTotals({
     items: [
-      { type: "panel", qty: 6, unitPrice: 150, wattage: 550 },
-      { type: "inversor", qty: 1, unitPrice: 700, wattage: 5000 },
-      { type: "bateria", qty: 1, unitPrice: 900, wattage: 4800 },
+      {
+        type: "panel",
+        qty: 6,
+        unitPrice: 150,
+        wholesalePrice: 135,
+        wattage: 550,
+      },
+      {
+        type: "inversor",
+        qty: 1,
+        unitPrice: 700,
+        wholesalePrice: 630,
+        wattage: 5000,
+      },
+      {
+        type: "bateria",
+        qty: 1,
+        unitPrice: 900,
+        wholesalePrice: 810,
+        wattage: 4800,
+      },
     ],
     montaje: true,
     garantia: true,
@@ -150,16 +155,10 @@ function KitPricingFormInner({
       setError("Ingresa el precio de montaje para kits que superen el último rango.");
       return;
     }
-    if (discountValueInput.trim().length === 0) {
-      setError("Ingresa el valor del descuento para kits (usa 0 si no aplica).");
-      return;
-    }
 
     const candidate: KitPricing = {
       montajeTiers: parsedTiers,
       montajeOverflowPrice: parsedOverflow,
-      discountMode,
-      discountValue: parsedDiscount,
     };
 
     const validationError = validateKitPricing(candidate);
@@ -307,85 +306,14 @@ function KitPricingFormInner({
         </div>
       </section>
 
-      <section className="space-y-3 border-t border-border pt-4">
-        <div className="flex items-center gap-2">
+      <section className="space-y-2 border-t border-border pt-4">
+        <div className="flex items-center gap-2 text-sm font-bold text-ink">
           <Tag className="h-4 w-4 text-action" />
-          <h3 className="text-sm font-bold text-ink">
-            2. Descuento para Kits Solares
-          </h3>
+          <h3>2. Descuento automático por precios mayoristas</h3>
         </div>
-        <p className="text-xs text-ink-muted">
-          Los pedidos considerados Kit Solar reciben este descuento sobre el subtotal de equipos.
+        <p className="text-xs text-ink-muted leading-relaxed">
+          Cuando el cliente arma un <strong>Kit solar</strong> (al menos un panel, un inversor y una batería), el sistema aplica automáticamente el <strong>precio mayorista</strong> definido en cada artículo del inventario y muestra al cliente el monto neto y porcentaje ahorrado frente al precio minorista.
         </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {[
-            {
-              id: "porcentaje" as const,
-              title: "Porcentaje (%)",
-              desc: "Descuenta un porcentaje sobre los equipos del kit.",
-            },
-            {
-              id: "fijo" as const,
-              title: "Monto fijo ($)",
-              desc: "Descuenta un importe fijo en dólares al armar un kit.",
-            },
-          ].map((option) => {
-            const active = discountMode === option.id;
-            return (
-              <label
-                key={option.id}
-                className={`rounded-[var(--radius-control)] border p-3.5 cursor-pointer transition-colors ${
-                  active
-                    ? "border-action bg-surface-subtle"
-                    : "border-border bg-surface hover:bg-surface-muted"
-                }`}
-              >
-                <span className="flex items-center gap-2 font-semibold text-sm text-ink">
-                  <input
-                    type="radio"
-                    name="kit-discount-mode"
-                    value={option.id}
-                    checked={active}
-                    onChange={() => {
-                      setDiscountMode(option.id);
-                      onDirty();
-                    }}
-                    className="accent-action"
-                  />
-                  <span>{option.title}</span>
-                </span>
-                <span className="mt-1 block text-xs text-ink-muted">
-                  {option.desc}
-                </span>
-              </label>
-            );
-          })}
-        </div>
-
-        <FieldLabel
-          htmlFor="kit-discount-value"
-          label={
-            discountMode === "porcentaje"
-              ? "Descuento del kit en porcentaje (%)"
-              : "Descuento fijo del kit en USD ($)"
-          }
-          hint="Coloca 0 si no deseas aplicar descuento actualmente"
-        >
-          <Input
-            id="kit-discount-value"
-            type="number"
-            min="0"
-            max={discountMode === "porcentaje" ? "100" : undefined}
-            step="0.01"
-            required
-            value={discountValueInput}
-            onChange={(e) => {
-              setDiscountValueInput(e.target.value);
-              onDirty();
-            }}
-          />
-        </FieldLabel>
       </section>
 
       <section className="space-y-2 border-t border-border pt-4">
@@ -400,10 +328,13 @@ function KitPricingFormInner({
 
       <div className="rounded-[var(--radius-control)] border border-border bg-surface-muted px-3.5 py-3 text-xs text-ink-muted space-y-1">
         <p className="font-semibold text-ink">
-          Simulación sobre un Kit Solar de ejemplo (6 paneles + inversor + batería = {formatCurrency(previewTotals.subtotal)}):
+          Simulación sobre un Kit Solar de ejemplo (6 paneles + inversor + batería = {formatCurrency(previewTotals.subtotal)} minorista):
         </p>
         <p className="tabular-nums">
-          Descuento kit: <strong className="text-success-fg">-{formatCurrency(previewTotals.discount)}</strong> · Montaje (6 paneles): <strong className="text-ink">+{formatCurrency(previewTotals.montajeCost)}</strong> · Garantía (5%): <strong className="text-ink">+{formatCurrency(previewTotals.garantiaCost)}</strong> → Total final:{" "}
+          Ahorro mayorista ({formatPercentage(previewTotals.discountPercentage)}):{" "}
+          <strong className="text-success-fg">-{formatCurrency(previewTotals.discount)}</strong> · Montaje (6 paneles):{" "}
+          <strong className="text-ink">+{formatCurrency(previewTotals.montajeCost)}</strong> · Garantía (5%):{" "}
+          <strong className="text-ink">+{formatCurrency(previewTotals.garantiaCost)}</strong> → Total final:{" "}
           <strong className="text-ink">{formatCurrency(previewTotals.total)}</strong>
         </p>
       </div>

@@ -244,8 +244,6 @@ describe("SolarKit Convex backend", () => {
       t.mutation(api.settings.updateKitPricing, {
         montajeTiers: [{ maxPanels: 8, price: 200 }],
         montajeOverflowPrice: 350,
-        discountMode: "porcentaje",
-        discountValue: 5,
       }),
     ).rejects.toThrow();
     await expect(t.query(api.products.listAll, {})).rejects.toThrow();
@@ -258,8 +256,6 @@ describe("SolarKit Convex backend", () => {
       client.asUser.mutation(api.settings.updateKitPricing, {
         montajeTiers: [{ maxPanels: 8, price: 200 }],
         montajeOverflowPrice: 350,
-        discountMode: "porcentaje",
-        discountValue: 5,
       }),
     ).rejects.toThrow();
     await expect(client.asUser.query(api.products.listAll, {})).rejects.toThrow();
@@ -358,24 +354,18 @@ describe("SolarKit Convex backend", () => {
     await expect(
       admin.asUser.mutation(api.settings.updateKitPricing, {
         montajeTiers: [{ maxPanels: 8, price: 200 }],
-        montajeOverflowPrice: 350,
-        discountMode: "porcentaje",
-        discountValue: 150,
+        montajeOverflowPrice: -10,
       }),
     ).rejects.toThrow();
 
     await admin.asUser.mutation(api.settings.updateKitPricing, {
       montajeTiers: [{ maxPanels: 8, price: 200 }],
       montajeOverflowPrice: 350,
-      discountMode: "porcentaje",
-      discountValue: 10,
     });
     expect(await t.query(api.settings.getKitPricing, {})).toEqual({
       key: "kitPricing",
       montajeTiers: [{ maxPanels: 8, price: 200 }],
       montajeOverflowPrice: 350,
-      discountMode: "porcentaje",
-      discountValue: 10,
     });
 
     // Admin can create a custom category without wattage (e.g. Estructuras)
@@ -453,11 +443,35 @@ describe("SolarKit Convex backend", () => {
       type: "panel",
       wattage: 550,
       price: 200,
+      wholesalePrice: 180,
       stock: 10,
       description: "Panel monocristalino",
       photos: [],
       active: true,
     });
+
+    // Rejects wholesalePrice higher than retail price on create and update
+    await expect(
+      admin.asUser.mutation(api.products.create, {
+        name: "Panel Inválido",
+        brand: "JA Solar",
+        type: "panel",
+        wattage: 550,
+        price: 200,
+        wholesalePrice: 220,
+        stock: 5,
+        description: "Mayorista mayor que minorista",
+        photos: [],
+        active: true,
+      }),
+    ).rejects.toThrow(/mayorista no puede ser mayor/i);
+
+    await expect(
+      admin.asUser.mutation(api.products.update, {
+        productId: panel!._id,
+        wholesalePrice: 250,
+      }),
+    ).rejects.toThrow(/mayorista no puede ser mayor/i);
 
     const inverter220 = await admin.asUser.mutation(api.products.create, {
       name: "Inversor Growatt 5kW 220V",
@@ -465,6 +479,7 @@ describe("SolarKit Convex backend", () => {
       type: "inversor",
       wattage: 5000,
       price: 800,
+      wholesalePrice: 720,
       stock: 5,
       description: "Inversor 220V",
       photos: [],
@@ -479,6 +494,7 @@ describe("SolarKit Convex backend", () => {
       type: "bateria",
       wattage: 4800,
       price: 1000,
+      wholesalePrice: 900,
       stock: 5,
       description: "Batería litio",
       photos: [],
@@ -488,8 +504,6 @@ describe("SolarKit Convex backend", () => {
     await admin.asUser.mutation(api.settings.updateKitPricing, {
       montajeTiers: [{ maxPanels: 8, price: 200 }],
       montajeOverflowPrice: 350,
-      discountMode: "porcentaje",
-      discountValue: 10,
     });
 
     // Order blocked until profile is completed with address and houseVoltage
@@ -594,6 +608,7 @@ describe("SolarKit Convex backend", () => {
       isKit: true,
       subtotal: 2600,
       discount: 260,
+      discountPercentage: 10,
       montaje: true,
       montajeCost: 200,
       garantia: true,

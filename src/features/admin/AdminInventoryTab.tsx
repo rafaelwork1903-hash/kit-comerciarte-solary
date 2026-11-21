@@ -213,8 +213,13 @@ export function AdminInventoryTab() {
                         ? `${formatCompactWattage(product.wattage)} · `
                         : "Sin wataje · "}
                       {inverterVoltage ? `${inverterVoltage} · ` : ""}
+                      Minorista:{" "}
                       <strong className="text-ink">
                         {formatCurrency(product.price)}
+                      </strong>{" "}
+                      · Mayorista (Kit):{" "}
+                      <strong className="text-ink">
+                        {formatCurrency(product.wholesalePrice ?? product.price)}
                       </strong>{" "}
                       · Stock:{" "}
                       <strong

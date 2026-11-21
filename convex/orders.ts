@@ -8,6 +8,7 @@ import {
   calculateOrderTotals,
   findVoltageConflicts,
   type InverterVoltage,
+  type PricedKitItem,
 } from "./lib/pricing";
 import { vActiveOrderStatus, vOrderStatus } from "./schema";
 
@@ -115,6 +116,7 @@ export const create = mutation({
       type: string;
       wattage: number;
     }> = [];
+    const pricingItems: PricedKitItem[] = [];
     const voltageInspectionItems: Array<{
       name: string;
       type: string;
@@ -151,6 +153,13 @@ export const create = mutation({
         type: product.type,
         wattage: product.wattage,
       });
+      pricingItems.push({
+        qty,
+        unitPrice: product.price,
+        wholesalePrice: product.wholesalePrice,
+        type: product.type,
+        wattage: product.wattage,
+      });
       voltageInspectionItems.push({
         name: product.name,
         type: product.type,
@@ -177,7 +186,7 @@ export const create = mutation({
     const pricing = await loadKitPricing(ctx);
 
     const totals = calculateOrderTotals({
-      items: resolvedItems,
+      items: pricingItems,
       montaje: args.montaje,
       garantia: args.garantia === true,
       pricing,
@@ -197,6 +206,7 @@ export const create = mutation({
       garantia: totals.garantiaApplied,
       garantiaCost: totals.garantiaCost,
       discount: totals.discount,
+      discountPercentage: totals.discountPercentage,
       isKit: totals.isKit,
       subtotal: totals.subtotal,
       total: totals.total,

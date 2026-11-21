@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   buildVoltageConflictMessage,
-  calculateKitDiscount,
   calculateMontajeCost,
   calculateOrderTotals,
   findVoltageConflicts,
   isKitComposition,
+  resolveWholesaleUnitPrice,
   roundCurrency,
   type KitPricing,
 } from "./pricing";
@@ -16,8 +16,6 @@ const samplePricing: KitPricing = {
     { maxPanels: 8, price: 200 },
   ],
   montajeOverflowPrice: 350,
-  discountMode: "porcentaje",
-  discountValue: 10,
 };
 
 describe("pricing, kit detection and voltage compatibility", () => {
@@ -52,11 +50,23 @@ describe("pricing, kit detection and voltage compatibility", () => {
     expect(calculateMontajeCost(4, null)).toBe(0);
   });
 
-  it("ignores montaje, discount and warranty when the order is not a full kit", () => {
+  it("ignores montaje, wholesale discount and warranty when the order is not a full kit", () => {
     const result = calculateOrderTotals({
       items: [
-        { type: "panel", qty: 4, unitPrice: 150, wattage: 550 },
-        { type: "inversor", qty: 1, unitPrice: 600, wattage: 5000 },
+        {
+          type: "panel",
+          qty: 4,
+          unitPrice: 150,
+          wholesalePrice: 130,
+          wattage: 550,
+        },
+        {
+          type: "inversor",
+          qty: 1,
+          unitPrice: 600,
+          wholesalePrice: 520,
+          wattage: 5000,
+        },
       ],
       montaje: true,
       garantia: true,
@@ -66,6 +76,7 @@ describe("pricing, kit detection and voltage compatibility", () => {
     expect(result).toEqual({
       subtotal: 1200,
       discount: 0,
+      discountPercentage: 0,
       montajeCost: 0,
       garantiaCost: 0,
       total: 1200,
@@ -76,16 +87,35 @@ describe("pricing, kit detection and voltage compatibility", () => {
     });
   });
 
-  it("applies kit discount, panel-tiered montaje and 5% warranty on kits", () => {
-    // 6 panels ($900) + 1 inverter ($700) + 1 battery ($1000) = $2600 subtotal
-    // 10% kit discount = $260 -> $2340 net equipment
+  it("applies automatic wholesale discount, percentage, panel-tiered montaje and 5% warranty on kits", () => {
+    // Retail: 6 panels ($900) + 1 inverter ($700) + 1 battery ($1000) = $2600 subtotal
+    // Wholesale: 6 panels ($810) + 1 inverter ($630) + 1 battery ($900) = $2340 net equipment
+    // Savings: $260 (10% of $2600)
     // 6 panels falls in maxPanels=8 tier -> $200 montaje -> $2540 before warranty
     // 5% warranty on $2540 = $127 -> total $2667
     const result = calculateOrderTotals({
       items: [
-        { type: "panel", qty: 6, unitPrice: 150, wattage: 550 },
-        { type: "inversor", qty: 1, unitPrice: 700, wattage: 5000 },
-        { type: "bateria", qty: 1, unitPrice: 1000, wattage: 4800 },
+        {
+          type: "panel",
+          qty: 6,
+          unitPrice: 150,
+          wholesalePrice: 135,
+          wattage: 550,
+        },
+        {
+          type: "inversor",
+          qty: 1,
+          unitPrice: 700,
+          wholesalePrice: 630,
+          wattage: 5000,
+        },
+        {
+          type: "bateria",
+          qty: 1,
+          unitPrice: 1000,
+          wholesalePrice: 900,
+          wattage: 4800,
+        },
       ],
       montaje: true,
       garantia: true,
@@ -95,6 +125,7 @@ describe("pricing, kit detection and voltage compatibility", () => {
     expect(result).toEqual({
       subtotal: 2600,
       discount: 260,
+      discountPercentage: 10,
       montajeCost: 200,
       garantiaCost: 127,
       total: 2667,
@@ -105,32 +136,30 @@ describe("pricing, kit detection and voltage compatibility", () => {
     });
   });
 
-  it("does not enable warranty if montaje is not selected even on a kit", () => {
-    const fixedDiscountPricing: KitPricing = {
-      ...samplePricing,
-      discountMode: "fijo",
-      discountValue: 150,
-    };
-
+  it("does not enable warranty if montaje is not selected and falls back to retail when wholesalePrice is omitted", () => {
     const result = calculateOrderTotals({
       items: [
-        { type: "panel", qty: 2, unitPrice: 150 },
-        { type: "inversor", qty: 1, unitPrice: 500 },
+        { type: "panel", qty: 2, unitPrice: 150, wholesalePrice: 125 },
+        { type: "inversor", qty: 1, unitPrice: 500, wholesalePrice: 400 },
         { type: "bateria", qty: 1, unitPrice: 800 },
       ],
       montaje: false,
       garantia: true,
-      pricing: fixedDiscountPricing,
+      pricing: samplePricing,
     });
 
     expect(result.isKit).toBe(true);
     expect(result.subtotal).toBe(1600);
+    // Savings: 2*(150-125) + 1*(500-400) = 50 + 100 = 150 (9.38% of 1600)
     expect(result.discount).toBe(150);
+    expect(result.discountPercentage).toBe(9.38);
     expect(result.montajeCost).toBe(0);
     expect(result.garantiaCost).toBe(0);
     expect(result.garantiaApplied).toBe(false);
     expect(result.total).toBe(1450);
-    expect(calculateKitDiscount(100, fixedDiscountPricing)).toBe(100);
+    expect(
+      resolveWholesaleUnitPrice({ unitPrice: 100, wholesalePrice: 130 }),
+    ).toBe(100);
   });
 
   it("blocks 220V-only inverters on 110V homes with specific input/output reasons", () => {

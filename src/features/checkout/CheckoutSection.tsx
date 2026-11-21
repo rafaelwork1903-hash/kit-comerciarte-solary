@@ -212,6 +212,7 @@ export function CheckoutSection({
       isKit: summary.isKit,
       subtotal: summary.subtotal,
       discount: summary.discount,
+      discountPercentage: summary.discountPercentage,
       montajeCost: summary.montajeCost,
       garantiaCost: summary.garantiaCost,
       total: summary.total,

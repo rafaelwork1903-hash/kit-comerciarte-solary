@@ -72,6 +72,37 @@ export function formatCurrency(amount: number): string {
   return currencyFormatter.format(amount);
 }
 
+/**
+ * Format a percentage value cleanly without trailing `.00` noise (e.g. `10%`, `12.5%`).
+ */
+export function formatPercentage(percentage: number): string {
+  const rounded = Math.round((percentage + Number.EPSILON) * 100) / 100;
+  return `${Number(rounded.toFixed(2))}%`;
+}
+
+/**
+ * Resolve the kit savings percentage from an order or summary record,
+ * computing it from `discount / subtotal` when `discountPercentage` was not stored.
+ */
+export function resolveDiscountPercentage(params: {
+  subtotal: number;
+  discount?: number;
+  discountPercentage?: number;
+}): number {
+  if (
+    params.discountPercentage !== undefined &&
+    Number.isFinite(params.discountPercentage) &&
+    params.discountPercentage > 0
+  ) {
+    return params.discountPercentage;
+  }
+  const discount = params.discount ?? 0;
+  if (params.subtotal <= 0 || discount <= 0) {
+    return 0;
+  }
+  return Math.round(((discount / params.subtotal) + Number.EPSILON) * 10000) / 100;
+}
+
 export function formatInteger(value: number): string {
   return numberFormatter.format(value);
 }

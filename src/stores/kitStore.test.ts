@@ -23,8 +23,6 @@ function makeProduct(overrides: Partial<Product> = {}): Product {
 const samplePricing: KitPricing = {
   montajeTiers: [{ maxPanels: 8, price: 200 }],
   montajeOverflowPrice: 350,
-  discountMode: "porcentaje",
-  discountValue: 10,
 };
 
 describe("kitStore & calculateKitSummary", () => {
@@ -33,11 +31,12 @@ describe("kitStore & calculateKitSummary", () => {
     useKitStore.getState().clearKit();
   });
 
-  it("identifies a solar kit and calculates discount, panel-tiered montaje and 5% warranty", () => {
+  it("identifies a solar kit and calculates automatic wholesale discount, panel-tiered montaje and 5% warranty", () => {
     const panel = makeProduct({
       _id: "p1" as ProductId,
       wattage: 550,
       price: 150,
+      wholesalePrice: 135,
     });
     const inverter = makeProduct({
       _id: "p2" as ProductId,
@@ -45,6 +44,7 @@ describe("kitStore & calculateKitSummary", () => {
       type: "inversor",
       wattage: 5000,
       price: 700,
+      wholesalePrice: 630,
     });
     const battery = makeProduct({
       _id: "p3" as ProductId,
@@ -52,9 +52,10 @@ describe("kitStore & calculateKitSummary", () => {
       type: "bateria",
       wattage: 4800,
       price: 1000,
+      wholesalePrice: 900,
     });
 
-    // Partial order (not a kit): montaje and discount do not apply
+    // Partial order (not a kit): montaje and wholesale discount do not apply
     const nonKitItems = [
       { product: panel, qty: 2 },
       { product: inverter, qty: 1 },
@@ -72,6 +73,7 @@ describe("kitStore & calculateKitSummary", () => {
       panelCount: 2,
       subtotal: 1000,
       discount: 0,
+      discountPercentage: 0,
       montajeCost: 0,
       garantiaCost: 0,
       montajeApplied: false,
@@ -79,8 +81,8 @@ describe("kitStore & calculateKitSummary", () => {
       total: 1000,
     });
 
-    // Complete kit (4 panels = $600 + inverter $700 + battery $1000 = $2300)
-    // 10% discount = $230 -> $2070
+    // Complete kit (4 panels = $600 + inverter $700 + battery $1000 = $2300 retail)
+    // Wholesale: 4*$135 ($540) + $630 + $900 = $2070 -> $230 savings (10%)
     // Montaje (4 panels <= 8) = $200 -> $2270
     // Warranty (5% of $2270) = $113.50 -> Total $2383.50
     const kitItems = [
@@ -101,6 +103,7 @@ describe("kitStore & calculateKitSummary", () => {
       panelCount: 4,
       subtotal: 2300,
       discount: 230,
+      discountPercentage: 10,
       montajeCost: 200,
       garantiaCost: 113.5,
       montajeApplied: true,

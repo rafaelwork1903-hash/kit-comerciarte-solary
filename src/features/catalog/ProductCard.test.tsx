@@ -26,8 +26,8 @@ describe("ProductCard", () => {
     cleanup();
   });
 
-  it("renders specs, stock badge, expandable description, and triggers onAdd", () => {
-    const product = makeProduct();
+  it("renders specs, stock badge, expandable description, never displays wholesalePrice, and triggers onAdd", () => {
+    const product = makeProduct({ price: 165, wholesalePrice: 145 });
     const onAdd = vi.fn();
     const onSetQuantity = vi.fn();
 
@@ -44,6 +44,7 @@ describe("ProductCard", () => {
     expect(screen.getByText("Últimas 3")).toBeTruthy();
     expect(screen.getByText("550 W")).toBeTruthy();
     expect(screen.getByText("$165.00")).toBeTruthy();
+    expect(screen.queryByText(/\$145\.00/)).toBeNull();
 
     fireEvent.click(screen.getByText("Ver especificaciones"));
     expect(

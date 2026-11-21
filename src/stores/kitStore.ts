@@ -46,6 +46,7 @@ export function calculateKitSummary(
     items: items.map((entry) => ({
       qty: entry.qty,
       unitPrice: entry.product.price,
+      wholesalePrice: entry.product.wholesalePrice,
       wattage: entry.product.wattage,
       type: entry.product.type,
     })),

@@ -11,6 +11,7 @@ type SeedProduct = {
   type: ProductType;
   wattage: number;
   price: number;
+  wholesalePrice: number;
   stock: number;
   description: string;
   photos: string[];
@@ -26,6 +27,7 @@ const INITIAL_PRODUCTS: SeedProduct[] = [
     type: "panel",
     wattage: 550,
     price: 165,
+    wholesalePrice: 145,
     stock: 24,
     description:
       "Módulo fotovoltaico monocristalino PERC de alta eficiencia para sistemas residenciales y comerciales.",
@@ -38,6 +40,7 @@ const INITIAL_PRODUCTS: SeedProduct[] = [
     type: "panel",
     wattage: 450,
     price: 140,
+    wholesalePrice: 122,
     stock: 18,
     description:
       "Panel bifacial de media celda con mayor captación en cubiertas claras.",
@@ -50,6 +53,7 @@ const INITIAL_PRODUCTS: SeedProduct[] = [
     type: "inversor",
     wattage: 5000,
     price: 780,
+    wholesalePrice: 690,
     stock: 6,
     description:
       "Inversor híbrido onda pura con cargador MPPT integrado y soporte de baterías LiFePO4.",
@@ -64,6 +68,7 @@ const INITIAL_PRODUCTS: SeedProduct[] = [
     type: "bateria",
     wattage: 4800,
     price: 1150,
+    wholesalePrice: 1020,
     stock: 8,
     description:
       "Módulo de almacenamiento de litio ferrofosfato con más de 6000 ciclos de vida útil.",
@@ -76,6 +81,7 @@ const INITIAL_PRODUCTS: SeedProduct[] = [
     type: "controlador",
     wattage: 1500,
     price: 290,
+    wholesalePrice: 255,
     stock: 10,
     description:
       "Regulador solar MPPT de seguimiento ultrarrápido para sistemas de 12V/24V/48V.",
@@ -88,6 +94,7 @@ const INITIAL_PRODUCTS: SeedProduct[] = [
     type: "accesorio",
     wattage: 0,
     price: 45,
+    wholesalePrice: 38,
     stock: 35,
     description:
       "Par de cables solares fotovoltaicos de 6mm² con conectores MC4 certificados IP68.",
