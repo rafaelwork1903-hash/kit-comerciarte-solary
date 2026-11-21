@@ -40,7 +40,7 @@ describe("ComerciArte SolarKit branding in TopHeader & AuthSection", () => {
     mockUser = null;
   });
 
-  it("renders official ComerciArte logo SVG and ComerciArte SolarKit brand title in TopHeader", () => {
+  it("renders real /icons/icon.svg emblem, brand title, and pending orders badge in TopHeader", () => {
     const { container } = render(
       <MemoryRouter>
         <TopHeader isOnline={true} pendingCount={2} />
@@ -48,13 +48,18 @@ describe("ComerciArte SolarKit branding in TopHeader & AuthSection", () => {
     );
 
     expect(screen.getByText("ComerciArte SolarKit")).toBeTruthy();
+    const emblemImg = container.querySelector('img[src="/icons/icon.svg"]');
+    expect(emblemImg).toBeTruthy();
+    expect(emblemImg?.getAttribute("aria-hidden")).toBe("true");
+    expect(emblemImg?.getAttribute("alt")).toBe("");
     expect(
-      container.querySelector('[data-logo-src="/brand/logo.svg"]'),
+      screen.getByRole("link", { name: "Mis pedidos (2 pendientes)" }),
     ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Mi cuenta" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /^Admin$/i })).toBeNull();
   });
 
-  it("shows Admin navigation link when signed-in user has admin role", () => {
+  it("renders accessible Admin and Account links when signed-in user has admin role", () => {
     mockUser = {
       _id: "u_admin" as UserId,
       _creationTime: 1,
@@ -66,24 +71,27 @@ describe("ComerciArte SolarKit branding in TopHeader & AuthSection", () => {
 
     render(
       <MemoryRouter>
-        <TopHeader isOnline={true} pendingCount={0} />
+        <TopHeader isOnline={false} pendingCount={0} />
       </MemoryRouter>,
     );
 
     expect(screen.getByRole("link", { name: /^Admin$/i })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Mi cuenta (Rafael Admin)" }),
+    ).toBeTruthy();
     expect(screen.getByText("Rafael")).toBeTruthy();
+    expect(screen.getByText("Sin conexión")).toBeTruthy();
   });
 
-  it("renders full ComerciArte lockup SVG and default ComerciArte SolarKit title in AuthSection", () => {
+  it("renders real /brand/logo.svg lockup and default ComerciArte SolarKit title in AuthSection", () => {
     render(
       <MemoryRouter>
         <AuthSection />
       </MemoryRouter>,
     );
 
-    expect(
-      screen.getByRole("img", { name: /Logo de ComerciArte SolarKit/i }),
-    ).toBeTruthy();
+    const logoImg = screen.getByRole("img", { name: "ComerciArte SolarKit" });
+    expect(logoImg.getAttribute("src")).toBe("/brand/logo.svg");
     expect(
       screen.getByText("Inicia sesión en ComerciArte SolarKit"),
     ).toBeTruthy();

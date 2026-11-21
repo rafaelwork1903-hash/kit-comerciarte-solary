@@ -36,11 +36,6 @@ export default defineConfig({
             purpose: "any maskable",
           },
           {
-            src: "/brand/logo.svg",
-            sizes: "any",
-            type: "image/svg+xml",
-          },
-          {
             src: "/icons/icon.svg",
             sizes: "any",
             type: "image/svg+xml",

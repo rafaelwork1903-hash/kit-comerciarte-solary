@@ -69,7 +69,7 @@ export function ProfilePage() {
             />
           ) : (
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-info-bg text-info-fg font-bold shrink-0">
-              {(user.name || user.email || "S").charAt(0).toUpperCase()}
+              {(user.name || user.email || "C").charAt(0).toUpperCase()}
             </div>
           )}
           <div className="min-w-0">

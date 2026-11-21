@@ -54,7 +54,7 @@ Los agentes ejecutan estos comandos y corrigen los fallos antes de dar por termi
 1. **Invocar la skill `impeccable` con la herramienta `skill` al inicio de CUALQUIER tarea que toque frontend**, sin esperar a que el humano la nombre. Si la tarea toca UI, la skill se carga primero y sus directivas mandan.
 2. Un "frontend" aquí es todo lo que el usuario ve o toca: componentes React, páginas, layout, estilos, Tailwind, tokens, copy de interfaz, estados vacíos/error/carga, formularios, accesibilidad, responsive, animaciones, iconos y la PWA. **Si hay duda, se carga la skill.**
 3. En cada sesión, la skill corre su Setup (`.dsh/skills/impeccable/scripts/impeccable context`) una sola vez; seguir sus directivas y no repetirlo. Resolver el comando que corresponda (`init`, `document`, `critique`, `audit`, `polish`, `bolder`, `extract`, `harden`…) desde la tabla de comandos de la skill.
-4. La skill decide el **modo** de la superficie (Persuade / Operate / Read / Experience). En SolarKit: catálogo y kit del cliente = **Operate**; panel admin = **Operate**. La expresión vive en el detalle preciso, no en el adorno.
+4. La skill decide el **modo** de la superficie (Persuade / Operate / Read / Experience). En ComerciArte SolarKit: catálogo y kit del cliente = **Operate**; panel admin = **Operate**. La expresión vive en el detalle preciso, no en el adorno.
 5. **Ninguna tarea de UI se da por terminada** sin la pasada de `critique`/`audit` de la skill sobre lo implementado, y sin el detector si el hook automático no está activo:
    `.dsh/skills/impeccable/scripts/impeccable detect --json <archivos cambiados>`
 6. Si la skill no carga o su motor falla, **detenerse y avisar** en vez de improvisar diseño, y anotarlo en `MEMORY.md`. Nunca sustituirla por criterio propio.
@@ -130,7 +130,8 @@ src/
   features/admin/      # Panel admin (ruta /admin protegida por rol)
   components/ui/
   hooks/               # useOnlineStatus, useOfflineQueue
-public/icons/          # Iconos PWA
+public/brand/          # Logo oficial de empresa (logo.svg + guía)
+public/icons/          # Isotipo 1:1 (icon.svg) e iconos PNG PWA (192/512)
 ```
 
 ## 11. Esquema BD (convex/schema.ts)
@@ -153,7 +154,7 @@ Convex Auth con proveedor Google OAuth. Cliente: botón "Continuar con Google". 
 Compila sin errores (`npm run build`) · lint y tests en verde · dependencias sin majors atrasados conocidos (sección 3) · respeta la sección 5 (arquitectura) · la UI pasó por la skill `impeccable` (§4: cargada al inicio, tokens de `DESIGN.md`, `critique`/`audit` + detector en verde) · documentación viva (`DESIGN.md`, `PRODUCT.md`, `AGENTS.md`) sincronizada si cambió el alcance o diseño · commit pusheado · `MEMORY.md` actualizado · anotado en `MEMORY.md` si el humano debe correr algún comando.
 
 ## 15. Lecciones aprendidas y errores prohibidos (revisión continua)
-Reglas derivadas de errores reales detectados al auditar `TASK-01` y `TASK-02`. Cumplirlas desde el primer intento para evitar retrabajo:
+Reglas derivadas de errores reales detectados al auditar `TASK-01`, `TASK-02` y `TASK-03`. Cumplirlas desde el primer intento para evitar retrabajo:
 
 1. **Fuente única de cálculo — PROHIBIDO duplicar fórmulas en UI o scripts:**
    - *Error cometido:* reescribir fórmulas de `discountPercentage`, `netEquipmentSubtotal = subtotal - discount`, `montajePreviewCost` y `garantiaPreviewCost` en `KitSummaryPanel.tsx`, `src/lib/format.ts` y `scripts/export-data.ts` (incluso con diferencias sutiles de redondeo con `Number.EPSILON`).
@@ -171,7 +172,16 @@ Reglas derivadas de errores reales detectados al auditar `TASK-01` y `TASK-02`. 
    - *Error cometido:* `FieldLabel` colocaba `hint` al costado del `<label>` (desalineando inputs en grillas de 2 columnas con hints largos), faltaba `tabular-nums` en inputs numéricos, el recibo de checkout y el dock móvil no mostraban el ahorro del kit, y `MyOrdersPage` ocultaba el ahorro en texto gris sin tokens `success-bg`/`success-fg` ni montos de montaje/garantía en pedidos en cola.
    - *Regla:* verificar consistencia entre todas las vistas donde aparece un mismo dato (catálogo, kit, dock móvil, recibo checkout, pedidos en cola, pedidos confirmados, panel admin), poner `hint` debajo del input, usar `tabular-nums` en toda cifra/input numérico y respetar el emparejamiento de tokens de `DESIGN.md` (nunca mezclar `text-success-fg` sobre `bg-warning-bg`).
 6. **Cobertura real de pruebas — PROHIBIDO marcar una tarea hecha sin probar cada criterio de aceptación y cada archivo UI tocado:**
-   - *Error cometido:* omitir tests para vistas modificadas o creadas (`AdminProductForm`, `AdminInventoryTab`, `AdminPage`), no actualizar `AdminOrdersTab.test.tsx` ni `MyOrdersPage.test.tsx` al cambiar la UI, y dejar sin probar casos borde críticos (`wholesalePrice < 0`, bajar `price` debajo de `wholesalePrice`, pedidos legados/históricos, cálculo offline de 7% montaje).
-   - *Regla:* revisar la lista de tests y criterios de aceptación de `TASKS.md` línea por línea y añadir pruebas explícitas para el caso feliz, el caso histórico/legado, el rechazo de validación y el flujo offline.
+   - *Error cometido:* omitir tests para vistas modificadas o creadas (`AdminProductForm`, `AdminInventoryTab`, `AdminPage`, `ProfilePage`), no actualizar `AdminOrdersTab.test.tsx` ni `MyOrdersPage.test.tsx` al cambiar la UI, verificar atributos falsos (`data-logo-src`) en lugar del recurso real, y dejar sin probar casos borde críticos (`wholesalePrice < 0`, bajar `price` debajo de `wholesalePrice`, pedidos legados/históricos, cálculo offline de 7% montaje).
+   - *Regla:* revisar cada criterio de aceptación línea por línea y añadir pruebas reales que validen los elementos efectivos (`img[src]`, roles accesibles, caso feliz, caso histórico/legado, rechazo de validación y flujo offline).
 7. **Archivos generados (`convex/_generated/`):**
    - Dado que `npx convex dev` está prohibido para agentes (§9.4), si una tarea elimina un módulo de `convex/`, actualizar únicamente los imports rotos en `convex/_generated/api.d.ts` para mantener `tsc` en verde y anotar `npx convex dev --once` en `MEMORY.md` bajo `⚠️ NECESITA HUMANO:`.
+8. **Activos reales de marca y limpieza en `public/` — PROHIBIDO duplicar `<path>` SVG inline ni simular atributos:**
+   - *Error cometido:* copiar 35+ líneas de `<path>` SVG inline dentro de `BrandLogo.tsx`, simular su carga con `data-logo-src="/brand/logo.svg"` sin leer nunca el archivo real (rompiendo la fuente única de verdad al reemplazar `public/brand/logo.svg`), dejar la copia duplicada con espacios `public/brand/Recurso 26.svg` (precacheadas ambas por Workbox) y crear un token CSS `--color-brand-accent` sin uso real tras corregir el componente.
+   - *Regla:* cargar los activos reales mediante `<img src="/brand/logo.svg" />` y `<img src="/icons/icon.svg" />` (usando el token semántico `--color-brand-plate` en modo oscuro cuando un SVG tiene trazos oscuros fijos), eliminar archivos originales duplicados o con espacios en `public/` y no dejar tokens CSS huérfanos en `src/index.css`.
+9. **Proporción 1:1 en favicon/PWA y regeneración de PNGs — PROHIBIDO usar un logo horizontal (5:1) como icono cuadrado ni dejar PNGs antiguos:**
+   - *Error cometido:* apuntar `<link rel="icon">` (`index.html`) y `manifest.icons` (`vite.config.ts`) al logotipo horizontal `858×170` (`/brand/logo.svg`), y dejar `public/icons/icon-192.png` y `public/icons/icon-512.png` con el icono anterior sin regenerarlos ni avisar en `MEMORY.md`.
+   - *Regla:* el favicon y `manifest.icons` deben usar exclusivamente activos cuadrados `1:1` (`/icons/icon.svg`, `icon-192.png`, `icon-512.png`), manteniendo `"brand/*.svg"` solo en `includeAssets` para precache offline. Al actualizar el isotipo, regenerar siempre `icon-192.png` y `icon-512.png` con margen seguro `maskable` e inspeccionarlos visualmente (o documentar la exportación pendiente bajo `⚠️ NECESITA HUMANO:` en `MEMORY.md`).
+10. **Presupuesto real de ancho móvil (`360px`) en encabezados y badges compactos:**
+    - *Error cometido:* ocultar solo la etiqueta `"Pedidos"` en móvil mientras `"Admin"` y `"Cuenta"` seguían mostrando texto en `TopHeader.tsx`, provocando desbordamiento para administradores y truncamiento severo de `"ComerciArte SolarKit"` a `360px`; duplicar el contador `pendingCount` en `ConnectionStatusPill` y `Pedidos` en móvil; y no prever que un `<span>` con `sr-only` dentro de un flex con `gap-1.5` desplaza visualmente el icono.
+    - *Regla:* calcular el ancho exacto a `360px` para cliente y admin (con y sin badges pendientes); usar enlaces de `44×44px` (`min-h-11 min-w-11`) icon-only con `aria-label` explícito por debajo de `sm:`, evitar badges redundantes en móvil y aplicar `gap` únicamente en breakpoints donde el texto sea visible.
