@@ -41,7 +41,10 @@ export function isSystemProductType(value: string): value is SystemProductType {
 /** A purchase containing all of these categories is treated as a solar kit. */
 export const KIT_REQUIRED_TYPES = ["panel", "inversor", "bateria"] as const;
 
-/** Warranty surcharge applied on top of the kit amount when montaje is chosen. */
+/** Installation/montaje surcharge applied on the net kit equipment total (7%). */
+export const MONTAJE_RATE = 0.07;
+
+/** Warranty surcharge applied on top of the kit amount when montaje is chosen (5%). */
 export const GARANTIA_RATE = 0.05;
 
 export type ActiveOrderStatus = "pendiente" | "atendido";
@@ -50,23 +53,6 @@ export type OrderStatus = ActiveOrderStatus | "cancelado";
 /** Inverter voltage spec: "dual" means it works on both 110 V and 220 V. */
 export type InverterVoltage = "110" | "220" | "dual";
 export type HouseVoltage = "110" | "220";
-
-export type MontajeTier = {
-  /** Applies when the kit has up to this many panels (inclusive). */
-  maxPanels: number;
-  price: number;
-};
-
-export type KitPricing = {
-  montajeTiers: MontajeTier[];
-  /** Flat montaje price when the panel count exceeds the last tier. */
-  montajeOverflowPrice: number;
-};
-
-export const DEFAULT_KIT_PRICING: KitPricing = {
-  montajeTiers: [{ maxPanels: 8, price: 200 }],
-  montajeOverflowPrice: 350,
-};
 
 export type PricedKitItem = {
   qty: number;
@@ -179,35 +165,69 @@ export function countPanels(
   );
 }
 
-export function sortMontajeTiers(tiers: MontajeTier[]): MontajeTier[] {
-  return [...tiers].sort((a, b) => a.maxPanels - b.maxPanels);
+/**
+ * Montaje installation fee for a solar kit: 7% of the net kit equipment total
+ * (at wholesale prices).
+ */
+export function calculateMontajeCost(netEquipmentSubtotal: number): number {
+  if (!Number.isFinite(netEquipmentSubtotal) || netEquipmentSubtotal <= 0) {
+    return 0;
+  }
+  return roundCurrency(netEquipmentSubtotal * MONTAJE_RATE);
 }
 
 /**
- * Montaje is offered only once the store configured at least one non-zero price.
+ * Extended warranty fee for a solar kit with installation: 5% of the kit + montaje amount.
  */
-export function isMontajeConfigured(pricing: KitPricing | null): boolean {
-  if (pricing === null) return false;
-  return (
-    pricing.montajeOverflowPrice > 0 ||
-    pricing.montajeTiers.some((tier) => tier.price > 0)
-  );
+export function calculateGarantiaCost(kitWithMontajeTotal: number): number {
+  if (!Number.isFinite(kitWithMontajeTotal) || kitWithMontajeTotal <= 0) {
+    return 0;
+  }
+  return roundCurrency(kitWithMontajeTotal * GARANTIA_RATE);
 }
 
 /**
- * Montaje price for a given panel count: the first tier whose `maxPanels`
- * covers the count, otherwise the overflow price.
+ * Preview montaje (7%) and warranty (5%) fees for a solar kit from its retail
+ * subtotal and wholesale discount. Single source of truth shared by
+ * `calculateOrderTotals` and UI preview controls.
  */
-export function calculateMontajeCost(
-  panelCount: number,
-  pricing: KitPricing | null,
-): number {
-  if (pricing === null || panelCount <= 0) return 0;
-  const tier = sortMontajeTiers(pricing.montajeTiers).find(
-    (candidate) => panelCount <= candidate.maxPanels,
+export function calculateKitExtrasPreview(
+  subtotal: number,
+  discount: number,
+): {
+  netEquipmentSubtotal: number;
+  montajeCost: number;
+  garantiaCost: number;
+} {
+  const netEquipmentSubtotal = roundCurrency(Math.max(0, subtotal - discount));
+  const montajeCost = calculateMontajeCost(netEquipmentSubtotal);
+  const garantiaCost = calculateGarantiaCost(netEquipmentSubtotal + montajeCost);
+  return {
+    netEquipmentSubtotal,
+    montajeCost,
+    garantiaCost,
+  };
+}
+
+/**
+ * True when an order's stored `montajeCost` matches the automatic 7% rate on
+ * its net equipment amount (`subtotal - discount`). Distinguishes current 7%
+ * orders from historical orders created under legacy flat or panel-tier fees.
+ */
+export function isCurrentMontajeRateOrder(order: {
+  subtotal: number;
+  discount?: number;
+  montaje: boolean;
+  montajeCost: number;
+}): boolean {
+  if (!order.montaje || !Number.isFinite(order.montajeCost)) {
+    return false;
+  }
+  const netEquipmentSubtotal = roundCurrency(
+    Math.max(0, order.subtotal - (order.discount ?? 0)),
   );
-  const price = tier ? tier.price : pricing.montajeOverflowPrice;
-  return roundCurrency(Math.max(0, price));
+  const expected = calculateMontajeCost(netEquipmentSubtotal);
+  return expected > 0 && Math.abs(order.montajeCost - expected) <= 0.01;
 }
 
 /**
@@ -215,16 +235,15 @@ export function calculateMontajeCost(
  * `bateria`), each item is priced at its wholesale unit price instead of retail,
  * yielding an automatic net savings (`discount`) and percentage (`discountPercentage`)
  * compared against the retail `subtotal`.
- * total = (subtotal − discount) + montaje + warranty, where
- * warranty = 5% × (subtotal − discount + montaje).
+ * Montaje adds 7% of the net wholesale kit total (`subtotal − discount`), and
+ * warranty adds 5% on top of `(subtotal − discount + montaje)` when montaje is included.
  */
 export function calculateOrderTotals(params: {
   items: PricedKitItem[];
   montaje: boolean;
   garantia?: boolean;
-  pricing: KitPricing | null;
 }): OrderTotals {
-  const { items, pricing } = params;
+  const { items } = params;
   const subtotal = roundCurrency(
     items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0),
   );
@@ -246,17 +265,14 @@ export function calculateOrderTotals(params: {
     ? calculateDiscountPercentage(subtotal, discount)
     : 0;
 
-  const netEquipmentSubtotal = roundCurrency(subtotal - discount);
-  const montajeApplied =
-    params.montaje && isKit && isMontajeConfigured(pricing);
-  const montajeCost = montajeApplied
-    ? calculateMontajeCost(panelCount, pricing)
-    : 0;
+  const extrasPreview = calculateKitExtrasPreview(subtotal, discount);
+  const montajeApplied = params.montaje && isKit;
+  const montajeCost = montajeApplied ? extrasPreview.montajeCost : 0;
   const garantiaApplied = montajeApplied && params.garantia === true;
-  const garantiaCost = garantiaApplied
-    ? roundCurrency((netEquipmentSubtotal + montajeCost) * GARANTIA_RATE)
-    : 0;
-  const total = roundCurrency(netEquipmentSubtotal + montajeCost + garantiaCost);
+  const garantiaCost = garantiaApplied ? extrasPreview.garantiaCost : 0;
+  const total = roundCurrency(
+    extrasPreview.netEquipmentSubtotal + montajeCost + garantiaCost,
+  );
 
   return {
     subtotal,
@@ -270,32 +286,6 @@ export function calculateOrderTotals(params: {
     montajeApplied,
     garantiaApplied,
   };
-}
-
-/**
- * Validate an admin pricing configuration. Returns a Spanish error message or null.
- */
-export function validateKitPricing(pricing: KitPricing): string | null {
-  const sorted = sortMontajeTiers(pricing.montajeTiers);
-  for (let index = 0; index < sorted.length; index += 1) {
-    const tier = sorted[index];
-    if (!Number.isInteger(tier.maxPanels) || tier.maxPanels < 1) {
-      return "Cada rango de montaje debe indicar una cantidad de paneles entera mayor a 0.";
-    }
-    if (index > 0 && tier.maxPanels === sorted[index - 1].maxPanels) {
-      return `Hay dos rangos de montaje para ${tier.maxPanels} paneles. Deja solo uno.`;
-    }
-    if (!Number.isFinite(tier.price) || tier.price < 0) {
-      return "El precio de cada rango de montaje debe ser mayor o igual a 0.";
-    }
-  }
-  if (
-    !Number.isFinite(pricing.montajeOverflowPrice) ||
-    pricing.montajeOverflowPrice < 0
-  ) {
-    return "El precio de montaje para kits grandes debe ser mayor o igual a 0.";
-  }
-  return null;
 }
 
 export type VoltageConflict = {

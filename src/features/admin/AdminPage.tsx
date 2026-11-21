@@ -1,14 +1,13 @@
 import { useState } from "react";
-import { ArrowLeft, Inbox, Package, ShieldAlert, Wrench } from "lucide-react";
+import { ArrowLeft, Inbox, Package, ShieldAlert } from "lucide-react";
 import { Link } from "react-router";
 import { Badge } from "@/components/ui";
 import { AuthSection } from "@/features/auth/AuthSection";
 import { useAllOrders, useAuthStatus, useCurrentUser } from "@/lib/data";
 import { AdminInventoryTab } from "./AdminInventoryTab";
-import { AdminMontajeTab } from "./AdminMontajeTab";
 import { AdminOrdersTab } from "./AdminOrdersTab";
 
-type AdminSection = "orders" | "inventory" | "montaje";
+type AdminSection = "orders" | "inventory";
 
 function AdminPendingBadge({ enabled }: { enabled: boolean }) {
   const { orders } = useAllOrders("pendiente", enabled);
@@ -88,7 +87,7 @@ export function AdminPage() {
             Administración de tienda
           </h1>
           <p className="text-sm text-ink-muted">
-            Bandeja de pedidos en tiempo real, inventario con categorías y tarifas de Kits Solares.
+            Bandeja de pedidos en tiempo real e inventario con precios minoristas, mayoristas para Kits Solares y categorías.
           </p>
         </div>
 
@@ -131,24 +130,10 @@ export function AdminPage() {
           <Package className="h-4 w-4" />
           <span>Inventario</span>
         </button>
-
-        <button
-          type="button"
-          onClick={() => setSection("montaje")}
-          className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[var(--radius-control)] px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${
-            section === "montaje"
-              ? "bg-action text-white"
-              : "bg-surface text-ink-muted border border-border-strong hover:bg-surface-muted hover:text-ink"
-          }`}
-        >
-          <Wrench className="h-4 w-4" />
-          <span>Montaje y Kits</span>
-        </button>
       </nav>
 
       {section === "orders" ? <AdminOrdersTab /> : null}
       {section === "inventory" ? <AdminInventoryTab /> : null}
-      {section === "montaje" ? <AdminMontajeTab /> : null}
     </div>
   );
 }

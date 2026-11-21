@@ -1,9 +1,5 @@
 import { internalMutation } from "./_generated/server";
-import {
-  DEFAULT_KIT_PRICING,
-  type InverterVoltage,
-  type ProductType,
-} from "./lib/pricing";
+import type { InverterVoltage, ProductType } from "./lib/pricing";
 
 type SeedProduct = {
   name: string;
@@ -104,38 +100,11 @@ const INITIAL_PRODUCTS: SeedProduct[] = [
 ];
 
 /**
- * Idempotent seed for default montaje setting and initial catalog products.
+ * Idempotent seed for initial catalog products.
  */
 export const seedCatalog = internalMutation({
   args: {},
   handler: async (ctx) => {
-    let insertedSettings = 0;
-    const existingMontaje = await ctx.db
-      .query("settings")
-      .withIndex("by_key", (q) => q.eq("key", "montaje"))
-      .unique();
-
-    if (existingMontaje === null) {
-      await ctx.db.insert("settings", {
-        key: "montaje",
-        mode: "fijo",
-        value: 150,
-      });
-      insertedSettings = 1;
-    }
-
-    const existingKitPricing = await ctx.db
-      .query("kitPricing")
-      .withIndex("by_key", (q) => q.eq("key", "kitPricing"))
-      .unique();
-
-    if (existingKitPricing === null) {
-      await ctx.db.insert("kitPricing", {
-        key: "kitPricing",
-        ...DEFAULT_KIT_PRICING,
-      });
-    }
-
     let insertedProducts = 0;
     const existingProducts = await ctx.db.query("products").collect();
     if (existingProducts.length === 0) {
@@ -160,7 +129,6 @@ export const seedCatalog = internalMutation({
     }
 
     return {
-      insertedSettings,
       insertedProducts,
     };
   },

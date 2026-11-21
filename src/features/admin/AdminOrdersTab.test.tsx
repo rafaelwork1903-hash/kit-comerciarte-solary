@@ -132,11 +132,12 @@ describe("AdminOrdersTab", () => {
         isKit: true,
         subtotal: 2400,
         discount: 240,
+        discountPercentage: 10,
         montaje: true,
-        montajeCost: 200,
+        montajeCost: 151.2,
         garantia: true,
-        garantiaCost: 118,
-        total: 2478,
+        garantiaCost: 115.56,
+        total: 2426.76,
         status: "pendiente",
         createdAt: 1_763_400_000_000,
         deliveryAddress: "Av. Libertad #88",
@@ -147,6 +148,55 @@ describe("AdminOrdersTab", () => {
           phone: "+5355112233",
           ci: "85010112345",
           address: "Av. Libertad #88",
+          houseVoltage: "220",
+        },
+      },
+      {
+        _id: "ord_legacy_tier" as OrderId,
+        _creationTime: 1_763_395_000_000,
+        userId: "u3" as UserId,
+        items: [
+          {
+            productId: "p1" as ProductId,
+            name: "Panel Histórico 550W",
+            qty: 4,
+            unitPrice: 150,
+            type: "panel",
+            wattage: 550,
+          },
+          {
+            productId: "i1" as ProductId,
+            name: "Inversor Histórico",
+            qty: 1,
+            unitPrice: 700,
+            type: "inversor",
+            wattage: 5000,
+          },
+          {
+            productId: "b1" as ProductId,
+            name: "Batería Histórica",
+            qty: 1,
+            unitPrice: 1000,
+            type: "bateria",
+            wattage: 4800,
+          },
+        ],
+        isKit: true,
+        subtotal: 2300,
+        discount: 230,
+        montaje: true,
+        montajeCost: 200,
+        garantia: false,
+        garantiaCost: 0,
+        total: 2270,
+        status: "atendido",
+        createdAt: 1_763_395_000_000,
+        customer: {
+          name: "Mario Histórico",
+          email: "mario@example.com",
+          phone: "+5355000000",
+          ci: "80010112345",
+          address: "Calle Histórica #1",
           houseVoltage: "220",
         },
       },
@@ -187,25 +237,29 @@ describe("AdminOrdersTab", () => {
 
     render(<AdminOrdersTab />);
 
-    // Only the kit order receives the "Kit solar" badge
-    expect(screen.getAllByText("Kit solar")).toHaveLength(1);
+    // Both kit orders receive the "Kit solar" badge (single accessory does not)
+    expect(screen.getAllByText("Kit solar")).toHaveLength(2);
 
     // Per-item wattage breakdown (4*550W = 2,200 W; 1*5000W = 5,000 W; 1*4800W = 4,800 W)
-    expect(screen.getByText(/2,200 W \(2.20 kW\)/)).toBeTruthy();
-    expect(screen.getByText(/5,000 W \(5 kW\)/)).toBeTruthy();
-    expect(screen.getByText(/4,800 W \(4.80 kW\)/)).toBeTruthy();
+    expect(screen.getAllByText(/2,200 W \(2.20 kW\)/)).toHaveLength(2);
+    expect(screen.getAllByText(/5,000 W \(5 kW\)/)).toHaveLength(2);
+    expect(screen.getAllByText(/4,800 W \(4.80 kW\)/)).toHaveLength(2);
 
     // Customer address and voltage visible
     expect(screen.getByText("Av. Libertad #88")).toBeTruthy();
-    expect(screen.getByText(/Vivienda: Posee 220 V/)).toBeTruthy();
+    expect(screen.getAllByText(/Vivienda: Posee 220 V/)).toHaveLength(2);
     expect(screen.getByText(/Vivienda: Solo 110 V/)).toBeTruthy();
 
-    // Discount (with percentage), montaje and 5% warranty visible
-    expect(screen.getByText("Descuento Kit Solar (10%)")).toBeTruthy();
+    // Current 7% kit order gets "(7%)" label; historical $200 tier order keeps neutral label
+    expect(screen.getAllByText("Descuento Kit Solar (10%)")).toHaveLength(2);
     expect(screen.getByText("-$240.00")).toBeTruthy();
+    expect(screen.getByText("Montaje profesional incluido (7%)")).toBeTruthy();
+    expect(screen.getByText("$151.20")).toBeTruthy();
+    expect(screen.getByText("$115.56")).toBeTruthy();
+    expect(screen.getByText("$2,426.76")).toBeTruthy();
+
+    expect(screen.getByText("Montaje profesional incluido")).toBeTruthy();
     expect(screen.getByText("$200.00")).toBeTruthy();
-    expect(screen.getByText("$118.00")).toBeTruthy();
-    expect(screen.getByText("$2,478.00")).toBeTruthy();
   });
 
   it("supports inline confirmation to cancel or remove active orders returning stock", async () => {

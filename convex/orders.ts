@@ -2,7 +2,6 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { requireAdmin, requireAuthUser } from "./lib/auth";
-import { loadKitPricing } from "./lib/kitPricingDb";
 import {
   buildVoltageConflictMessage,
   calculateOrderTotals,
@@ -43,7 +42,7 @@ async function restoreOrderStock(
 /**
  * Create a new order for the authenticated client with server-validated prices,
  * stock verification/decrement, voltage compatibility guard, kit detection,
- * kit discount, panel-tiered montaje, and 5% warranty calculation.
+ * automatic wholesale kit discount, 7% montaje, and 5% warranty calculation.
  */
 export const create = mutation({
   args: {
@@ -183,13 +182,10 @@ export const create = mutation({
       });
     }
 
-    const pricing = await loadKitPricing(ctx);
-
     const totals = calculateOrderTotals({
       items: pricingItems,
       montaje: args.montaje,
       garantia: args.garantia === true,
-      pricing,
     });
 
     for (const update of stockUpdates) {

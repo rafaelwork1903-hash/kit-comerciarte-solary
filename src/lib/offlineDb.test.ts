@@ -3,17 +3,14 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   SYSTEM_CATEGORIES,
-  type KitPricingConfig,
   type Product,
   type ProductId,
 } from "./data";
 import {
   loadCachedCategories,
-  loadCachedKitPricing,
   loadCachedProducts,
   resetOfflineDbForTests,
   saveCachedCategories,
-  saveCachedKitPricing,
   saveCachedProducts,
 } from "./offlineDb";
 
@@ -26,7 +23,7 @@ describe("offlineDb catalog snapshot cache", () => {
     await resetOfflineDbForTests();
   });
 
-  it("persists and reloads products, kit pricing and categories for offline catalog browsing", async () => {
+  it("persists and reloads products and categories for offline catalog browsing", async () => {
     const sampleProducts: Product[] = [
       {
         _id: "prod_a" as ProductId,
@@ -36,29 +33,22 @@ describe("offlineDb catalog snapshot cache", () => {
         type: "panel",
         wattage: 450,
         price: 140,
+        wholesalePrice: 122,
         stock: 18,
         description: "Alta captación",
         photos: [],
         active: true,
       },
     ];
-    const samplePricing: KitPricingConfig = {
-      key: "kitPricing",
-      montajeTiers: [{ maxPanels: 8, price: 200 }],
-      montajeOverflowPrice: 350,
-    };
 
     await saveCachedProducts(sampleProducts);
-    await saveCachedKitPricing(samplePricing);
     await saveCachedCategories(SYSTEM_CATEGORIES);
 
     const loadedProducts = await loadCachedProducts();
-    const loadedPricing = await loadCachedKitPricing();
     const loadedCategories = await loadCachedCategories();
 
     expect(loadedProducts?.products).toEqual(sampleProducts);
     expect(loadedProducts?.updatedAt).toBeGreaterThan(0);
-    expect(loadedPricing?.kitPricing).toEqual(samplePricing);
     expect(loadedCategories?.categories).toEqual(SYSTEM_CATEGORIES);
   });
 });

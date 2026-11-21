@@ -11,14 +11,7 @@ import {
 import { Badge, Button } from "@/components/ui";
 import { CheckoutSection } from "@/features/checkout/CheckoutSection";
 import type { EnqueueOrderDraft } from "@/hooks/useOfflineQueue";
-import {
-  calculateMontajeCost,
-  DEFAULT_KIT_PRICING,
-  GARANTIA_RATE,
-  isMontajeConfigured,
-  roundCurrency,
-  type KitPricingConfig,
-} from "@/lib/data";
+import { calculateKitExtrasPreview } from "@/lib/data";
 import {
   formatCompactWattage,
   formatCurrency,
@@ -30,13 +23,11 @@ import {
 import { calculateKitSummary, useKitStore } from "@/stores/kitStore";
 
 export function KitSummaryPanel({
-  kitPricing,
   isOnline,
   enqueueOrder,
   onOrderConfirmed,
   flat = false,
 }: {
-  kitPricing: KitPricingConfig | null;
   isOnline: boolean;
   enqueueOrder: (draft: EnqueueOrderDraft) => Promise<unknown>;
   onOrderConfirmed?: () => void;
@@ -51,22 +42,11 @@ export function KitSummaryPanel({
   const toggleGarantia = useKitStore((state) => state.toggleGarantia);
   const clearKit = useKitStore((state) => state.clearKit);
 
-  const effectivePricing = kitPricing ?? DEFAULT_KIT_PRICING;
-  const summary = calculateKitSummary(
-    items,
-    montaje,
-    garantia,
-    effectivePricing,
-  );
-  const canOfferMontaje =
-    summary.isKit && isMontajeConfigured(effectivePricing);
-  const montajePreviewCost = calculateMontajeCost(
-    summary.panelCount,
-    effectivePricing,
-  );
-  const garantiaPreviewCost = roundCurrency(
-    (summary.subtotal - summary.discount + montajePreviewCost) * GARANTIA_RATE,
-  );
+  const summary = calculateKitSummary(items, montaje, garantia);
+  const {
+    montajeCost: montajePreviewCost,
+    garantiaCost: garantiaPreviewCost,
+  } = calculateKitExtrasPreview(summary.subtotal, summary.discount);
 
   const wattageItems = items.filter((entry) => entry.product.wattage > 0);
 
@@ -115,7 +95,7 @@ export function KitSummaryPanel({
             Arma tu sistema paso a paso
           </p>
           <p className="text-xs text-ink-muted leading-relaxed">
-            Combina paneles, inversor y batería para formar un Kit Solar con descuento, montaje por cantidad de paneles y garantía.
+            Combina paneles, inversor y batería para formar un Kit Solar con ahorro mayorista automático, montaje (7%) y garantía (5%).
           </p>
         </div>
       ) : (
@@ -217,78 +197,75 @@ export function KitSummaryPanel({
           ) : null}
 
           {summary.isKit ? (
-            canOfferMontaje ? (
-              <div className="border-t border-border pt-3 space-y-2.5">
-                <label className="flex min-h-11 items-start justify-between gap-3 cursor-pointer">
-                  <span className="flex items-start gap-2.5">
-                    <Wrench className="h-4 w-4 text-action shrink-0 mt-0.5" />
-                    <span>
-                      <span className="block text-sm font-semibold text-ink">
-                        Incluir montaje e instalación
-                      </span>
-                      <span className="block text-xs text-ink-muted tabular-nums">
-                        Tarifa según {summary.panelCount}{" "}
-                        {summary.panelCount === 1 ? "panel" : "paneles"} en el kit
-                      </span>
+            <div className="border-t border-border pt-3 space-y-2.5">
+              <label className="flex min-h-11 items-start justify-between gap-3 cursor-pointer">
+                <span className="flex items-start gap-2.5">
+                  <Wrench className="h-4 w-4 text-action shrink-0 mt-0.5" />
+                  <span>
+                    <span className="block text-sm font-semibold text-ink">
+                      Incluir montaje e instalación (7%)
+                    </span>
+                    <span className="block text-xs text-ink-muted">
+                      Suma el 7% sobre el importe del kit
                     </span>
                   </span>
+                </span>
 
-                  <span className="flex items-center gap-2.5 shrink-0 pt-0.5">
-                    <span className="text-xs font-bold text-ink tabular-nums">
-                      +{formatCurrency(montajePreviewCost)}
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={summary.montajeApplied}
-                      onChange={(e) => toggleMontaje(e.target.checked)}
-                      className="h-5 w-5 rounded border-border-strong accent-action cursor-pointer"
-                    />
+                <span className="flex items-center gap-2.5 shrink-0 pt-0.5">
+                  <span className="text-xs font-bold text-ink tabular-nums">
+                    +{formatCurrency(montajePreviewCost)}
                   </span>
-                </label>
+                  <input
+                    type="checkbox"
+                    checked={summary.montajeApplied}
+                    onChange={(e) => toggleMontaje(e.target.checked)}
+                    className="h-5 w-5 rounded border-border-strong accent-action cursor-pointer"
+                  />
+                </span>
+              </label>
 
-                <label
-                  className={`flex min-h-11 items-start justify-between gap-3 ${
-                    summary.montajeApplied
-                      ? "cursor-pointer"
-                      : "opacity-60 cursor-not-allowed"
-                  }`}
-                >
-                  <span className="flex items-start gap-2.5">
-                    <ShieldCheck className="h-4 w-4 text-action shrink-0 mt-0.5" />
-                    <span>
-                      <span className="block text-sm font-semibold text-ink">
-                        Incluir garantía extendida (5%)
-                      </span>
-                      <span className="block text-xs text-ink-muted">
-                        {summary.montajeApplied
-                          ? "Suma el 5% sobre el importe del kit con montaje"
-                          : "Habilitada únicamente al seleccionar el montaje"}
-                      </span>
+              <label
+                className={`flex min-h-11 items-start justify-between gap-3 ${
+                  summary.montajeApplied
+                    ? "cursor-pointer"
+                    : "opacity-60 cursor-not-allowed"
+                }`}
+              >
+                <span className="flex items-start gap-2.5">
+                  <ShieldCheck className="h-4 w-4 text-action shrink-0 mt-0.5" />
+                  <span>
+                    <span className="block text-sm font-semibold text-ink">
+                      Incluir garantía extendida (5%)
+                    </span>
+                    <span className="block text-xs text-ink-muted">
+                      {summary.montajeApplied
+                        ? "Suma el 5% sobre el importe del kit con montaje"
+                        : "Habilitada únicamente al seleccionar el montaje"}
                     </span>
                   </span>
+                </span>
 
-                  <span className="flex items-center gap-2.5 shrink-0 pt-0.5">
-                    <span className="text-xs font-bold text-ink tabular-nums">
-                      +{formatCurrency(garantiaPreviewCost)}
-                    </span>
-                    <input
-                      type="checkbox"
-                      disabled={!summary.montajeApplied}
-                      checked={summary.garantiaApplied}
-                      onChange={(e) => toggleGarantia(e.target.checked)}
-                      className="h-5 w-5 rounded border-border-strong accent-action disabled:cursor-not-allowed cursor-pointer"
-                    />
+                <span className="flex items-center gap-2.5 shrink-0 pt-0.5">
+                  <span className="text-xs font-bold text-ink tabular-nums">
+                    +{formatCurrency(garantiaPreviewCost)}
                   </span>
-                </label>
-              </div>
-            ) : null
+                  <input
+                    type="checkbox"
+                    disabled={!summary.montajeApplied}
+                    checked={summary.garantiaApplied}
+                    onChange={(e) => toggleGarantia(e.target.checked)}
+                    className="h-5 w-5 rounded border-border-strong accent-action disabled:cursor-not-allowed cursor-pointer"
+                  />
+                </span>
+              </label>
+            </div>
           ) : (
             <div className="border-t border-border pt-3">
               <p className="rounded-[var(--radius-control)] border border-border bg-surface-muted px-3 py-2 text-xs text-ink-muted leading-relaxed">
                 Agrega al menos <strong>un panel</strong>,{" "}
                 <strong>un inversor</strong> y <strong>una batería</strong> para
                 que tu pedido sea un <strong>Kit solar</strong> con descuento,
-                opción de montaje y garantía.
+                opción de montaje (7%) y garantía (5%).
               </p>
             </div>
           )}
@@ -344,10 +321,7 @@ export function KitSummaryPanel({
             ) : null}
             {summary.montajeApplied ? (
               <div className="flex items-center justify-between text-ink-muted">
-                <dt className="tabular-nums">
-                  Montaje técnico ({summary.panelCount}{" "}
-                  {summary.panelCount === 1 ? "panel" : "paneles"})
-                </dt>
+                <dt>Montaje técnico (7%)</dt>
                 <dd className="font-medium text-ink tabular-nums">
                   {formatCurrency(summary.montajeCost)}
                 </dd>
@@ -375,7 +349,6 @@ export function KitSummaryPanel({
         items={items}
         montaje={summary.montajeApplied}
         garantia={summary.garantiaApplied}
-        kitPricing={kitPricing}
         summary={summary}
         isOnline={isOnline}
         enqueueOrder={enqueueOrder}

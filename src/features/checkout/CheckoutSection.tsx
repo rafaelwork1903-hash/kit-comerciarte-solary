@@ -14,13 +14,11 @@ import { ProfileWizard } from "@/features/auth/ProfileWizard";
 import type { EnqueueOrderDraft } from "@/hooks/useOfflineQueue";
 import {
   buildVoltageConflictMessage,
-  DEFAULT_KIT_PRICING,
   findVoltageConflicts,
   isUserProfileComplete,
   useAuthStatus,
   useCreateOrder,
   useCurrentUser,
-  type KitPricingConfig,
 } from "@/lib/data";
 import {
   createClientOrderId,
@@ -51,7 +49,6 @@ export function CheckoutSection({
   items,
   montaje,
   garantia,
-  kitPricing,
   summary: providedSummary,
   isOnline,
   enqueueOrder,
@@ -60,7 +57,6 @@ export function CheckoutSection({
   items: KitItem[];
   montaje: boolean;
   garantia: boolean;
-  kitPricing: KitPricingConfig | null;
   summary?: KitSummary;
   isOnline: boolean;
   enqueueOrder: (draft: EnqueueOrderDraft) => Promise<unknown>;
@@ -76,13 +72,7 @@ export function CheckoutSection({
   const [receipt, setReceipt] = useState<SubmittedReceipt | null>(null);
 
   const summary =
-    providedSummary ??
-    calculateKitSummary(
-      items,
-      montaje,
-      garantia,
-      kitPricing ?? DEFAULT_KIT_PRICING,
-    );
+    providedSummary ?? calculateKitSummary(items, montaje, garantia);
 
   if (receipt) {
     return (

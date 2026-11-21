@@ -12,12 +12,10 @@ import type * as auth from "../auth.js";
 import type * as exportData from "../exportData.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_crypto from "../lib/crypto.js";
-import type * as lib_kitPricingDb from "../lib/kitPricingDb.js";
 import type * as lib_pricing from "../lib/pricing.js";
 import type * as orders from "../orders.js";
 import type * as products from "../products.js";
 import type * as seed from "../seed.js";
-import type * as settings from "../settings.js";
 import type * as users from "../users.js";
 
 import type {
@@ -31,12 +29,10 @@ declare const fullApi: ApiFromModules<{
   exportData: typeof exportData;
   "lib/auth": typeof lib_auth;
   "lib/crypto": typeof lib_crypto;
-  "lib/kitPricingDb": typeof lib_kitPricingDb;
   "lib/pricing": typeof lib_pricing;
   orders: typeof orders;
   products: typeof products;
   seed: typeof seed;
-  settings: typeof settings;
   users: typeof users;
 }>;
 

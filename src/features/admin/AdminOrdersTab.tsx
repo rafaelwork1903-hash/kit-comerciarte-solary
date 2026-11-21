@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Badge, Button, OrderStatusBadge } from "@/components/ui";
 import {
+  isCurrentMontajeRateOrder,
   isKitComposition,
   resolveDiscountPercentage,
   useAllOrders,
@@ -301,6 +302,7 @@ export function AdminOrdersTab() {
             const isBusy = busyOrderId === order._id;
             const isKit = order.isKit ?? isKitComposition(order.items);
             const discountPct = resolveDiscountPercentage(order);
+            const isSevenPercentMontaje = isCurrentMontajeRateOrder(order);
             const customerAddress =
               order.customer?.address ?? order.deliveryAddress ?? null;
             const customerVoltage =
@@ -426,7 +428,11 @@ export function AdminOrdersTab() {
                     <li className="flex items-center justify-between gap-2 border-t border-border pt-1.5 text-ink">
                       <span className="inline-flex items-center gap-1.5 font-medium">
                         <Wrench className="h-3.5 w-3.5 text-action" />
-                        <span>Montaje profesional incluido</span>
+                        <span>
+                          {isSevenPercentMontaje
+                            ? "Montaje profesional incluido (7%)"
+                            : "Montaje profesional incluido"}
+                        </span>
                       </span>
                       <span className="text-xs font-semibold text-ink-muted tabular-nums">
                         {formatCurrency(order.montajeCost)}

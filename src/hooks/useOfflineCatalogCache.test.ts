@@ -4,14 +4,13 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SYSTEM_CATEGORIES,
-  type KitPricingConfig,
   type Product,
   type ProductId,
 } from "@/lib/data";
 import { resetOfflineDbForTests, saveCachedProducts } from "@/lib/offlineDb";
+import { calculateKitSummary } from "@/stores/kitStore";
 
 let mockLiveProducts: Product[] | undefined;
-let mockLiveKitPricing: KitPricingConfig | undefined;
 
 vi.mock("@/lib/data", async () => {
   const actual = await vi.importActual<typeof import("@/lib/data")>("@/lib/data");
@@ -20,10 +19,6 @@ vi.mock("@/lib/data", async () => {
     useActiveProducts: () => ({
       products: mockLiveProducts,
       isLoading: mockLiveProducts === undefined,
-    }),
-    useKitPricingSetting: () => ({
-      setting: mockLiveKitPricing,
-      isLoading: mockLiveKitPricing === undefined,
     }),
     useCategories: () => ({
       categories: SYSTEM_CATEGORIES,
@@ -45,7 +40,6 @@ function setOnline(online: boolean) {
 describe("useOfflineCatalogCache", () => {
   beforeEach(async () => {
     mockLiveProducts = undefined;
-    mockLiveKitPricing = undefined;
     setOnline(true);
     await resetOfflineDbForTests();
   });
@@ -64,31 +58,81 @@ describe("useOfflineCatalogCache", () => {
     expect(result.current.products).toEqual([]);
   });
 
-  it("serves cached products immediately offline without blocking on network", async () => {
-    const cachedProduct: Product = {
-      _id: "cached_1" as ProductId,
-      _creationTime: 1,
-      name: "Panel Offline 400W",
-      brand: "JA Solar",
-      type: "panel",
-      wattage: 400,
-      price: 120,
-      stock: 5,
-      description: "Guardado en IndexedDB",
-      photos: [],
-      active: true,
-    };
-    await saveCachedProducts([cachedProduct]);
+  it("serves cached products immediately offline and computes wholesale 7% montaje without server settings", async () => {
+    const cachedProducts: Product[] = [
+      {
+        _id: "cached_panel" as ProductId,
+        _creationTime: 1,
+        name: "Panel Offline 400W",
+        brand: "JA Solar",
+        type: "panel",
+        wattage: 400,
+        price: 150,
+        wholesalePrice: 135,
+        stock: 10,
+        description: "Guardado en IndexedDB",
+        photos: [],
+        active: true,
+      },
+      {
+        _id: "cached_inverter" as ProductId,
+        _creationTime: 2,
+        name: "Inversor Offline 5kW",
+        brand: "Growatt",
+        type: "inversor",
+        wattage: 5000,
+        price: 700,
+        wholesalePrice: 630,
+        stock: 4,
+        description: "Inversor",
+        photos: [],
+        active: true,
+      },
+      {
+        _id: "cached_battery" as ProductId,
+        _creationTime: 3,
+        name: "Batería Offline 48V",
+        brand: "Pylontech",
+        type: "bateria",
+        wattage: 4800,
+        price: 1000,
+        wholesalePrice: 900,
+        stock: 4,
+        description: "Batería",
+        photos: [],
+        active: true,
+      },
+    ];
+    await saveCachedProducts(cachedProducts);
     setOnline(false);
 
     const { result } = renderHook(() => useOfflineCatalogCache());
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
-      expect(result.current.products).toHaveLength(1);
+      expect(result.current.products).toHaveLength(3);
     });
 
     expect(result.current.isFromCache).toBe(true);
     expect(result.current.products[0].name).toBe("Panel Offline 400W");
+
+    // 7% montaje and 5% warranty compute purely offline from cached products
+    const offlineSummary = calculateKitSummary(
+      [
+        { product: result.current.products[0], qty: 4 },
+        { product: result.current.products[1], qty: 1 },
+        { product: result.current.products[2], qty: 1 },
+      ],
+      true,
+      true,
+    );
+    expect(offlineSummary).toMatchObject({
+      isKit: true,
+      subtotal: 2300,
+      discount: 230,
+      montajeCost: 144.9,
+      garantiaCost: 110.75,
+      total: 2325.65,
+    });
   });
 });

@@ -13,6 +13,7 @@ import { Badge, Button, OrderStatusBadge } from "@/components/ui";
 import { AuthSection } from "@/features/auth/AuthSection";
 import type { QueuedOrder } from "@/lib/offlineDb";
 import {
+  isCurrentMontajeRateOrder,
   isKitComposition,
   resolveDiscountPercentage,
   useAuthStatus,
@@ -148,8 +149,12 @@ export function MyOrdersPage({
                       </span>
                     </div>
                     <p className="text-xs text-ink-muted tabular-nums">
-                      {queued.montaje ? "Con montaje" : "Sin montaje"}
-                      {queued.garantia ? " · +Garantía 5%" : ""}
+                      {queued.montaje
+                        ? `Con montaje${isCurrentMontajeRateOrder(queued) ? " 7%" : ""}${queued.montajeCost > 0 ? ` (${formatCurrency(queued.montajeCost)})` : ""}`
+                        : "Sin montaje"}
+                      {queued.garantia
+                        ? ` · Garantía 5%${queued.garantiaCost && queued.garantiaCost > 0 ? ` (${formatCurrency(queued.garantiaCost)})` : ""}`
+                        : ""}
                     </p>
                   </div>
 
@@ -299,7 +304,7 @@ export function MyOrdersPage({
                         {isCancelled
                           ? "Pedido cancelado por la tienda"
                           : order.montaje
-                            ? `Incluye montaje (${formatCurrency(order.montajeCost)})`
+                            ? `Incluye montaje${isCurrentMontajeRateOrder(order) ? " 7%" : ""} (${formatCurrency(order.montajeCost)})`
                             : "Retiro sin montaje"}
                         {!isCancelled && order.garantia && order.garantiaCost
                           ? ` · Garantía 5% (${formatCurrency(order.garantiaCost)})`
