@@ -1,9 +1,10 @@
 ---
-name: "SolarKit"
+name: "ComerciArte SolarKit"
 description: "Offline-first photovoltaic equipment catalog, solar kit builder, and real-time store administration PWA."
 colors:
   action: "#2563eb"
   action-hover: "#1d4ed8"
+  brand-accent: "#a7ad2a"
   confirm: "#15803d"
   confirm-hover: "#166534"
   danger: "#dc2626"
@@ -146,13 +147,13 @@ components:
     padding: "12px 16px"
 ---
 
-# Design System: SolarKit
+# Design System: ComerciArte SolarKit
 
 ## Overview
 
 **Creative North Star: "La Ficha Solar Clara"**
 
-SolarKit is an Operate-mode retail catalog and photovoltaic kit configurator designed for daylight legibility inside a physical hardware showroom. Every screen translates technical solar specifications—wattage, stock availability, unit price, and installation assembly costs—into crisp, pure-white product sheets set over a cool neutral daylight mist canvas, built for fast one-handed mobile selection in store aisles and calm, tabular order supervision on desktop or tablet.
+ComerciArte SolarKit is an Operate-mode retail catalog and photovoltaic kit configurator designed for daylight legibility inside a physical hardware showroom. Every screen translates technical solar specifications—wattage, stock availability, unit price, and installation assembly costs—into crisp, pure-white product sheets set over a cool neutral daylight mist canvas, built for fast one-handed mobile selection in store aisles and calm, tabular order supervision on desktop or tablet.
 
 Following the confirmed "Estándar E-commerce Solar" direction (benchmarking Mercado Libre / Amazon catalog clarity, Leroy Merlin / Home Depot hardware spec legibility, and Shopify POS / Tienda Nube rapid local checkout), the interface stays relentlessly utilitarian and scannable. Interactive hierarchy relies on clean 1px hairlines, disciplined cobalt selection cues, WCAG AA emerald confirmation triggers, and aligned tabular numerals rather than dark-mode chrome, decorative gradients, glassmorphism, or hover-only metadata.
 
@@ -168,9 +169,10 @@ Following the confirmed "Estándar E-commerce Solar" direction (benchmarking Mer
 A cool neutral daylight mist canvas anchored by crisp pure-white cards, retail cobalt primary controls, WCAG AA emerald confirmation cues, and strictly scoped semantic status pairs.
 
 ### Primary
-- **Retail Cobalt (`action`, `#2563eb`)**: Primary interactive color for adding products to a kit, active category filter pills, active navigation states, focus outlines, step progress bars, and `SolarKit` brand emblem.
+- **Retail Cobalt (`action`, `#2563eb`)**: Primary interactive color for adding products to a kit, active category filter pills, active navigation states, focus outlines, and step progress bars.
 - **Deep Cobalt (`action-hover`, `#1d4ed8`)**: Hover and active-press feedback state on primary cobalt buttons and links.
 - **Ice Cobalt Tint (`surface-subtle`, `#eff6ff`)**: Soft active background wash for selected navigation items and active in-kit quantity stepper controls.
+- **ComerciArte Brand Olive (`brand-accent`, `#a7ad2a`)**: Official institutional emblem and wordmark accent from `public/brand/Recurso 26.svg` (`public/brand/logo.svg`), paired with `--color-ink` letterforms inside `BrandLogo.tsx`.
 
 ### Secondary
 - **Confirmation Emerald (`confirm`, `#15803d`)**: WCAG AA high-contrast green reserved strictly for order confirmation buttons (`Confirmar pedido`, `Ver kit` when populated) and final profile-wizard submission.
@@ -307,7 +309,7 @@ Accessible daylight form controls (`Input`, `Select`, `Textarea`, `FieldLabel`) 
 
 ### Navigation
 Sticky header bar (`TopHeader.tsx`) and horizontal admin section switchers (`AdminPage.tsx`).
-- **Global Top Bar:** `56px` sticky `#ffffff` bar (`1px` `#e5e7eb` bottom border) housing the `32px × 32px` `#2563eb` `Sun` brand emblem + `SolarKit` bold title, inline `ConnectionStatusPill`, and `44px`-tall `8px`-radius links (`Pedidos`, conditional `Admin`, `Cuenta`). Active routes receive `#eff6ff` fill, `1px` `#2563eb` border, and `#2563eb` ink.
+- **Global Top Bar:** `56px` sticky `#ffffff` bar (`1px` `#e5e7eb` bottom border) housing the `32px × 32px` ComerciArte circular emblem (`--color-brand-accent`, `#a7ad2a`) + `ComerciArte SolarKit` bold title (`BrandLogo.tsx`), inline `ConnectionStatusPill`, and `44px`-tall `8px`-radius links (`Pedidos`, conditional `Admin`, `Cuenta`). Active routes receive `#eff6ff` fill, `1px` `#2563eb` border, and `#2563eb` ink.
 - **Admin Tabs:** Horizontally scrollable `44px`-tall `8px`-radius section buttons (`Bandeja de pedidos`, `Inventario`) alternating `#2563eb` solid active fill with `#ffffff` bordered inactive pills.
 
 ### Signature Component: Kit Summary Inspector & Mobile Dock

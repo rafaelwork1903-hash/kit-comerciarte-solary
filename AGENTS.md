@@ -1,4 +1,4 @@
-# AGENTS.md — SolarKit (Catálogo Fotovoltaico)
+# AGENTS.md — ComerciArte SolarKit (Catálogo Fotovoltaico)
 
 > Formato basado en [agents.md](https://agents.md): contexto directo para agentes de código, complementa el README (que sigue orientado a humanos).
 > Ubicación: raíz del repo. Precedencia: gana el AGENTS.md más cercano al archivo editado; el prompt del usuario en el chat tiene prioridad sobre todo lo demás.

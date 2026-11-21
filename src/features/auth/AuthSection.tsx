@@ -1,8 +1,9 @@
+import { BrandLogo } from "@/components/ui";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 import { PasswordAuthForm } from "./PasswordAuthForm";
 
 export function AuthSection({
-  title = "Inicia sesión en SolarKit",
+  title = "Inicia sesión en ComerciArte SolarKit",
   description = "Accede para gestionar tus kits solares, confirmar pedidos o administrar la tienda.",
   onSuccess,
 }: {
@@ -12,14 +13,17 @@ export function AuthSection({
 }) {
   return (
     <div className="space-y-4">
-      {title ? (
-        <div className="space-y-1">
-          <h2 className="text-lg font-bold text-ink">{title}</h2>
-          {description ? (
-            <p className="text-sm text-ink-muted">{description}</p>
-          ) : null}
-        </div>
-      ) : null}
+      <div className="space-y-2.5">
+        <BrandLogo variant="full" />
+        {title ? (
+          <div className="space-y-1">
+            <h2 className="text-lg font-bold text-ink">{title}</h2>
+            {description ? (
+              <p className="text-sm text-ink-muted">{description}</p>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
 
       <GoogleSignInButton fullWidth />
 

@@ -1,6 +1,6 @@
-import { ClipboardList, ShieldCheck, Sun, User } from "lucide-react";
+import { ClipboardList, ShieldCheck, User } from "lucide-react";
 import { Link, NavLink } from "react-router";
-import { ConnectionStatusPill, ThemeToggle } from "@/components/ui";
+import { BrandLogo, ConnectionStatusPill, ThemeToggle } from "@/components/ui";
 import { useAuthStatus, useCurrentUser } from "@/lib/data";
 
 export function TopHeader({
@@ -19,14 +19,10 @@ export function TopHeader({
         <div className="flex items-center gap-2 min-w-0">
           <Link
             to="/"
-            className="flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] py-1 pr-1 text-ink hover:text-action transition-colors shrink-0"
+            aria-label="ComerciArte SolarKit — Ir al catálogo"
+            className="flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] py-1 pr-1 text-ink hover:text-action transition-colors min-w-0"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] bg-action text-white">
-              <Sun className="h-4 w-4" strokeWidth={2.2} />
-            </span>
-            <span className="text-base sm:text-lg font-bold tracking-tight">
-              SolarKit
-            </span>
+            <BrandLogo variant="header" />
           </Link>
 
           <ConnectionStatusPill

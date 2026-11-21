@@ -25,7 +25,7 @@
 | :---: | --- | --- | --- | --- | :---: |
 | 1 | `TASK-01` | Precios mayoristas por artículo y descuento automático de Kit Solar | `feat/wholesale-kit-pricing` | `main` | `[x] Completada` |
 | 2 | `TASK-02` | Montaje automático del 7% sobre importe del kit y garantía del 5% | `feat/montaje-seven-percent` | `TASK-01` mergeada | `[x] Completada` |
-| 3 | `TASK-03` | Directorio para logo SVG y rebranding a **ComerciArte SolarKit** | `feat/brand-comerciarte-logo` | `main` (+ entrega del SVG) | `[ ] Pendiente` |
+| 3 | `TASK-03` | Directorio para logo SVG y rebranding a **ComerciArte SolarKit** | `feat/brand-comerciarte-logo` | `main` (+ entrega del SVG) | `[x] Completada` |
 
 ---
 
@@ -153,7 +153,7 @@
 
 ## TASK-03 — Logo SVG de empresa y rebranding a "ComerciArte SolarKit"
 
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Completada`
 - **Rama:** `feat/brand-comerciarte-logo` (desde `main` actualizado)
 - **Objetivo:**
   - Crear un directorio dedicado donde el humano colocará el logo oficial de la empresa en formato SVG.
@@ -188,8 +188,8 @@
    - Ejecutar `impeccable` (`critique`/`audit` + `detect`) verificando contraste claro/oscuro y responsive móvil/desktop.
 
 ### Criterios de aceptación (`TASK-03`)
-- [ ] Existe `public/brand/` con `public/brand/logo.svg` integrado y servido offline por la PWA.
-- [ ] El encabezado muestra el logo de la empresa y el nombre **ComerciArte SolarKit** sin desbordar en pantallas móviles ni perder contraste en modo claro/oscuro.
-- [ ] El `<title>`, el manifest PWA y las pantallas de acceso/perfil muestran **ComerciArte SolarKit**.
-- [ ] `DESIGN.md` y `PRODUCT.md` reflejan el cambio de identidad visual.
-- [ ] Lint, build, tests e `impeccable detect` en verde.
+- [x] Existe `public/brand/` con `public/brand/logo.svg` integrado y servido offline por la PWA.
+- [x] El encabezado muestra el logo de la empresa y el nombre **ComerciArte SolarKit** sin desbordar en pantallas móviles ni perder contraste en modo claro/oscuro.
+- [x] El `<title>`, el manifest PWA y las pantallas de acceso/perfil muestran **ComerciArte SolarKit**.
+- [x] `DESIGN.md` y `PRODUCT.md` reflejan el cambio de identidad visual.
+- [x] Lint, build, tests e `impeccable detect` en verde.

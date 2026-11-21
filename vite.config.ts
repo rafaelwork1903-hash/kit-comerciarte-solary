@@ -10,10 +10,10 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icons/*.png", "icons/*.svg", "catalog/*"],
+      includeAssets: ["icons/*.png", "icons/*.svg", "brand/*.svg", "catalog/*"],
       manifest: {
-        name: "SolarKit — Catálogo Fotovoltaico",
-        short_name: "SolarKit",
+        name: "ComerciArte SolarKit — Catálogo Fotovoltaico",
+        short_name: "ComerciArte SolarKit",
         description:
           "Catálogo fotovoltaico offline-first. Arma tu kit solar y confirma tu pedido en tienda.",
         lang: "es",
@@ -34,6 +34,11 @@ export default defineConfig({
             sizes: "512x512",
             type: "image/png",
             purpose: "any maskable",
+          },
+          {
+            src: "/brand/logo.svg",
+            sizes: "any",
+            type: "image/svg+xml",
           },
           {
             src: "/icons/icon.svg",

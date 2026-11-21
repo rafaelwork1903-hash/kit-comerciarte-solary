@@ -38,7 +38,7 @@ export function ProfilePage() {
         </Link>
         <section className="rounded-[var(--radius-card)] border border-border bg-surface p-6 shadow-[var(--shadow-card)]">
           <AuthSection
-            title="Tu cuenta SolarKit"
+            title="Tu cuenta ComerciArte SolarKit"
             description="Inicia sesión con Google o con tu correo y contraseña para confirmar tus pedidos o administrar la tienda."
           />
         </section>
@@ -75,7 +75,7 @@ export function ProfilePage() {
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-lg font-bold text-ink truncate">
-                {user.name || "Cliente SolarKit"}
+                {user.name || "Cliente ComerciArte SolarKit"}
               </h1>
               {user.role === "admin" ? (
                 <Badge
