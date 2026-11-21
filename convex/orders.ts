@@ -42,7 +42,7 @@ async function restoreOrderStock(
 /**
  * Create a new order for the authenticated client with server-validated prices,
  * stock verification/decrement, voltage compatibility guard, kit detection,
- * kit discount, panel-tiered montaje, and 5% warranty calculation.
+ * automatic wholesale kit discount, 7% montaje, and 5% warranty calculation.
  */
 export const create = mutation({
   args: {

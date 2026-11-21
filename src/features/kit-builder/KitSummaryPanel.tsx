@@ -11,11 +11,7 @@ import {
 import { Badge, Button } from "@/components/ui";
 import { CheckoutSection } from "@/features/checkout/CheckoutSection";
 import type { EnqueueOrderDraft } from "@/hooks/useOfflineQueue";
-import {
-  calculateGarantiaCost,
-  calculateMontajeCost,
-  roundCurrency,
-} from "@/lib/data";
+import { calculateKitExtrasPreview } from "@/lib/data";
 import {
   formatCompactWattage,
   formatCurrency,
@@ -47,13 +43,10 @@ export function KitSummaryPanel({
   const clearKit = useKitStore((state) => state.clearKit);
 
   const summary = calculateKitSummary(items, montaje, garantia);
-  const netEquipmentSubtotal = roundCurrency(
-    summary.subtotal - summary.discount,
-  );
-  const montajePreviewCost = calculateMontajeCost(netEquipmentSubtotal);
-  const garantiaPreviewCost = calculateGarantiaCost(
-    netEquipmentSubtotal + montajePreviewCost,
-  );
+  const {
+    montajeCost: montajePreviewCost,
+    garantiaCost: garantiaPreviewCost,
+  } = calculateKitExtrasPreview(summary.subtotal, summary.discount);
 
   const wattageItems = items.filter((entry) => entry.product.wattage > 0);
 

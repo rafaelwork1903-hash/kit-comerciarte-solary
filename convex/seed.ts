@@ -100,26 +100,11 @@ const INITIAL_PRODUCTS: SeedProduct[] = [
 ];
 
 /**
- * Idempotent seed for default montaje setting and initial catalog products.
+ * Idempotent seed for initial catalog products.
  */
 export const seedCatalog = internalMutation({
   args: {},
   handler: async (ctx) => {
-    let insertedSettings = 0;
-    const existingMontaje = await ctx.db
-      .query("settings")
-      .withIndex("by_key", (q) => q.eq("key", "montaje"))
-      .unique();
-
-    if (existingMontaje === null) {
-      await ctx.db.insert("settings", {
-        key: "montaje",
-        mode: "fijo",
-        value: 150,
-      });
-      insertedSettings = 1;
-    }
-
     let insertedProducts = 0;
     const existingProducts = await ctx.db.query("products").collect();
     if (existingProducts.length === 0) {
@@ -144,7 +129,6 @@ export const seedCatalog = internalMutation({
     }
 
     return {
-      insertedSettings,
       insertedProducts,
     };
   },

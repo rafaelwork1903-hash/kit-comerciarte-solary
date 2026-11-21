@@ -308,12 +308,12 @@ Accessible daylight form controls (`Input`, `Select`, `Textarea`, `FieldLabel`) 
 ### Navigation
 Sticky header bar (`TopHeader.tsx`) and horizontal admin section switchers (`AdminPage.tsx`).
 - **Global Top Bar:** `56px` sticky `#ffffff` bar (`1px` `#e5e7eb` bottom border) housing the `32px × 32px` `#2563eb` `Sun` brand emblem + `SolarKit` bold title, inline `ConnectionStatusPill`, and `44px`-tall `8px`-radius links (`Pedidos`, conditional `Admin`, `Cuenta`). Active routes receive `#eff6ff` fill, `1px` `#2563eb` border, and `#2563eb` ink.
-- **Admin Tabs:** Horizontally scrollable `44px`-tall `8px`-radius section buttons (`Bandeja de pedidos`, `Inventario`, `Montaje`) alternating `#2563eb` solid active fill with `#ffffff` bordered inactive pills.
+- **Admin Tabs:** Horizontally scrollable `44px`-tall `8px`-radius section buttons (`Bandeja de pedidos`, `Inventario`) alternating `#2563eb` solid active fill with `#ffffff` bordered inactive pills.
 
 ### Signature Component: Kit Summary Inspector & Mobile Dock
 Dual-viewport shopping dock (`KitSummaryPanel.tsx`, `KitMobileDock.tsx`, `ProductCard.tsx` stepper) engineered for real-time wattage and cost accumulation offline or online.
 - **Product Stepper & Spec Drawer:** Adding an item swaps the card's `Agregar` button into an inline `44px`-tall bordered cobalt stepper (`- / qty / +`) tinted with `#eff6ff`, paired with an expandable `Ver especificaciones` disclosure row and `8px`-radius `ProductThumbnail` (`40px` fallback icon box, `80px`–`96px` photo box).
-- **Desktop Rail & Mobile Dock:** Desktop (`lg+`) renders a sticky `360px` card displaying item lines, `44px` delete/quantity controls, the optional `Montaje` checkbox row (`Wrench` icon + dynamic fixed/percentage preview), tabular breakdown (`Potencia total`, `Subtotal equipos`, `Montaje técnico`, `Total estimado`), and embedded `CheckoutSection`. Below `1024px`, `KitMobileDock` anchors at `bottom: 0` with `--shadow-dock`, summarizing count, compact wattage (`W`/`kW`), `+Montaje`, total `$`, and a green `Ver kit (N)` trigger opening a `90dvh` sheet.
+- **Desktop Rail & Mobile Dock:** Desktop (`lg+`) renders a sticky `360px` card displaying item lines, `44px` delete/quantity controls, automatic wholesale kit savings banner (`success-bg`/`success-fg`, net USD + `%`), kit-only optional `Montaje e instalación (7%)` (`Wrench` icon) and `Garantía extendida (5%)` (`ShieldCheck` icon) checkbox rows with live preview costs, tabular breakdown (`Subtotal precios minoristas` / `Subtotal equipos`, `Ahorro Kit Solar`, `Montaje técnico (7%)`, `Garantía extendida (5%)`, `Total estimado`), and embedded `CheckoutSection`. Below `1024px`, `KitMobileDock` anchors at `bottom: 0` with `--shadow-dock`, summarizing count, active `Kit solar` / `+Montaje` / `+Garantía` indicators, total `$`, inline savings when applicable, and a green `Ver kit (N)` trigger opening a `90dvh` sheet.
 
 ## Do's and Don'ts
 

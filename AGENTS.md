@@ -93,10 +93,10 @@ Los agentes ejecutan estos comandos y corrigen los fallos antes de dar por termi
 - Componentes PascalCase, hooks `useXxx`, funciones de datos con verbo en inglés (`getProducts`, `createOrder`).
 
 ## 7. Testing
-- Antes de terminar una tarea: `npm run lint` y `npm run build` en verde, y `npm test` cuando exista la suite.
-- El proyecto aún no tiene suite; al introducirla se recomienda Vitest, cubriendo al menos: cola offline (`useOfflineQueue`), cálculo de totales del kit (subtotal, montaje fijo/porcentaje) y guard de rol admin en mutaciones.
-- Código nuevo o modificado llega con su test; al mover archivos, correr lint y tests.
-- Verificación manual de la PWA: modo avión → catálogo navegable y kit armable; al reconectar → la cola reenvía el pedido.
+- Antes de terminar una tarea: `npm run lint`, `npm run build` y `npm test` (suite Vitest) en verde.
+- La suite cubre backend Convex (`convex-test`), reglas puras de precios (`convex/lib/pricing.ts`), exportación Postgres (`scripts/export-data.ts`), cola y caché offline (`useOfflineQueue`, `useOfflineCatalogCache`, `offlineDb`), store (`kitStore`) y componentes UI de cliente y admin.
+- Código nuevo o modificado llega con su test (caso feliz, casos borde, legados/históricos y errores); al mover o eliminar archivos, correr lint, build y tests.
+- Verificación manual de la PWA: modo avión → catálogo navegable y kit armable (incluyendo cálculo offline de ahorro mayorista y montaje 7%); al reconectar → la cola reenvía el pedido.
 
 ## 8. Seguridad
 - Autorización SIEMPRE en el backend (regla de arquitectura 2); el frontend solo oculta UI, nunca protege de verdad.
@@ -119,7 +119,7 @@ PRODUCT.md          # Contexto de producto (lo genera impeccable init)
 DESIGN.md           # Sistema de diseño y tokens (lo genera impeccable document)
 MEMORY.md           # Estado del sprint, ≤50 líneas, lo reescribe el agente
 .dsh/skills/        # Skill Impeccable instalada (gitignored, se reinstala por máquina)
-convex/             # Backend: schema.ts, auth.ts, users.ts, products.ts, orders.ts, settings.ts, seed.ts
+convex/             # Backend: schema.ts, auth.ts, users.ts, products.ts, orders.ts, exportData.ts, seed.ts, lib/pricing.ts
 src/
   lib/convex.ts        # Cliente Convex
   lib/data/            # ÚNICA puerta de datos (products.ts, orders.ts, user.ts)
@@ -134,10 +134,11 @@ public/icons/          # Iconos PWA
 ```
 
 ## 11. Esquema BD (convex/schema.ts)
-- `users`: name, email (de Google), phone, ci, role: "client"|"admin", profileCompleted: boolean
-- `products`: name, brand, type: "panel"|"inversor"|"bateria"|"controlador"|"accesorio", wattage, price, stock, description, photos: string[], active
-- `orders`: userId, items[{productId, name, qty, unitPrice}], montaje: boolean, montajeCost, subtotal, total, status: "pendiente"|"atendido", createdAt
-- `settings`: key "montaje", mode "fijo"|"porcentaje", value
+- `users`: name, email, phone, ci, address, houseVoltage ("110"|"220"), role: "client"|"admin", profileCompleted, passwordHash, salt
+- `products`: name, brand, type (sistema o categoría admin), wattage, price, wholesalePrice (opcional para legados; interno para Kits Solares), stock, description, photos: string[], active, inputVoltage, outputVoltage
+- `orders`: userId, items[{productId, name, qty, unitPrice, type, wattage}], isKit, discount, discountPercentage, montaje, montajeCost, garantia, garantiaCost, subtotal, total, status: "pendiente"|"atendido"|"cancelado", createdAt, cancelledAt, clientOrderId, deliveryAddress, houseVoltage
+- `categories`: label, hasWattage
+- `settings` y `kitPricing`: **tablas legadas** (ni leídas ni sembradas; conservadas en `schema.ts` y `exportData.ts` únicamente para no romper documentos históricos en dev/prod).
 
 ## 12. Auth
 Convex Auth con proveedor Google OAuth. Cliente: botón "Continuar con Google". Tras login, si `profileCompleted === false`, formulario amigable (wizard, un campo por paso): nombre (prellenado de Google), teléfono, CI. Admin: la cuenta de la empresa se promueve a `role: "admin"` manualmente en la BD (una sola vez, lo hace el humano).
@@ -149,4 +150,28 @@ Convex Auth con proveedor Google OAuth. Cliente: botón "Continuar con Google". 
 - S4 Pulido: montaje, estados, QR, prueba en tienda, pasadas finales `polish`/`bolder` + `audit`
 
 ## 14. Definición de "hecho" por tarea
-Compila sin errores (`npm run build`) · lint y tests en verde · dependencias sin majors atrasados conocidos (sección 3) · respeta la sección 5 (arquitectura) · la UI pasó por la skill `impeccable` (§4: cargada al inicio, tokens de `DESIGN.md`, `critique`/`audit` + detector en verde) · commit pusheado · `MEMORY.md` actualizado · anotado en `MEMORY.md` si el humano debe correr algún comando.
+Compila sin errores (`npm run build`) · lint y tests en verde · dependencias sin majors atrasados conocidos (sección 3) · respeta la sección 5 (arquitectura) · la UI pasó por la skill `impeccable` (§4: cargada al inicio, tokens de `DESIGN.md`, `critique`/`audit` + detector en verde) · documentación viva (`DESIGN.md`, `PRODUCT.md`, `AGENTS.md`) sincronizada si cambió el alcance o diseño · commit pusheado · `MEMORY.md` actualizado · anotado en `MEMORY.md` si el humano debe correr algún comando.
+
+## 15. Lecciones aprendidas y errores prohibidos (revisión continua)
+Reglas derivadas de errores reales detectados al auditar `TASK-01` y `TASK-02`. Cumplirlas desde el primer intento para evitar retrabajo:
+
+1. **Fuente única de cálculo — PROHIBIDO duplicar fórmulas en UI o scripts:**
+   - *Error cometido:* reescribir fórmulas de `discountPercentage`, `netEquipmentSubtotal = subtotal - discount`, `montajePreviewCost` y `garantiaPreviewCost` en `KitSummaryPanel.tsx`, `src/lib/format.ts` y `scripts/export-data.ts` (incluso con diferencias sutiles de redondeo con `Number.EPSILON`).
+   - *Regla:* toda regla de negocio y cálculo numérico vive en `convex/lib/pricing.ts` (`calculateOrderTotals`, `calculateKitExtrasPreview`, `calculateDiscountPercentage`, `resolveDiscountPercentage`, `resolveWholesaleUnitPrice`, `isCurrentMontajeRateOrder`), se reexporta por `src/lib/data/types.ts` y se importa también desde `scripts/`. Los componentes React solo consumen resultados y formatean texto.
+2. **Compatibilidad real con datos históricos — PROHIBIDO estampar etiquetas nuevas sobre registros antiguos:**
+   - *Error cometido:* mostrar `"Montaje profesional incluido (7%)"` / `"Incluye montaje 7%"` en todos los pedidos históricos aunque su `montajeCost` viniera de tarifas fijas o tramos por paneles anteriores (ej. `$200` fijos sobre `$2,160` mostrados falsamente como `7%`).
+   - *Regla:* al cambiar una regla de cálculo que afecta registros persistidos, validar si el documento cumple la regla vigente (`isCurrentMontajeRateOrder(order)`) antes de mostrar la etiqueta específica (`7%`); en caso contrario, mostrar una etiqueta neutra fiel al dato guardado.
+3. **Visibilidad explícita de campos opcionales de migración — PROHIBIDO ocultar fallbacks silenciosos al admin:**
+   - *Error cometido:* en `AdminInventoryTab`, cuando un producto legado tenía `wholesalePrice === undefined`, se mostraba el precio minorista como si fuera mayorista sin avisar al admin que faltaba configurarlo.
+   - *Regla:* siempre que un campo sea opcional por retrocompatibilidad, mostrar al admin un indicador semántico claro (`Badge tone="warning"`) y un hint en edición hasta que complete el dato.
+4. **Limpieza completa al retirar código obsoleto — PROHIBIDO dejar semillas, comentarios, copy o documentación desactualizada:**
+   - *Error cometido:* al eliminar `settings`/`kitPricing`, quedó `convex/seed.ts` sembrando la tabla muerta `settings`, `convex/schema.ts` sin comentar `kitPricing`/`vMontajeTier` como legacy, JSDoc en `convex/orders.ts` y tests mencionando `panel-tiered montaje` / `settings`, y `DESIGN.md`/`PRODUCT.md`/`AGENTS.md` con pestañas y reglas ya eliminadas.
+   - *Regla:* tras borrar o reemplazar una funcionalidad, ejecutar `git grep` por los términos viejos en `convex/`, `src/`, `scripts/`, `DESIGN.md`, `PRODUCT.md` y `AGENTS.md`, retirar semillas muertas y actualizar comentarios/docs en el mismo PR.
+5. **Layout y contraste real en UI — revisar formularios y tokens antes de cerrar:**
+   - *Error cometido:* `FieldLabel` colocaba `hint` al costado del `<label>` (desalineando inputs en grillas de 2 columnas con hints largos), faltaba `tabular-nums` en inputs numéricos, el recibo de checkout y el dock móvil no mostraban el ahorro del kit, y `MyOrdersPage` ocultaba el ahorro en texto gris sin tokens `success-bg`/`success-fg` ni montos de montaje/garantía en pedidos en cola.
+   - *Regla:* verificar consistencia entre todas las vistas donde aparece un mismo dato (catálogo, kit, dock móvil, recibo checkout, pedidos en cola, pedidos confirmados, panel admin), poner `hint` debajo del input, usar `tabular-nums` en toda cifra/input numérico y respetar el emparejamiento de tokens de `DESIGN.md` (nunca mezclar `text-success-fg` sobre `bg-warning-bg`).
+6. **Cobertura real de pruebas — PROHIBIDO marcar una tarea hecha sin probar cada criterio de aceptación y cada archivo UI tocado:**
+   - *Error cometido:* omitir tests para vistas modificadas o creadas (`AdminProductForm`, `AdminInventoryTab`, `AdminPage`), no actualizar `AdminOrdersTab.test.tsx` ni `MyOrdersPage.test.tsx` al cambiar la UI, y dejar sin probar casos borde críticos (`wholesalePrice < 0`, bajar `price` debajo de `wholesalePrice`, pedidos legados/históricos, cálculo offline de 7% montaje).
+   - *Regla:* revisar la lista de tests y criterios de aceptación de `TASKS.md` línea por línea y añadir pruebas explícitas para el caso feliz, el caso histórico/legado, el rechazo de validación y el flujo offline.
+7. **Archivos generados (`convex/_generated/`):**
+   - Dado que `npx convex dev` está prohibido para agentes (§9.4), si una tarea elimina un módulo de `convex/`, actualizar únicamente los imports rotos en `convex/_generated/api.d.ts` para mantener `tsc` en verde y anotar `npx convex dev --once` en `MEMORY.md` bajo `⚠️ NECESITA HUMANO:`.

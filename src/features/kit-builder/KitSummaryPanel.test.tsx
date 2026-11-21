@@ -123,13 +123,24 @@ describe("KitSummaryPanel", () => {
       screen.getByText(/sobre el importe con precios minoristas por armar un Kit Solar/i),
     ).toBeTruthy();
 
+    // Live preview amounts appear before checking montaje or garantía
+    expect(screen.getByText("Incluir montaje e instalación (7%)")).toBeTruthy();
+    expect(
+      screen.getByText("Suma el 7% sobre el importe del kit"),
+    ).toBeTruthy();
+    expect(screen.getByText("+$144.90")).toBeTruthy();
+    expect(screen.getByText("+$110.75")).toBeTruthy();
+
+    const montajeCheckbox = screen.getByLabelText(
+      /Incluir montaje e instalación \(7%\)/i,
+    ) as HTMLInputElement;
     const garantiaCheckbox = screen.getByLabelText(
       /Incluir garantía extendida/i,
     ) as HTMLInputElement;
     expect(garantiaCheckbox.disabled).toBe(true);
 
     // 7% montaje on $2070 = $144.90
-    fireEvent.click(screen.getByLabelText(/Incluir montaje e instalación/i));
+    fireEvent.click(montajeCheckbox);
     expect(screen.getByText("Montaje técnico (7%)")).toBeTruthy();
     expect(screen.getByText("$144.90", { selector: "dd" })).toBeTruthy();
     expect(garantiaCheckbox.disabled).toBe(false);
@@ -138,5 +149,12 @@ describe("KitSummaryPanel", () => {
     // ($2070 + $144.90 = $2214.90) * 5% = $110.75 -> total $2325.65
     expect(screen.getByText("$110.75", { selector: "dd" })).toBeTruthy();
     expect(screen.getByText("$2,325.65", { selector: "dd" })).toBeTruthy();
+
+    // Unchecking montaje disables and clears warranty automatically
+    fireEvent.click(montajeCheckbox);
+    expect(garantiaCheckbox.disabled).toBe(true);
+    expect(garantiaCheckbox.checked).toBe(false);
+    expect(screen.queryByText("Montaje técnico (7%)")).toBeNull();
+    expect(screen.getByText("$2,070.00", { selector: "dd" })).toBeTruthy();
   });
 });

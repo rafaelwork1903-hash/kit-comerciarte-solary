@@ -3,9 +3,11 @@ import {
   buildVoltageConflictMessage,
   calculateDiscountPercentage,
   calculateGarantiaCost,
+  calculateKitExtrasPreview,
   calculateMontajeCost,
   calculateOrderTotals,
   findVoltageConflicts,
+  isCurrentMontajeRateOrder,
   isKitComposition,
   resolveDiscountPercentage,
   resolveWholesaleUnitPrice,
@@ -44,6 +46,38 @@ describe("pricing, kit detection and voltage compatibility", () => {
     expect(calculateGarantiaCost(2140)).toBe(107);
     expect(calculateGarantiaCost(0)).toBe(0);
     expect(calculateGarantiaCost(-10)).toBe(0);
+
+    expect(calculateKitExtrasPreview(2300, 230)).toEqual({
+      netEquipmentSubtotal: 2070,
+      montajeCost: 144.9,
+      garantiaCost: 110.75,
+    });
+
+    // Current 7% montaje matches; legacy flat panel-tier fee ($200) does not
+    expect(
+      isCurrentMontajeRateOrder({
+        subtotal: 2400,
+        discount: 240,
+        montaje: true,
+        montajeCost: 151.2,
+      }),
+    ).toBe(true);
+    expect(
+      isCurrentMontajeRateOrder({
+        subtotal: 2400,
+        discount: 240,
+        montaje: true,
+        montajeCost: 200,
+      }),
+    ).toBe(false);
+    expect(
+      isCurrentMontajeRateOrder({
+        subtotal: 2400,
+        discount: 240,
+        montaje: false,
+        montajeCost: 0,
+      }),
+    ).toBe(false);
   });
 
   it("ignores montaje, wholesale discount and warranty when the order is not a full kit", () => {

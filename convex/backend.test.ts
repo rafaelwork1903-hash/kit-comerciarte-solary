@@ -206,7 +206,7 @@ describe("SolarKit Convex backend", () => {
     expect(await asLoggedInUser.query(api.auth.isAuthenticated, {})).toBe(true);
   });
 
-  it("enforces admin role on product and settings mutations while keeping active catalog public", async () => {
+  it("enforces admin role on product mutations while keeping active catalog public", async () => {
     const t = setupTestBackend();
 
     const client = await signUpGoogleTestUser(t, {
@@ -315,7 +315,7 @@ describe("SolarKit Convex backend", () => {
       }),
     ).rejects.toThrow();
 
-    // Admin updates product, toggles active, updates montaje, and removes product
+    // Admin updates product, toggles active, and removes product
     await expect(
       client.asUser.mutation(api.products.update, {
         productId: activeProduct!._id,
@@ -605,7 +605,8 @@ describe("SolarKit Convex backend", () => {
       total: 2628.99,
     });
 
-    // Legacy product without wholesalePrice in DB falls back to retail price cleanly in a kit
+    // Legacy product without wholesalePrice in DB falls back to retail price cleanly in a kit,
+    // and garantia=true is ignored when montaje=false
     const legacyBatteryId = await t.run(async (ctx) =>
       ctx.db.insert("products", {
         name: "Batería Legada 48V",
@@ -626,6 +627,7 @@ describe("SolarKit Convex backend", () => {
         { productId: legacyBatteryId, qty: 1 },
       ],
       montaje: false,
+      garantia: true,
     });
     // Retail: 2*200 + 800 + 1000 = 2200; Wholesale: 2*180 + 720 + 1000 = 2080 -> savings $120 (5.45%)
     expect(legacyKitOrder).toMatchObject({
@@ -633,10 +635,42 @@ describe("SolarKit Convex backend", () => {
       subtotal: 2200,
       discount: 120,
       discountPercentage: 5.45,
+      montaje: false,
+      montajeCost: 0,
+      garantia: false,
+      garantiaCost: 0,
       total: 2080,
     });
     await admin.asUser.mutation(api.orders.remove, {
       orderId: legacyKitOrder!._id,
+    });
+
+    // Kit with 7% montaje only (no warranty)
+    const montajeOnlyKitOrder = await client.asUser.mutation(
+      api.orders.create,
+      {
+        items: [
+          { productId: panel!._id, qty: 2 },
+          { productId: inverter220!._id, qty: 1 },
+          { productId: legacyBatteryId, qty: 1 },
+        ],
+        montaje: true,
+        garantia: false,
+      },
+    );
+    // Net wholesale $2080 -> 7% montaje = $145.60 -> total $2225.60
+    expect(montajeOnlyKitOrder).toMatchObject({
+      isKit: true,
+      subtotal: 2200,
+      discount: 120,
+      montaje: true,
+      montajeCost: 145.6,
+      garantia: false,
+      garantiaCost: 0,
+      total: 2225.6,
+    });
+    await admin.asUser.mutation(api.orders.remove, {
+      orderId: montajeOnlyKitOrder!._id,
     });
     await admin.asUser.mutation(api.products.remove, {
       productId: legacyBatteryId,
@@ -790,18 +824,16 @@ describe("SolarKit Convex backend", () => {
     const t = setupTestBackend();
 
     const firstSeed = await t.mutation(internal.seed.seedCatalog, {});
-    expect(firstSeed.insertedSettings).toBe(1);
     expect(firstSeed.insertedProducts).toBeGreaterThan(0);
 
     const secondSeed = await t.mutation(internal.seed.seedCatalog, {});
     expect(secondSeed).toEqual({
-      insertedSettings: 0,
       insertedProducts: 0,
     });
 
     const snapshot = await t.query(internal.exportData.dumpAll, {});
     expect(snapshot.products.length).toBe(firstSeed.insertedProducts);
-    expect(snapshot.settings).toHaveLength(1);
+    expect(snapshot.settings).toHaveLength(0);
   });
 
   it("promotes initial admin when no admin exists, and rejects further promotions", async () => {

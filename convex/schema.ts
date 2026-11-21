@@ -42,6 +42,7 @@ export const vInverterVoltage = v.union(
 
 export const vHouseVoltage = v.union(v.literal("110"), v.literal("220"));
 
+/** Legacy panel-tier validator kept only so old `kitPricing` documents stay valid. */
 export const vMontajeTier = v.object({
   maxPanels: v.number(),
   price: v.number(),
@@ -119,8 +120,9 @@ export default defineSchema({
     .index("by_user_and_client_order_id", ["userId", "clientOrderId"]),
 
   /**
-   * Legacy montaje setting (fixed/percentage). No longer read by the app;
-   * kept so existing documents remain valid. Superseded by `kitPricing`.
+   * Legacy montaje setting (fixed/percentage). No longer read or seeded;
+   * kept so existing documents remain valid and exportable.
+   * Superseded by automatic 7% montaje in `convex/lib/pricing.ts`.
    */
   settings: defineTable({
     key: v.string(),
@@ -128,7 +130,11 @@ export default defineSchema({
     value: v.number(),
   }).index("by_key", ["key"]),
 
-  /** Singleton (key "kitPricing"): montaje tiers by panel count (legacy discount fields kept optional). */
+  /**
+   * Legacy kit pricing singleton (panel-tiered montaje + manual discount fields).
+   * No longer read or seeded; kept so existing documents remain valid and exportable.
+   * Superseded by per-product `wholesalePrice` and automatic 7% montaje in `convex/lib/pricing.ts`.
+   */
   kitPricing: defineTable({
     key: v.string(),
     montajeTiers: v.array(vMontajeTier),

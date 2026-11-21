@@ -58,11 +58,11 @@ describe("MyOrdersPage", () => {
       subtotal: 2300,
       discount: 230,
       discountPercentage: 10,
-      montaje: false,
-      montajeCost: 0,
-      garantia: false,
-      garantiaCost: 0,
-      total: 2070,
+      montaje: true,
+      montajeCost: 144.9,
+      garantia: true,
+      garantiaCost: 110.75,
+      total: 2325.65,
       createdAt: 1_763_400_000_000,
       status: "pending",
     };
@@ -102,11 +102,36 @@ describe("MyOrdersPage", () => {
         subtotal: 2200,
         discount: 275,
         discountPercentage: 12.5,
-        montaje: false,
-        montajeCost: 0,
-        total: 1925,
+        montaje: true,
+        montajeCost: 134.75,
+        garantia: true,
+        garantiaCost: 102.99,
+        total: 2162.74,
         status: "pendiente",
         createdAt: 1_763_400_000_000,
+      },
+      {
+        _id: "ord_legacy_montaje" as OrderId,
+        _creationTime: 1_763_395_000_000,
+        userId: "u1" as UserId,
+        items: [
+          {
+            productId: "p1" as ProductId,
+            name: "Panel Antiguo",
+            qty: 4,
+            unitPrice: 150,
+            type: "panel",
+            wattage: 550,
+          },
+        ],
+        isKit: true,
+        subtotal: 2000,
+        discount: 0,
+        montaje: true,
+        montajeCost: 200,
+        total: 2200,
+        status: "atendido",
+        createdAt: 1_763_395_000_000,
       },
       {
         _id: "ord_cancelled" as OrderId,
@@ -149,8 +174,19 @@ describe("MyOrdersPage", () => {
 
     expect(screen.getByText("Ahorro Kit Solar (10%)")).toBeTruthy();
     expect(screen.getByText("-$230.00")).toBeTruthy();
+    expect(
+      screen.getByText("Con montaje 7% ($144.90) · Garantía 5% ($110.75)"),
+    ).toBeTruthy();
+
     expect(screen.getByText("Ahorro Kit Solar (12.5%)")).toBeTruthy();
     expect(screen.getByText("-$275.00")).toBeTruthy();
+    expect(
+      screen.getByText("Incluye montaje 7% ($134.75) · Garantía 5% ($102.99)"),
+    ).toBeTruthy();
+
+    // Historical non-7% montaje order renders without falsely appending "7%"
+    expect(screen.getByText("Incluye montaje ($200.00)")).toBeTruthy();
+
     // Cancelled order hides savings row
     expect(screen.queryByText("-$20.00")).toBeNull();
   });

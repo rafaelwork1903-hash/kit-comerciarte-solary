@@ -152,7 +152,7 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
     expect(screen.queryByText("Inversor incompatible con tu vivienda")).toBeNull();
 
     const confirmBtn = screen.getByRole("button", {
-      name: /Confirmar pedido/i,
+      name: /Confirmar pedido · \$2,325\.65/i,
     }) as HTMLButtonElement;
     expect(confirmBtn.disabled).toBe(false);
 
@@ -170,6 +170,75 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
     expect(
       screen.getByText(/Ahorro Kit Solar \(10%\): -\$230\.00/i),
     ).toBeTruthy();
+  });
+
+  it("enqueues offline kit order with 7% montaje and 5% warranty calculated locally", async () => {
+    mockUser = makeUser({ houseVoltage: "220" });
+    const enqueueOrderMock = vi.fn().mockResolvedValueOnce({});
+
+    const items = [
+      {
+        product: makeProduct({
+          _id: "p1" as ProductId,
+          name: "Panel 550W",
+          type: "panel",
+          wattage: 550,
+          price: 150,
+          wholesalePrice: 135,
+          inputVoltage: undefined,
+          outputVoltage: undefined,
+        }),
+        qty: 4,
+      },
+      { product: makeProduct({ price: 700, wholesalePrice: 630 }), qty: 1 },
+      {
+        product: makeProduct({
+          _id: "b1" as ProductId,
+          name: "Batería 48V",
+          type: "bateria",
+          wattage: 4800,
+          price: 1000,
+          wholesalePrice: 900,
+          inputVoltage: undefined,
+          outputVoltage: undefined,
+        }),
+        qty: 1,
+      },
+    ];
+
+    render(
+      <MemoryRouter>
+        <CheckoutSection
+          items={items}
+          montaje={true}
+          garantia={true}
+          isOnline={false}
+          enqueueOrder={enqueueOrderMock}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Guardar pedido sin conexión · \$2,325\.65/i,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(enqueueOrderMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          isKit: true,
+          subtotal: 2300,
+          discount: 230,
+          discountPercentage: 10,
+          montaje: true,
+          montajeCost: 144.9,
+          garantia: true,
+          garantiaCost: 110.75,
+          total: 2325.65,
+        }),
+      );
+    });
   });
 
   it("prompts profile wizard when address or houseVoltage is missing on a legacy user", () => {

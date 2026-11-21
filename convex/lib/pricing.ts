@@ -187,6 +187,50 @@ export function calculateGarantiaCost(kitWithMontajeTotal: number): number {
 }
 
 /**
+ * Preview montaje (7%) and warranty (5%) fees for a solar kit from its retail
+ * subtotal and wholesale discount. Single source of truth shared by
+ * `calculateOrderTotals` and UI preview controls.
+ */
+export function calculateKitExtrasPreview(
+  subtotal: number,
+  discount: number,
+): {
+  netEquipmentSubtotal: number;
+  montajeCost: number;
+  garantiaCost: number;
+} {
+  const netEquipmentSubtotal = roundCurrency(Math.max(0, subtotal - discount));
+  const montajeCost = calculateMontajeCost(netEquipmentSubtotal);
+  const garantiaCost = calculateGarantiaCost(netEquipmentSubtotal + montajeCost);
+  return {
+    netEquipmentSubtotal,
+    montajeCost,
+    garantiaCost,
+  };
+}
+
+/**
+ * True when an order's stored `montajeCost` matches the automatic 7% rate on
+ * its net equipment amount (`subtotal - discount`). Distinguishes current 7%
+ * orders from historical orders created under legacy flat or panel-tier fees.
+ */
+export function isCurrentMontajeRateOrder(order: {
+  subtotal: number;
+  discount?: number;
+  montaje: boolean;
+  montajeCost: number;
+}): boolean {
+  if (!order.montaje || !Number.isFinite(order.montajeCost)) {
+    return false;
+  }
+  const netEquipmentSubtotal = roundCurrency(
+    Math.max(0, order.subtotal - (order.discount ?? 0)),
+  );
+  const expected = calculateMontajeCost(netEquipmentSubtotal);
+  return expected > 0 && Math.abs(order.montajeCost - expected) <= 0.01;
+}
+
+/**
  * Full order breakdown. When the items form a solar kit (`panel` + `inversor` +
  * `bateria`), each item is priced at its wholesale unit price instead of retail,
  * yielding an automatic net savings (`discount`) and percentage (`discountPercentage`)
@@ -221,16 +265,14 @@ export function calculateOrderTotals(params: {
     ? calculateDiscountPercentage(subtotal, discount)
     : 0;
 
-  const netEquipmentSubtotal = roundCurrency(subtotal - discount);
+  const extrasPreview = calculateKitExtrasPreview(subtotal, discount);
   const montajeApplied = params.montaje && isKit;
-  const montajeCost = montajeApplied
-    ? calculateMontajeCost(netEquipmentSubtotal)
-    : 0;
+  const montajeCost = montajeApplied ? extrasPreview.montajeCost : 0;
   const garantiaApplied = montajeApplied && params.garantia === true;
-  const garantiaCost = garantiaApplied
-    ? calculateGarantiaCost(netEquipmentSubtotal + montajeCost)
-    : 0;
-  const total = roundCurrency(netEquipmentSubtotal + montajeCost + garantiaCost);
+  const garantiaCost = garantiaApplied ? extrasPreview.garantiaCost : 0;
+  const total = roundCurrency(
+    extrasPreview.netEquipmentSubtotal + montajeCost + garantiaCost,
+  );
 
   return {
     subtotal,
