@@ -241,7 +241,7 @@ describe("invoice model and OrderDetailPage", () => {
     // Brand logo asset, folio, customer details, equipment table & breakdown
     const logoImg = container.querySelector('img[src="/brand/logo.svg"]');
     expect(logoImg).not.toBeNull();
-    expect(screen.getByText("Factura de pedido")).toBeTruthy();
+    expect(screen.getByText("Factura")).toBeTruthy();
     expect(screen.getByText("N.° SK-2025-9F8E7D")).toBeTruthy();
     expect(screen.getByText("Elena Solar")).toBeTruthy();
     expect(screen.getByText("Av. Libertad #88")).toBeTruthy();

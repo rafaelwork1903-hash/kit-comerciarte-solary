@@ -212,7 +212,7 @@ export function OrderDetailPage({ isOnline }: { isOnline: boolean }) {
 
           <div className="space-y-1 sm:text-right">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
-              Factura de pedido
+              Factura
             </h1>
             <p className="text-sm font-bold text-action tabular-nums">
               N.° {invoice.invoiceNumber}
