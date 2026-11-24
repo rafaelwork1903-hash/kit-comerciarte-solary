@@ -351,7 +351,7 @@ export async function exportOrderInvoicePdf(
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
   doc.setTextColor(17, 24, 39);
-  doc.text("FACTURA DE PEDIDO", rightX, y + 2, { align: "right" });
+  doc.text("FACTURA", rightX, y + 2, { align: "right" });
 
   doc.setFontSize(10);
   doc.setTextColor(37, 99, 235);
