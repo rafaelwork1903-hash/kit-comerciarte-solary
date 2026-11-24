@@ -2,6 +2,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Clock,
+  FileText,
   RefreshCw,
   ShoppingBag,
   Sun,
@@ -11,6 +12,7 @@ import {
 import { Link } from "react-router";
 import { Badge, Button, OrderStatusBadge } from "@/components/ui";
 import { AuthSection } from "@/features/auth/AuthSection";
+import { formatInvoiceNumber } from "./invoice";
 import type { QueuedOrder } from "@/lib/offlineDb";
 import {
   isCurrentMontajeRateOrder,
@@ -347,6 +349,20 @@ export function MyOrdersPage({
                       discountPercentage={discountPct}
                     />
                   ) : null}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
+                    <span className="text-xs font-medium text-ink-muted tabular-nums">
+                      Factura N.° {formatInvoiceNumber(order._id, order.createdAt)}
+                    </span>
+                    <Link
+                      to={`/pedidos/${order._id}`}
+                      state={{ from: "/pedidos", fallbackOrder: order }}
+                      className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors"
+                    >
+                      <FileText className="h-3.5 w-3.5 text-action" />
+                      <span>Ver detalle y factura</span>
+                    </Link>
+                  </div>
                 </article>
               );
             })}

@@ -24,7 +24,7 @@ export function TopHeader({
       : "Mis pedidos";
 
   return (
-    <header className="sticky top-0 z-40 h-14 border-b border-border bg-surface">
+    <header className="no-print sticky top-0 z-40 h-14 border-b border-border bg-surface">
       <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-4">
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <Link

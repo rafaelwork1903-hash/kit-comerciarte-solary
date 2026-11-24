@@ -1,3 +1,4 @@
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
@@ -233,6 +234,63 @@ export const listMine = query({
   },
 });
 
+function enrichOrderWithCustomer(
+  order: Doc<"orders">,
+  customer: Doc<"users"> | null,
+) {
+  return {
+    ...order,
+    customer: customer
+      ? {
+          name: customer.name,
+          email: customer.email,
+          phone: customer.phone ?? null,
+          ci: customer.ci ?? null,
+          address: order.deliveryAddress ?? customer.address ?? null,
+          houseVoltage: order.houseVoltage ?? customer.houseVoltage ?? null,
+        }
+      : null,
+  };
+}
+
+/**
+ * Fetch a single order enriched with customer contact details for its invoice/detail view.
+ * Accessible only to the order's owner or a store administrator; returns `null`
+ * when unauthenticated, not found, or unauthorized (matching `products.getById`).
+ */
+export const getById = query({
+  args: {
+    orderId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const viewerId = await getAuthUserId(ctx);
+    if (viewerId === null) {
+      return null;
+    }
+    const viewer = await ctx.db.get("users", viewerId);
+    if (viewer === null) {
+      return null;
+    }
+
+    const normalizedId = ctx.db.normalizeId("orders", args.orderId.trim());
+    if (normalizedId === null) {
+      return null;
+    }
+
+    const order = await ctx.db.get("orders", normalizedId);
+    if (order === null) {
+      return null;
+    }
+
+    if (viewer.role !== "admin" && order.userId !== viewer._id) {
+      return null;
+    }
+
+    const customer = await ctx.db.get("users", order.userId);
+    return enrichOrderWithCustomer(order, customer);
+  },
+});
+
 /**
  * List all orders enriched with customer details for the admin inbox.
  */
@@ -268,22 +326,9 @@ export const listAll = query({
       }
     }
 
-    return orders.map((order) => {
-      const customer = usersById.get(order.userId);
-      return {
-        ...order,
-        customer: customer
-          ? {
-              name: customer.name,
-              email: customer.email,
-              phone: customer.phone ?? null,
-              ci: customer.ci ?? null,
-              address: order.deliveryAddress ?? customer.address ?? null,
-              houseVoltage: order.houseVoltage ?? customer.houseVoltage ?? null,
-            }
-          : null,
-      };
-    });
+    return orders.map((order) =>
+      enrichOrderWithCustomer(order, usersById.get(order.userId) ?? null),
+    );
   },
 });
 
