@@ -689,6 +689,45 @@ describe("SolarKit Convex backend", () => {
     const myOrders = await client.asUser.query(api.orders.listMine, {});
     expect(myOrders).toHaveLength(2);
 
+    // Order detail / invoice query (`orders.getById`) enforces strict owner-or-admin access
+    const otherClient = await signUpGoogleTestUser(t, {
+      id: "google-other-1",
+      email: "other@example.com",
+      name: "Otro Cliente",
+    });
+    expect(
+      await t.query(api.orders.getById, { orderId: kitOrder!._id }),
+    ).toBeNull();
+    expect(
+      await client.asUser.query(api.orders.getById, {
+        orderId: "not-a-valid-order-id",
+      }),
+    ).toBeNull();
+    expect(
+      await otherClient.asUser.query(api.orders.getById, {
+        orderId: kitOrder!._id,
+      }),
+    ).toBeNull();
+
+    const ownerOrderDetail = await client.asUser.query(api.orders.getById, {
+      orderId: kitOrder!._id,
+    });
+    expect(ownerOrderDetail?._id).toBe(kitOrder!._id);
+    expect(ownerOrderDetail?.customer).toEqual({
+      name: "Lucia Gomez",
+      email: "buyer@example.com",
+      phone: "71234567",
+      ci: "4455667",
+      address: "Calle Los Pinos 450",
+      houseVoltage: "220",
+    });
+
+    const adminOrderDetail = await admin.asUser.query(api.orders.getById, {
+      orderId: kitOrder!._id,
+    });
+    expect(adminOrderDetail?._id).toBe(kitOrder!._id);
+    expect(adminOrderDetail?.customer?.name).toBe("Lucia Gomez");
+
     // Admin sees enriched orders with customer contact data, address, and houseVoltage
     const inbox = await admin.asUser.query(api.orders.listAll, {
       status: "pendiente",

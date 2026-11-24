@@ -6,6 +6,7 @@ import { ProfilePage } from "@/features/auth/ProfilePage";
 import { CatalogPage } from "@/features/catalog/CatalogPage";
 import { NotFoundPage } from "@/features/not-found/NotFoundPage";
 import { MyOrdersPage } from "@/features/orders/MyOrdersPage";
+import { OrderDetailPage } from "@/features/orders/OrderDetailPage";
 import { useOfflineQueue } from "@/hooks/useOfflineQueue";
 import { SolarKitDataProvider } from "@/lib/convex";
 import { useAuthStatus, useCurrentUser } from "@/lib/data";
@@ -25,7 +26,7 @@ function ProfileIncompleteBanner() {
   }
 
   return (
-    <div className="border-b border-warning-fg/20 bg-warning-bg px-4 py-2.5">
+    <div className="no-print border-b border-warning-fg/20 bg-warning-bg px-4 py-2.5">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-warning-fg">
         <div className="flex items-center gap-2 font-medium">
           <AlertCircle className="h-4 w-4 shrink-0" />
@@ -84,6 +85,10 @@ function AppShell() {
                 onDiscardOrder={discardOrder}
               />
             }
+          />
+          <Route
+            path="/pedidos/:orderId"
+            element={<OrderDetailPage isOnline={isOnline} />}
           />
           <Route path="/perfil" element={<ProfilePage />} />
           <Route path="/admin" element={<AdminPage />} />

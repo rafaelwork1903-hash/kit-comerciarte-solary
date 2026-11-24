@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Ban,
   CheckCircle2,
+  FileText,
   Inbox,
   Mail,
   MapPin,
@@ -14,6 +15,7 @@ import {
   Wrench,
   Zap,
 } from "lucide-react";
+import { Link } from "react-router";
 import { Badge, Button, OrderStatusBadge } from "@/components/ui";
 import {
   isCurrentMontajeRateOrder,
@@ -453,12 +455,22 @@ export function AdminOrdersTab() {
                 </ul>
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-xs text-ink-muted tabular-nums">
-                    {order.discount && order.discount > 0
-                      ? "Subtotal minorista"
-                      : "Subtotal equipos"}
-                    : {formatCurrency(order.subtotal)}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-xs text-ink-muted tabular-nums">
+                      {order.discount && order.discount > 0
+                        ? "Subtotal minorista"
+                        : "Subtotal equipos"}
+                      : {formatCurrency(order.subtotal)}
+                    </span>
+                    <Link
+                      to={`/pedidos/${order._id}`}
+                      state={{ from: "/admin", fallbackOrder: order }}
+                      className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors"
+                    >
+                      <FileText className="h-3.5 w-3.5 text-action" />
+                      <span>Ver factura</span>
+                    </Link>
+                  </div>
 
                   <OrderActions
                     order={order}

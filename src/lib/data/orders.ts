@@ -44,6 +44,29 @@ export function useMyOrders(enabled = true): {
 }
 
 /**
+ * Subscribe to a single order enriched with customer contact details by ID.
+ * Backend enforces that only the order owner or an admin can read it.
+ */
+export function useOrderById(
+  orderId: string | undefined,
+  enabled = true,
+): {
+  order: AdminOrder | null | undefined;
+  isLoading: boolean;
+} {
+  const trimmedId = orderId?.trim() ?? "";
+  const shouldFetch = enabled && trimmedId.length > 0;
+  const order = useQuery(
+    api.orders.getById,
+    shouldFetch ? { orderId: trimmedId } : "skip",
+  );
+  return {
+    order: shouldFetch ? order : undefined,
+    isLoading: shouldFetch && order === undefined,
+  };
+}
+
+/**
  * Subscribe to all store orders enriched with customer contact details (admin only).
  */
 export function useAllOrders(

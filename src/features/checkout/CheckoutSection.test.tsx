@@ -170,6 +170,11 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
     expect(
       screen.getByText(/Ahorro Kit Solar \(10%\): -\$230\.00/i),
     ).toBeTruthy();
+
+    const invoiceLink = screen.getByRole("link", {
+      name: /Ver factura \/ PDF/i,
+    });
+    expect(invoiceLink.getAttribute("href")).toBe("/pedidos/order_ok");
   });
 
   it("enqueues offline kit order with 7% montaje and 5% warranty calculated locally", async () => {
@@ -239,6 +244,10 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
         }),
       );
     });
+
+    expect(
+      screen.queryByRole("link", { name: /Ver factura \/ PDF/i }),
+    ).toBeNull();
   });
 
   it("prompts profile wizard when address or houseVoltage is missing on a legacy user", () => {

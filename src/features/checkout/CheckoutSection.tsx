@@ -3,6 +3,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
+  FileText,
   Send,
   ShieldAlert,
   WifiOff,
@@ -19,6 +20,7 @@ import {
   useAuthStatus,
   useCreateOrder,
   useCurrentUser,
+  type OrderId,
 } from "@/lib/data";
 import {
   createClientOrderId,
@@ -39,6 +41,7 @@ import {
 
 type SubmittedReceipt = {
   kind: "online" | "offline";
+  orderId?: OrderId;
   total: number;
   itemCount: number;
   discount: number;
@@ -123,10 +126,21 @@ export function CheckoutSection({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          {receipt.kind === "online" && receipt.orderId ? (
+            <Link
+              to={`/pedidos/${receipt.orderId}`}
+              state={{ from: "/pedidos" }}
+              onClick={onOrderConfirmed}
+              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-[var(--radius-control)] bg-action px-3.5 py-2 text-xs font-semibold text-white hover:bg-action-hover transition-colors"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span>Ver factura / PDF</span>
+            </Link>
+          ) : null}
           <Link
             to="/pedidos"
             onClick={onOrderConfirmed}
-            className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-surface px-3.5 py-2 text-xs font-semibold text-ink border border-border-strong hover:bg-surface-muted"
+            className="inline-flex min-h-11 sm:min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-surface px-3.5 py-2 text-xs font-semibold text-ink border border-border-strong hover:bg-surface-muted transition-colors"
           >
             Ver mis pedidos
           </Link>
@@ -228,8 +242,12 @@ export function CheckoutSection({
       total: summary.total,
     };
 
-    const buildReceipt = (kind: SubmittedReceipt["kind"]): SubmittedReceipt => ({
+    const buildReceipt = (
+      kind: SubmittedReceipt["kind"],
+      orderId?: OrderId,
+    ): SubmittedReceipt => ({
       kind,
+      orderId,
       total: summary.total,
       itemCount: summary.itemCount,
       discount: summary.isKit ? summary.discount : 0,
@@ -244,14 +262,14 @@ export function CheckoutSection({
         return;
       }
 
-      await createOrder({
+      const createdOrder = await createOrder({
         items: orderItems,
         montaje: summary.montajeApplied,
         garantia: summary.garantiaApplied,
         clientOrderId,
       });
       clearKit();
-      setReceipt(buildReceipt("online"));
+      setReceipt(buildReceipt("online", createdOrder?._id));
     } catch (error) {
       if (isNetworkError(error)) {
         await enqueueOrder(offlineDraft);

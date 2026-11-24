@@ -148,3 +148,50 @@
     scroll-behavior: auto !important;
   }
 }
+
+@media print {
+  :root,
+  .dark {
+    --color-canvas: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-muted: #f9fafb;
+    --color-surface-subtle: #eff6ff;
+    --color-brand-plate: transparent;
+    --color-border: #e5e7eb;
+    --color-border-strong: #d1d5db;
+    --color-ink: #111827;
+    --color-ink-muted: #4b5563;
+    --color-ink-subtle: #6b7280;
+    --color-action: #2563eb;
+    --color-confirm: #15803d;
+    --color-danger: #dc2626;
+    --color-success-bg: #dcfce7;
+    --color-success-fg: #166534;
+    --color-warning-bg: #fef3c7;
+    --color-warning-fg: #78350f;
+    --color-error-bg: #fee2e2;
+    --color-error-fg: #991b1b;
+    --color-info-bg: #dbeafe;
+    --color-info-fg: #1e40af;
+    --shadow-card: none;
+    --shadow-dock: none;
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    background-color: #ffffff !important;
+    color: #111827 !important;
+    min-height: auto !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .invoice-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}

@@ -189,5 +189,17 @@ describe("MyOrdersPage", () => {
 
     // Cancelled order hides savings row
     expect(screen.queryByText("-$20.00")).toBeNull();
+
+    // Every confirmed order card exposes a link to its detail & invoice view
+    const detailLinks = screen.getAllByRole("link", {
+      name: /Ver detalle y factura/i,
+    });
+    expect(detailLinks).toHaveLength(3);
+    expect(detailLinks[0]?.getAttribute("href")).toBe("/pedidos/ord_kit");
+    expect(detailLinks[1]?.getAttribute("href")).toBe(
+      "/pedidos/ord_legacy_montaje",
+    );
+    expect(detailLinks[2]?.getAttribute("href")).toBe("/pedidos/ord_cancelled");
+    expect(screen.getByText(/Factura N\.° SK-2025-ORDKIT/)).toBeTruthy();
   });
 });

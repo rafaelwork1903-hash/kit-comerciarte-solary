@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   AdminOrder,
@@ -235,7 +236,11 @@ describe("AdminOrdersTab", () => {
       },
     ];
 
-    render(<AdminOrdersTab />);
+    render(
+      <MemoryRouter>
+        <AdminOrdersTab />
+      </MemoryRouter>,
+    );
 
     // Both kit orders receive the "Kit solar" badge (single accessory does not)
     expect(screen.getAllByText("Kit solar")).toHaveLength(2);
@@ -260,13 +265,25 @@ describe("AdminOrdersTab", () => {
 
     expect(screen.getByText("Montaje profesional incluido")).toBeTruthy();
     expect(screen.getByText("$200.00")).toBeTruthy();
+
+    const invoiceLinks = screen.getAllByRole("link", { name: /Ver factura/i });
+    expect(invoiceLinks).toHaveLength(3);
+    expect(invoiceLinks[0]?.getAttribute("href")).toBe("/pedidos/ord_kit");
+    expect(invoiceLinks[1]?.getAttribute("href")).toBe(
+      "/pedidos/ord_legacy_tier",
+    );
+    expect(invoiceLinks[2]?.getAttribute("href")).toBe("/pedidos/ord_single");
   });
 
   it("supports inline confirmation to cancel or remove active orders returning stock", async () => {
     const order = makeSampleOrder({ _id: "ord_active" as OrderId });
     mockOrders = [order];
 
-    render(<AdminOrdersTab />);
+    render(
+      <MemoryRouter>
+        <AdminOrdersTab />
+      </MemoryRouter>,
+    );
 
     // Open cancel inline confirmation and abort with Volver
     fireEvent.click(screen.getByRole("button", { name: /Cancelar pedido/i }));
@@ -312,7 +329,11 @@ describe("AdminOrdersTab", () => {
     });
     mockOrders = [cancelledOrder];
 
-    render(<AdminOrdersTab />);
+    render(
+      <MemoryRouter>
+        <AdminOrdersTab />
+      </MemoryRouter>,
+    );
 
     fireEvent.click(screen.getByRole("tab", { name: "Cancelados" }));
     expect(lastStatusFilter).toBe("cancelado");
