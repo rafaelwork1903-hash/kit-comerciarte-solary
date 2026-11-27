@@ -1,5 +1,6 @@
 import {
   calculateKitExtrasPreview,
+  hasComplementaryKitItems,
   isCurrentMontajeRateOrder,
   isKitComposition,
   resolveDiscountPercentage,
@@ -41,6 +42,7 @@ export type OrderInvoiceModel = {
   status: OrderStatus;
   statusLabel: string;
   isKit: boolean;
+  hasAccessories: boolean;
   customer: {
     name: string;
     ci: string;
@@ -121,6 +123,7 @@ export function formatInvoiceNumber(orderId: string, createdAt: number): string 
 export function buildOrderInvoiceModel(order: AdminOrder): OrderInvoiceModel {
   const invoiceNumber = formatInvoiceNumber(order._id, order.createdAt);
   const isKit = order.isKit ?? isKitComposition(order.items);
+  const hasAccessories = isKit && hasComplementaryKitItems(order.items);
   const discount = order.discount ?? 0;
   const hasDiscount = discount > 0;
   const discountPct = resolveDiscountPercentage(order);
@@ -170,6 +173,7 @@ export function buildOrderInvoiceModel(order: AdminOrder): OrderInvoiceModel {
     status: order.status,
     statusLabel: ORDER_STATUS_LABELS[order.status],
     isKit,
+    hasAccessories,
     customer: {
       name:
         order.customer?.name?.trim() || "Cliente ComerciArte SolarKit",

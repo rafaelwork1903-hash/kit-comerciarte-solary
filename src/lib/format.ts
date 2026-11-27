@@ -133,3 +133,50 @@ export function formatOrderRelativeTime(timestamp: number): string {
     locale: es,
   });
 }
+
+/**
+ * Format the inverter wattage range and panel count range of a kit accessory rule.
+ */
+export function formatAccessoryRuleCriteria(rule: {
+  minInverterWattage?: number;
+  maxInverterWattage?: number;
+  minPanels?: number;
+  maxPanels?: number;
+}): {
+  inverterLabel: string;
+  panelsLabel: string;
+  summaryLabel: string;
+} {
+  let inverterLabel = "Cualquier inversor";
+  if (
+    rule.minInverterWattage !== undefined &&
+    rule.maxInverterWattage !== undefined
+  ) {
+    inverterLabel =
+      rule.minInverterWattage === rule.maxInverterWattage
+        ? `Inversor ${formatWattage(rule.minInverterWattage)}`
+        : `Inversor ${formatWattage(rule.minInverterWattage)} – ${formatWattage(rule.maxInverterWattage)}`;
+  } else if (rule.minInverterWattage !== undefined) {
+    inverterLabel = `Inversor desde ${formatWattage(rule.minInverterWattage)}`;
+  } else if (rule.maxInverterWattage !== undefined) {
+    inverterLabel = `Inversor hasta ${formatWattage(rule.maxInverterWattage)}`;
+  }
+
+  let panelsLabel = "Cualquier cantidad de paneles";
+  if (rule.minPanels !== undefined && rule.maxPanels !== undefined) {
+    panelsLabel =
+      rule.minPanels === rule.maxPanels
+        ? `${rule.minPanels} ${rule.minPanels === 1 ? "panel" : "paneles"}`
+        : `${rule.minPanels} a ${rule.maxPanels} paneles`;
+  } else if (rule.minPanels !== undefined) {
+    panelsLabel = `${rule.minPanels} o más paneles`;
+  } else if (rule.maxPanels !== undefined) {
+    panelsLabel = `Hasta ${rule.maxPanels} ${rule.maxPanels === 1 ? "panel" : "paneles"}`;
+  }
+
+  return {
+    inverterLabel,
+    panelsLabel,
+    summaryLabel: `${inverterLabel} · ${panelsLabel}`,
+  };
+}

@@ -139,6 +139,7 @@ public/icons/          # Isotipo 1:1 (icon.svg) e iconos PNG PWA (192/512)
 - `products`: name, brand, type (sistema o categoría admin), wattage, price, wholesalePrice (opcional para legados; interno para Kits Solares), stock, description, photos: string[], active, inputVoltage, outputVoltage
 - `orders`: userId, items[{productId, name, qty, unitPrice, type, wattage}], isKit, discount, discountPercentage, montaje, montajeCost, garantia, garantiaCost, subtotal, total, status: "pendiente"|"atendido"|"cancelado", createdAt, cancelledAt, clientOrderId, deliveryAddress, houseVoltage
 - `categories`: label, hasWattage
+- `kitAccessoryRules`: name, description, minInverterWattage, maxInverterWattage, minPanels, maxPanels, items[{productId, qty}], active
 - `settings` y `kitPricing`: **tablas legadas** (ni leídas ni sembradas; conservadas en `schema.ts` y `exportData.ts` únicamente para no romper documentos históricos en dev/prod).
 
 ## 12. Auth

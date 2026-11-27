@@ -1,5 +1,6 @@
 import {
   Minus,
+  PackagePlus,
   Plus,
   ShieldCheck,
   Sun,
@@ -11,7 +12,17 @@ import {
 import { Badge, Button } from "@/components/ui";
 import { CheckoutSection } from "@/features/checkout/CheckoutSection";
 import type { EnqueueOrderDraft } from "@/hooks/useOfflineQueue";
-import { calculateKitExtrasPreview } from "@/lib/data";
+import {
+  calculateKitExtrasPreview,
+  isCoreKitProductType,
+  resolveMatchingKitAccessories,
+  resolveWholesaleUnitPrice,
+  roundCurrency,
+  type KitAccessoryRule,
+  type KitAccessoryRuleSpec,
+  type Product,
+  type ProductId,
+} from "@/lib/data";
 import {
   formatCompactWattage,
   formatCurrency,
@@ -20,33 +31,161 @@ import {
   formatWattage,
   getProductTypeSingular,
 } from "@/lib/format";
-import { calculateKitSummary, useKitStore } from "@/stores/kitStore";
+import {
+  calculateKitSummary,
+  useKitStore,
+  type KitItem,
+} from "@/stores/kitStore";
 
 export function KitSummaryPanel({
   isOnline,
   enqueueOrder,
   onOrderConfirmed,
   flat = false,
+  accessoryRules = [],
+  catalogProducts = [],
 }: {
   isOnline: boolean;
   enqueueOrder: (draft: EnqueueOrderDraft) => Promise<unknown>;
   onOrderConfirmed?: () => void;
   flat?: boolean;
+  accessoryRules?: KitAccessoryRule[];
+  catalogProducts?: Product[];
 }) {
   const items = useKitStore((state) => state.items);
   const montaje = useKitStore((state) => state.montaje);
   const garantia = useKitStore((state) => state.garantia);
   const setQuantity = useKitStore((state) => state.setQuantity);
   const removeProduct = useKitStore((state) => state.removeProduct);
+  const applyKitAccessories = useKitStore((state) => state.applyKitAccessories);
+  const removeKitAccessories = useKitStore(
+    (state) => state.removeKitAccessories,
+  );
   const toggleMontaje = useKitStore((state) => state.toggleMontaje);
   const toggleGarantia = useKitStore((state) => state.toggleGarantia);
   const clearKit = useKitStore((state) => state.clearKit);
 
-  const summary = calculateKitSummary(items, montaje, garantia);
+  const productById = new Map<string, Product>();
+  for (const product of catalogProducts) {
+    productById.set(product._id, product);
+  }
+  for (const entry of items) {
+    if (!productById.has(entry.product._id)) {
+      productById.set(entry.product._id, entry.product);
+    }
+  }
+
+  const effectiveRules: KitAccessoryRuleSpec[] = accessoryRules
+    .filter((rule) => rule.active)
+    .map((rule) => ({
+      _id: rule._id,
+      name: rule.name,
+      description: rule.description,
+      minInverterWattage: rule.minInverterWattage,
+      maxInverterWattage: rule.maxInverterWattage,
+      minPanels: rule.minPanels,
+      maxPanels: rule.maxPanels,
+      active: rule.active,
+      items:
+        productById.size > 0
+          ? rule.items.filter((ruleItem) => {
+              const prod = productById.get(ruleItem.productId);
+              return prod !== undefined && prod.active;
+            })
+          : rule.items,
+    }))
+    .filter((rule) => rule.items.length > 0);
+
+  const summary = calculateKitSummary(
+    items,
+    montaje,
+    garantia,
+    effectiveRules,
+  );
   const {
     montajeCost: montajePreviewCost,
     garantiaCost: garantiaPreviewCost,
   } = calculateKitExtrasPreview(summary.subtotal, summary.discount);
+
+  const { matchingRules, requiredItems } = resolveMatchingKitAccessories(
+    items.map((entry) => ({
+      productId: entry.product._id,
+      type: entry.product.type,
+      wattage: entry.product.wattage,
+      qty: entry.qty,
+    })),
+    effectiveRules,
+  );
+
+  const allRuleProductIds: ProductId[] = Array.from(
+    new Set(
+      effectiveRules.flatMap((rule) =>
+        rule.items.map((ruleItem) => ruleItem.productId as ProductId),
+      ),
+    ),
+  );
+
+  const resolvedRuleAccessories: KitItem[] = [];
+  let insufficientStockAccessoryName: string | null = null;
+  for (const req of requiredItems) {
+    const prod = productById.get(req.productId);
+    if (prod) {
+      resolvedRuleAccessories.push({ product: prod, qty: req.qty });
+      if (!prod.active || prod.stock < req.qty) {
+        insufficientStockAccessoryName = prod.name;
+      }
+    }
+  }
+
+  const complementaryItemsInKit = items.filter(
+    (entry) => !isCoreKitProductType(entry.product.type),
+  );
+  const fallbackCatalogAccessories = catalogProducts.filter(
+    (product) =>
+      product.active &&
+      product.stock > 0 &&
+      !isCoreKitProductType(product.type),
+  );
+
+  const candidateAccessories: KitItem[] =
+    resolvedRuleAccessories.length > 0
+      ? resolvedRuleAccessories
+      : complementaryItemsInKit.length > 0
+        ? complementaryItemsInKit
+        : fallbackCatalogAccessories.length > 0
+          ? [{ product: fallbackCatalogAccessories[0], qty: 1 }]
+          : [];
+
+  const accessoriesPreviewCost = roundCurrency(
+    candidateAccessories.reduce(
+      (sum, entry) =>
+        sum +
+        entry.qty *
+          resolveWholesaleUnitPrice({
+            unitPrice: entry.product.price,
+            wholesalePrice: entry.product.wholesalePrice,
+          }),
+      0,
+    ),
+  );
+
+  const canToggleAccessories =
+    summary.accessoriesApplied ||
+    (candidateAccessories.length > 0 &&
+      insufficientStockAccessoryName === null);
+
+  function handleToggleAccessories(enabled: boolean) {
+    if (enabled) {
+      if (candidateAccessories.length === 0) return;
+      applyKitAccessories(candidateAccessories, allRuleProductIds);
+    } else {
+      const idsToRemove =
+        resolvedRuleAccessories.length > 0
+          ? resolvedRuleAccessories.map((entry) => entry.product._id)
+          : undefined;
+      removeKitAccessories(idsToRemove);
+    }
+  }
 
   const wattageItems = items.filter((entry) => entry.product.wattage > 0);
 
@@ -198,66 +337,128 @@ export function KitSummaryPanel({
 
           {summary.isKit ? (
             <div className="border-t border-border pt-3 space-y-2.5">
-              <label className="flex min-h-11 items-start justify-between gap-3 cursor-pointer">
-                <span className="flex items-start gap-2.5">
-                  <Wrench className="h-4 w-4 text-action shrink-0 mt-0.5" />
-                  <span>
-                    <span className="block text-sm font-semibold text-ink">
-                      Incluir montaje e instalación (7%)
-                    </span>
-                    <span className="block text-xs text-ink-muted">
-                      Suma el 7% sobre el importe del kit
-                    </span>
-                  </span>
-                </span>
-
-                <span className="flex items-center gap-2.5 shrink-0 pt-0.5">
-                  <span className="text-xs font-bold text-ink tabular-nums">
-                    +{formatCurrency(montajePreviewCost)}
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={summary.montajeApplied}
-                    onChange={(e) => toggleMontaje(e.target.checked)}
-                    className="h-5 w-5 rounded border-border-strong accent-action cursor-pointer"
-                  />
-                </span>
-              </label>
-
               <label
                 className={`flex min-h-11 items-start justify-between gap-3 ${
-                  summary.montajeApplied
+                  canToggleAccessories
                     ? "cursor-pointer"
                     : "opacity-60 cursor-not-allowed"
                 }`}
               >
                 <span className="flex items-start gap-2.5">
-                  <ShieldCheck className="h-4 w-4 text-action shrink-0 mt-0.5" />
-                  <span>
+                  <PackagePlus className="h-4 w-4 text-action shrink-0 mt-0.5" />
+                  <span className="space-y-0.5">
                     <span className="block text-sm font-semibold text-ink">
-                      Incluir garantía extendida (5%)
+                      Incluir accesorios y componentes del kit
                     </span>
-                    <span className="block text-xs text-ink-muted">
-                      {summary.montajeApplied
-                        ? "Suma el 5% sobre el importe del kit con montaje"
-                        : "Habilitada únicamente al seleccionar el montaje"}
+                    <span className="block text-xs text-ink-muted tabular-nums">
+                      {matchingRules.length > 0 &&
+                      resolvedRuleAccessories.length > 0
+                        ? `Para inversor de ${formatCompactWattage(summary.inverterWattage)} y ${summary.panelCount} ${summary.panelCount === 1 ? "panel" : "paneles"}: ${resolvedRuleAccessories.map((entry) => `${entry.qty}× ${entry.product.name}`).join(", ")}`
+                        : complementaryItemsInKit.length > 0
+                          ? `Incluidos en tu kit: ${complementaryItemsInKit.map((entry) => `${entry.qty}× ${entry.product.name}`).join(", ")}`
+                          : candidateAccessories.length > 0
+                            ? `Sugerido: ${candidateAccessories.map((entry) => `${entry.qty}× ${entry.product.name}`).join(", ")}`
+                            : "Agrega un accesorio o componente complementario desde el catálogo"}
                     </span>
+                    {insufficientStockAccessoryName ? (
+                      <span className="block text-xs font-semibold text-error-fg">
+                        Stock insuficiente para {insufficientStockAccessoryName}
+                      </span>
+                    ) : null}
                   </span>
                 </span>
 
                 <span className="flex items-center gap-2.5 shrink-0 pt-0.5">
-                  <span className="text-xs font-bold text-ink tabular-nums">
-                    +{formatCurrency(garantiaPreviewCost)}
-                  </span>
+                  {accessoriesPreviewCost > 0 ? (
+                    <span className="text-xs font-bold text-ink tabular-nums">
+                      {summary.accessoriesApplied ? "" : "+"}
+                      {formatCurrency(accessoriesPreviewCost)}
+                    </span>
+                  ) : null}
                   <input
                     type="checkbox"
-                    disabled={!summary.montajeApplied}
-                    checked={summary.garantiaApplied}
-                    onChange={(e) => toggleGarantia(e.target.checked)}
+                    disabled={!canToggleAccessories}
+                    checked={summary.accessoriesApplied}
+                    onChange={(e) => handleToggleAccessories(e.target.checked)}
                     className="h-5 w-5 rounded border-border-strong accent-action disabled:cursor-not-allowed cursor-pointer"
                   />
                 </span>
               </label>
+
+              {/*
+                Comportamiento previo (desactivado): ofrecía la selección de montaje (7%) y
+                garantía (5%) directamente a todos los kits sin exigir haber agregado accesorios.
+                Ahora montaje y garantía se ofrecen de forma sucesiva y condicionada únicamente
+                cuando `summary.accessoriesApplied === true`.
+              */}
+              {summary.accessoriesApplied ? (
+                <>
+                  <label className="flex min-h-11 items-start justify-between gap-3 cursor-pointer">
+                    <span className="flex items-start gap-2.5">
+                      <Wrench className="h-4 w-4 text-action shrink-0 mt-0.5" />
+                      <span>
+                        <span className="block text-sm font-semibold text-ink">
+                          Incluir montaje e instalación (7%)
+                        </span>
+                        <span className="block text-xs text-ink-muted">
+                          Suma el 7% sobre el importe del kit
+                        </span>
+                      </span>
+                    </span>
+
+                    <span className="flex items-center gap-2.5 shrink-0 pt-0.5">
+                      <span className="text-xs font-bold text-ink tabular-nums">
+                        +{formatCurrency(montajePreviewCost)}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={summary.montajeApplied}
+                        onChange={(e) => toggleMontaje(e.target.checked)}
+                        className="h-5 w-5 rounded border-border-strong accent-action cursor-pointer"
+                      />
+                    </span>
+                  </label>
+
+                  <label
+                    className={`flex min-h-11 items-start justify-between gap-3 ${
+                      summary.montajeApplied
+                        ? "cursor-pointer"
+                        : "opacity-60 cursor-not-allowed"
+                    }`}
+                  >
+                    <span className="flex items-start gap-2.5">
+                      <ShieldCheck className="h-4 w-4 text-action shrink-0 mt-0.5" />
+                      <span>
+                        <span className="block text-sm font-semibold text-ink">
+                          Incluir garantía extendida (5%)
+                        </span>
+                        <span className="block text-xs text-ink-muted">
+                          {summary.montajeApplied
+                            ? "Suma el 5% sobre el importe del kit con montaje"
+                            : "Habilitada únicamente al seleccionar el montaje"}
+                        </span>
+                      </span>
+                    </span>
+
+                    <span className="flex items-center gap-2.5 shrink-0 pt-0.5">
+                      <span className="text-xs font-bold text-ink tabular-nums">
+                        +{formatCurrency(garantiaPreviewCost)}
+                      </span>
+                      <input
+                        type="checkbox"
+                        disabled={!summary.montajeApplied}
+                        checked={summary.garantiaApplied}
+                        onChange={(e) => toggleGarantia(e.target.checked)}
+                        className="h-5 w-5 rounded border-border-strong accent-action disabled:cursor-not-allowed cursor-pointer"
+                      />
+                    </span>
+                  </label>
+                </>
+              ) : (
+                <p className="rounded-[var(--radius-control)] border border-border bg-surface-muted px-3 py-2 text-xs text-ink-muted leading-relaxed">
+                  Selecciona agregar los <strong>accesorios del kit</strong> para habilitar la opción de <strong>montaje profesional (7%)</strong> y luego la <strong>garantía extendida (5%)</strong>.
+                </p>
+              )}
             </div>
           ) : (
             <div className="border-t border-border pt-3">

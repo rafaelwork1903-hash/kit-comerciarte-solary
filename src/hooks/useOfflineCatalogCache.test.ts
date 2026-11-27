@@ -4,13 +4,20 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SYSTEM_CATEGORIES,
+  type KitAccessoryRule,
+  type KitAccessoryRuleId,
   type Product,
   type ProductId,
 } from "@/lib/data";
-import { resetOfflineDbForTests, saveCachedProducts } from "@/lib/offlineDb";
+import {
+  resetOfflineDbForTests,
+  saveCachedAccessoryRules,
+  saveCachedProducts,
+} from "@/lib/offlineDb";
 import { calculateKitSummary } from "@/stores/kitStore";
 
 let mockLiveProducts: Product[] | undefined;
+let mockLiveRules: KitAccessoryRule[] | undefined;
 
 vi.mock("@/lib/data", async () => {
   const actual = await vi.importActual<typeof import("@/lib/data")>("@/lib/data");
@@ -23,6 +30,10 @@ vi.mock("@/lib/data", async () => {
     useCategories: () => ({
       categories: SYSTEM_CATEGORIES,
       isLoading: false,
+    }),
+    useActiveKitAccessoryRules: () => ({
+      rules: mockLiveRules,
+      isLoading: mockLiveRules === undefined,
     }),
   };
 });
@@ -40,6 +51,7 @@ function setOnline(online: boolean) {
 describe("useOfflineCatalogCache", () => {
   beforeEach(async () => {
     mockLiveProducts = undefined;
+    mockLiveRules = undefined;
     setOnline(true);
     await resetOfflineDbForTests();
   });
@@ -102,37 +114,68 @@ describe("useOfflineCatalogCache", () => {
         photos: [],
         active: true,
       },
+      {
+        _id: "cached_accessory" as ProductId,
+        _creationTime: 4,
+        name: "Breaker y Base Offline",
+        brand: "Solary",
+        type: "accesorio",
+        wattage: 0,
+        price: 100,
+        wholesalePrice: 90,
+        stock: 6,
+        description: "Accesorios kit",
+        photos: [],
+        active: true,
+      },
+    ];
+    const cachedRules: KitAccessoryRule[] = [
+      {
+        _id: "rule_offline_1" as KitAccessoryRuleId,
+        _creationTime: 5,
+        name: "Accesorios 5kW y 4 paneles",
+        minInverterWattage: 4000,
+        maxInverterWattage: 6000,
+        minPanels: 4,
+        items: [{ productId: "cached_accessory" as ProductId, qty: 1 }],
+        active: true,
+      },
     ];
     await saveCachedProducts(cachedProducts);
+    await saveCachedAccessoryRules(cachedRules);
     setOnline(false);
 
     const { result } = renderHook(() => useOfflineCatalogCache());
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
-      expect(result.current.products).toHaveLength(3);
+      expect(result.current.products).toHaveLength(4);
+      expect(result.current.accessoryRules).toHaveLength(1);
     });
 
     expect(result.current.isFromCache).toBe(true);
     expect(result.current.products[0].name).toBe("Panel Offline 400W");
 
-    // 7% montaje and 5% warranty compute purely offline from cached products
+    // 7% montaje and 5% warranty compute purely offline when cached rule accessories are included
     const offlineSummary = calculateKitSummary(
       [
         { product: result.current.products[0], qty: 4 },
         { product: result.current.products[1], qty: 1 },
         { product: result.current.products[2], qty: 1 },
+        { product: result.current.products[3], qty: 1 },
       ],
       true,
       true,
+      result.current.accessoryRules,
     );
     expect(offlineSummary).toMatchObject({
       isKit: true,
-      subtotal: 2300,
-      discount: 230,
-      montajeCost: 144.9,
-      garantiaCost: 110.75,
-      total: 2325.65,
+      accessoriesApplied: true,
+      subtotal: 2400,
+      discount: 240,
+      montajeCost: 151.2,
+      garantiaCost: 115.56,
+      total: 2426.76,
     });
   });
 });

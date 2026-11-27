@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ChevronUp, ShoppingBag, X } from "lucide-react";
 import { Button } from "@/components/ui";
 import type { EnqueueOrderDraft } from "@/hooks/useOfflineQueue";
+import type { KitAccessoryRule, Product } from "@/lib/data";
 import { formatCurrency, formatLabelWithPercentage } from "@/lib/format";
 import { calculateKitSummary, useKitStore } from "@/stores/kitStore";
 import { KitSummaryPanel } from "./KitSummaryPanel";
@@ -9,15 +10,19 @@ import { KitSummaryPanel } from "./KitSummaryPanel";
 export function KitMobileDock({
   isOnline,
   enqueueOrder,
+  accessoryRules = [],
+  catalogProducts = [],
 }: {
   isOnline: boolean;
   enqueueOrder: (draft: EnqueueOrderDraft) => Promise<unknown>;
+  accessoryRules?: KitAccessoryRule[];
+  catalogProducts?: Product[];
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const items = useKitStore((state) => state.items);
   const montaje = useKitStore((state) => state.montaje);
   const garantia = useKitStore((state) => state.garantia);
-  const summary = calculateKitSummary(items, montaje, garantia);
+  const summary = calculateKitSummary(items, montaje, garantia, accessoryRules);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -38,7 +43,7 @@ export function KitMobileDock({
             <p className="text-xs font-semibold text-ink-muted truncate tabular-nums">
               {summary.itemCount === 0
                 ? "Tu kit solar está vacío"
-                : `${summary.itemCount} ${summary.itemCount === 1 ? "equipo" : "equipos"}${summary.isKit ? " · Kit solar" : ""}${summary.montajeApplied ? " · +Montaje" : ""}${summary.garantiaApplied ? " · +Garantía" : ""}`}
+                : `${summary.itemCount} ${summary.itemCount === 1 ? "equipo" : "equipos"}${summary.isKit ? " · Kit solar" : ""}${summary.accessoriesApplied ? " · +Accesorios" : ""}${summary.montajeApplied ? " · +Montaje" : ""}${summary.garantiaApplied ? " · +Garantía" : ""}`}
             </p>
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <p className="text-lg font-bold text-ink tabular-nums leading-tight">
@@ -103,6 +108,8 @@ export function KitMobileDock({
               flat
               isOnline={isOnline}
               enqueueOrder={enqueueOrder}
+              accessoryRules={accessoryRules}
+              catalogProducts={catalogProducts}
               onOrderConfirmed={() => setIsOpen(false)}
             />
           </div>

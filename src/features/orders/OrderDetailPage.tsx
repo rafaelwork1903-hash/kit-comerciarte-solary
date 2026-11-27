@@ -230,6 +230,9 @@ export function OrderDetailPage({ isOnline }: { isOnline: boolean }) {
                   Kit solar
                 </Badge>
               ) : null}
+              {invoice.hasAccessories ? (
+                <Badge tone="neutral">Accesorios incluidos</Badge>
+              ) : null}
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type {
   CategoryDefinition,
+  KitAccessoryRule,
   OrderItemInput,
   Product,
   ProductId,
@@ -46,11 +47,16 @@ type CatalogSnapshotRecord =
       id: "categories";
       categories: CategoryDefinition[];
       updatedAt: number;
+    }
+  | {
+      id: "accessoryRules";
+      rules: KitAccessoryRule[];
+      updatedAt: number;
     };
 
 interface SolarKitDB extends DBSchema {
   catalogSnapshot: {
-    key: "products" | "categories";
+    key: "products" | "categories" | "accessoryRules";
     value: CatalogSnapshotRecord;
   };
   orderQueue: {
@@ -145,6 +151,34 @@ export async function loadCachedCategories(): Promise<{
   }
   return {
     categories: record.categories,
+    updatedAt: record.updatedAt,
+  };
+}
+
+export async function saveCachedAccessoryRules(
+  rules: KitAccessoryRule[],
+): Promise<number> {
+  const updatedAt = Date.now();
+  const db = await getOfflineDb();
+  await db.put("catalogSnapshot", {
+    id: "accessoryRules",
+    rules,
+    updatedAt,
+  });
+  return updatedAt;
+}
+
+export async function loadCachedAccessoryRules(): Promise<{
+  rules: KitAccessoryRule[];
+  updatedAt: number;
+} | null> {
+  const db = await getOfflineDb();
+  const record = await db.get("catalogSnapshot", "accessoryRules");
+  if (!record || record.id !== "accessoryRules") {
+    return null;
+  }
+  return {
+    rules: record.rules,
     updatedAt: record.updatedAt,
   };
 }

@@ -20,6 +20,7 @@ vi.mock("@/lib/data", async () => {
     }),
     useAllOrders: () => ({ orders: [], isLoading: false }),
     useAllProducts: () => ({ products: [], isLoading: false }),
+    useAllKitAccessoryRules: () => ({ rules: [], isLoading: false }),
     useCategories: () => ({ categories: SYSTEM_CATEGORIES, isLoading: false }),
     useUpdateOrderStatus: () => vi.fn(),
     useCancelOrder: () => vi.fn(),
@@ -29,6 +30,10 @@ vi.mock("@/lib/data", async () => {
     useCreateProduct: () => vi.fn(),
     useUpdateProduct: () => vi.fn(),
     useUploadProductPhoto: () => vi.fn(),
+    useCreateKitAccessoryRule: () => vi.fn(),
+    useUpdateKitAccessoryRule: () => vi.fn(),
+    useToggleKitAccessoryRuleActive: () => vi.fn(),
+    useRemoveKitAccessoryRule: () => vi.fn(),
   };
 });
 
@@ -63,9 +68,19 @@ describe("AdminPage", () => {
       screen.getByRole("button", { name: /Bandeja de pedidos/i }),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: /Inventario/i })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /Accesorios de kits/i }),
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Montaje/i })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /Inventario/i }));
     expect(screen.getByRole("button", { name: /Nuevo equipo/i })).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Accesorios de kits/i }),
+    );
+    expect(
+      screen.getByRole("button", { name: /Nueva regla de accesorios/i }),
+    ).toBeTruthy();
   });
 });

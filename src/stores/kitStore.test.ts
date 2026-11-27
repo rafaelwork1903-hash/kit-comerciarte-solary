@@ -61,6 +61,8 @@ describe("kitStore & calculateKitSummary", () => {
       lineCount: 2,
       isKit: false,
       panelCount: 2,
+      inverterWattage: 5000,
+      accessoriesApplied: false,
       subtotal: 1000,
       discount: 0,
       discountPercentage: 0,
@@ -71,40 +73,118 @@ describe("kitStore & calculateKitSummary", () => {
       total: 1000,
     });
 
-    // Complete kit (4 panels = $600 + inverter $700 + battery $1000 = $2300 retail)
-    // Wholesale: 4*$135 ($540) + $630 + $900 = $2070 -> $230 savings (10%)
-    // Montaje (7% of $2070) = $144.90 -> $2214.90
-    // Warranty (5% of $2214.90) = $110.75 -> Total $2325.65
-    const kitItems = [
+    // Core kit without accessories: wholesale discount applies ($230 / 10%),
+    // but montaje and garantia are blocked until accessories are included
+    const coreKitItems = [
       { product: panel, qty: 4 },
       { product: inverter, qty: 1 },
       { product: battery, qty: 1 },
     ];
-    const kitWithMontajeAndWarranty = calculateKitSummary(kitItems, true, true);
-    expect(kitWithMontajeAndWarranty).toEqual({
+    const bareKitSummary = calculateKitSummary(coreKitItems, true, true);
+    expect(bareKitSummary).toEqual({
       itemCount: 6,
       lineCount: 3,
       isKit: true,
       panelCount: 4,
+      inverterWattage: 5000,
+      accessoriesApplied: false,
       subtotal: 2300,
       discount: 230,
       discountPercentage: 10,
-      montajeCost: 144.9,
-      garantiaCost: 110.75,
+      montajeCost: 0,
+      garantiaCost: 0,
+      montajeApplied: false,
+      garantiaApplied: false,
+      total: 2070,
+    });
+
+    // Complete kit + accessory ($100 retail / $90 wholesale):
+    // Retail subtotal = $2400, Wholesale = $2160 -> $240 savings (10%)
+    // Montaje (7% of $2160) = $151.20 -> $2311.20
+    // Warranty (5% of $2311.20) = $115.56 -> Total $2426.76
+    const accessory = makeProduct({
+      _id: "acc1" as ProductId,
+      name: "Breaker y Estructura",
+      type: "accesorio",
+      wattage: 0,
+      price: 100,
+      wholesalePrice: 90,
+    });
+    const kitItemsWithAccessories = [
+      ...coreKitItems,
+      { product: accessory, qty: 1 },
+    ];
+    const kitWithMontajeAndWarranty = calculateKitSummary(
+      kitItemsWithAccessories,
+      true,
+      true,
+    );
+    expect(kitWithMontajeAndWarranty).toEqual({
+      itemCount: 7,
+      lineCount: 4,
+      isKit: true,
+      panelCount: 4,
+      inverterWattage: 5000,
+      accessoriesApplied: true,
+      subtotal: 2400,
+      discount: 240,
+      discountPercentage: 10,
+      montajeCost: 151.2,
+      garantiaCost: 115.56,
       montajeApplied: true,
       garantiaApplied: true,
-      total: 2325.65,
+      total: 2426.76,
     });
   });
 
-  it("disables garantia automatically when montaje is turned off", () => {
+  it("requires accessories before enabling montaje, and disables montaje/garantia when accessories are removed", () => {
+    const panel = makeProduct({ _id: "p1" as ProductId, type: "panel" });
+    const inverter = makeProduct({
+      _id: "i1" as ProductId,
+      type: "inversor",
+      wattage: 5000,
+    });
+    const battery = makeProduct({
+      _id: "b1" as ProductId,
+      type: "bateria",
+      wattage: 4800,
+    });
+    const accessory = makeProduct({
+      _id: "acc1" as ProductId,
+      name: "Kit Breakers",
+      type: "accesorio",
+      wattage: 0,
+    });
+
     const store = useKitStore.getState();
+    store.addProduct(panel);
+    store.addProduct(inverter);
+    store.addProduct(battery);
+
+    // Without accessories, toggleMontaje(true) stays false
+    store.toggleMontaje(true);
+    expect(useKitStore.getState().montaje).toBe(false);
+
+    // Apply kit accessories -> now toggleMontaje and toggleGarantia succeed
+    store.applyKitAccessories([{ product: accessory, qty: 2 }]);
+    expect(
+      useKitStore.getState().items.find((e) => e.product._id === accessory._id)
+        ?.qty,
+    ).toBe(2);
+
     store.toggleMontaje(true);
     store.toggleGarantia(true);
     expect(useKitStore.getState().montaje).toBe(true);
     expect(useKitStore.getState().garantia).toBe(true);
 
     store.toggleMontaje(false);
+    expect(useKitStore.getState().montaje).toBe(false);
+    expect(useKitStore.getState().garantia).toBe(false);
+
+    // Removing accessories resets montaje and garantia automatically
+    store.toggleMontaje(true);
+    store.toggleGarantia(true);
+    store.removeKitAccessories([accessory._id]);
     expect(useKitStore.getState().montaje).toBe(false);
     expect(useKitStore.getState().garantia).toBe(false);
   });

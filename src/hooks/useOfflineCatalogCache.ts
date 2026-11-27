@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import {
   SYSTEM_CATEGORIES,
+  useActiveKitAccessoryRules,
   useActiveProducts,
   useCategories,
   type CategoryDefinition,
+  type KitAccessoryRule,
   type Product,
   type ProductType,
 } from "@/lib/data";
 import {
+  loadCachedAccessoryRules,
   loadCachedCategories,
   loadCachedProducts,
+  saveCachedAccessoryRules,
   saveCachedCategories,
   saveCachedProducts,
 } from "@/lib/offlineDb";
@@ -18,6 +22,7 @@ import { useOnlineStatus } from "./useOnlineStatus";
 type CachedCatalogState = {
   products: Product[] | undefined;
   categories: CategoryDefinition[] | undefined;
+  accessoryRules: KitAccessoryRule[] | undefined;
   updatedAt: number | null;
   hydrated: boolean;
 };
@@ -51,11 +56,12 @@ function usePersistSnapshot<T>(
 }
 
 /**
- * Provide active catalog products and categories with transparent IndexedDB fallback offline.
+ * Provide active catalog products, categories, and kit accessory rules with transparent IndexedDB fallback offline.
  */
 export function useOfflineCatalogCache(typeFilter?: ProductType): {
   products: Product[];
   categories: CategoryDefinition[];
+  accessoryRules: KitAccessoryRule[];
   isOnline: boolean;
   isFromCache: boolean;
   isLoading: boolean;
@@ -66,10 +72,12 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
     useActiveProducts();
   const { categories: liveCategories, isLoading: isCategoriesLoading } =
     useCategories();
+  const { rules: liveAccessoryRules } = useActiveKitAccessoryRules();
 
   const [cached, setCached] = useState<CachedCatalogState>({
     products: undefined,
     categories: undefined,
+    accessoryRules: undefined,
     updatedAt: null,
     hydrated: false,
   });
@@ -77,16 +85,22 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
   useEffect(() => {
     let active = true;
 
-    Promise.all([loadCachedProducts(), loadCachedCategories()])
-      .then(([productSnap, categoriesSnap]) => {
+    Promise.all([
+      loadCachedProducts(),
+      loadCachedCategories(),
+      loadCachedAccessoryRules(),
+    ])
+      .then(([productSnap, categoriesSnap, rulesSnap]) => {
         if (!active) return;
         const timestamps = [
           productSnap?.updatedAt ?? 0,
           categoriesSnap?.updatedAt ?? 0,
+          rulesSnap?.updatedAt ?? 0,
         ].filter((t) => t > 0);
         setCached({
           products: productSnap?.products,
           categories: categoriesSnap?.categories,
+          accessoryRules: rulesSnap?.rules,
           updatedAt: timestamps.length > 0 ? Math.max(...timestamps) : null,
           hydrated: true,
         });
@@ -113,6 +127,14 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
     },
   );
 
+  usePersistSnapshot(
+    liveAccessoryRules,
+    saveCachedAccessoryRules,
+    (accessoryRules, updatedAt) => {
+      setCached((prev) => ({ ...prev, accessoryRules, updatedAt }));
+    },
+  );
+
   const resolvedProducts = liveProducts ?? cached.products ?? [];
   const filteredProducts = typeFilter
     ? resolvedProducts.filter((product) => product.type === typeFilter)
@@ -121,6 +143,9 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
   const resolvedCategories = !isCategoriesLoading
     ? liveCategories
     : cached.categories ?? SYSTEM_CATEGORIES;
+
+  const resolvedAccessoryRules =
+    liveAccessoryRules ?? cached.accessoryRules ?? [];
 
   const hasAnyProducts =
     liveProducts !== undefined || cached.products !== undefined;
@@ -133,6 +158,7 @@ export function useOfflineCatalogCache(typeFilter?: ProductType): {
   return {
     products: filteredProducts,
     categories: resolvedCategories,
+    accessoryRules: resolvedAccessoryRules,
     isOnline,
     isFromCache,
     isLoading,
