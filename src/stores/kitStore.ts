@@ -2,7 +2,10 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import {
   calculateOrderTotals,
+  hasComplementaryKitItems,
+  isCoreKitProductType,
   isKitComposition,
+  type KitAccessoryRuleSpec,
   type OrderTotals,
   type Product,
   type ProductId,
@@ -25,6 +28,11 @@ type KitStoreState = {
   addProduct: (product: Product) => void;
   setQuantity: (productId: ProductId, qty: number) => void;
   removeProduct: (productId: ProductId) => void;
+  applyKitAccessories: (
+    accessories: KitItem[],
+    previousRuleProductIds?: ProductId[],
+  ) => void;
+  removeKitAccessories: (productIds?: ProductId[]) => void;
   toggleMontaje: (enabled?: boolean) => void;
   toggleGarantia: (enabled?: boolean) => void;
   syncCatalogProducts: (products: Product[]) => void;
@@ -33,15 +41,18 @@ type KitStoreState = {
 
 /**
  * Compute kit detection, item count, subtotal, automatic wholesale kit discount,
- * 7% montaje (when selected on a kit), 5% warranty (when montaje is selected), and final total.
+ * accessory satisfaction, 7% montaje (when accessories + montaje are selected on a kit),
+ * 5% warranty (when montaje is selected), and final total.
  */
 export function calculateKitSummary(
   items: KitItem[],
   montaje: boolean,
   garantia: boolean,
+  accessoryRules?: KitAccessoryRuleSpec[],
 ): KitSummary {
   const totals = calculateOrderTotals({
     items: items.map((entry) => ({
+      productId: entry.product._id,
       qty: entry.qty,
       unitPrice: entry.product.price,
       wholesalePrice: entry.product.wholesalePrice,
@@ -50,6 +61,7 @@ export function calculateKitSummary(
     })),
     montaje,
     garantia,
+    accessoryRules,
   });
 
   const itemCount = items.reduce((sum, entry) => sum + entry.qty, 0);
@@ -62,10 +74,15 @@ export function calculateKitSummary(
 }
 
 function withItems(nextItems: KitItem[]) {
-  const stillKit = isKitComposition(
-    nextItems.map((entry) => ({ type: entry.product.type, qty: entry.qty })),
-  );
-  return stillKit
+  const mapped = nextItems.map((entry) => ({
+    type: entry.product.type,
+    qty: entry.qty,
+  }));
+  // Comportamiento previo (desactivado): mantenía montaje/garantía en cualquier kit aunque no tuviera accesorios.
+  // const stillKit = isKitComposition(mapped);
+  const stillEligibleForMontaje =
+    isKitComposition(mapped) && hasComplementaryKitItems(mapped);
+  return stillEligibleForMontaje
     ? { items: nextItems }
     : { items: nextItems, montaje: false, garantia: false };
 }
@@ -140,8 +157,77 @@ export const useKitStore = create<KitStoreState>()(
           ),
         ),
 
+      applyKitAccessories: (accessories, previousRuleProductIds) =>
+        set((state) => {
+          const nextAccessoryIds = new Set(
+            accessories.map((entry) => entry.product._id),
+          );
+          const staleIds = new Set(
+            (previousRuleProductIds ?? []).filter(
+              (id) => !nextAccessoryIds.has(id),
+            ),
+          );
+
+          const nextItems = state.items.filter(
+            (entry) => !staleIds.has(entry.product._id),
+          );
+
+          for (const accessory of accessories) {
+            const { product, qty } = accessory;
+            if (!product.active || product.stock <= 0 || qty <= 0) {
+              continue;
+            }
+            const clampedQty = Math.min(product.stock, Math.floor(qty));
+            if (clampedQty <= 0) {
+              continue;
+            }
+            const existingIndex = nextItems.findIndex(
+              (entry) => entry.product._id === product._id,
+            );
+            if (existingIndex === -1) {
+              nextItems.push({ product, qty: clampedQty });
+            } else {
+              const existing = nextItems[existingIndex];
+              nextItems[existingIndex] = {
+                product,
+                qty: Math.max(existing.qty, clampedQty),
+              };
+            }
+          }
+
+          return withItems(nextItems);
+        }),
+
+      removeKitAccessories: (productIds) =>
+        set((state) => {
+          const idsToRemove =
+            productIds && productIds.length > 0 ? new Set(productIds) : null;
+          const nextItems = state.items.filter((entry) =>
+            idsToRemove
+              ? !idsToRemove.has(entry.product._id)
+              : isCoreKitProductType(entry.product.type),
+          );
+          return {
+            items: nextItems,
+            montaje: false,
+            garantia: false,
+          };
+        }),
+
       toggleMontaje: (enabled) =>
         set((state) => {
+          const mapped = state.items.map((entry) => ({
+            type: entry.product.type,
+            qty: entry.qty,
+          }));
+          // Comportamiento previo (desactivado): permitía activar montaje en cualquier kit sin exigir accesorios.
+          // if (!isKitComposition(mapped)) { return { montaje: false, garantia: false }; }
+          if (!isKitComposition(mapped) || !hasComplementaryKitItems(mapped)) {
+            return {
+              montaje: false,
+              garantia: false,
+            };
+          }
           const nextMontaje =
             typeof enabled === "boolean" ? enabled : !state.montaje;
           return {

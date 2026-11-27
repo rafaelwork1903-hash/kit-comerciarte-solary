@@ -90,6 +90,19 @@ export type RawCategoryDoc = {
   hasWattage: boolean;
 };
 
+export type RawKitAccessoryRuleDoc = {
+  _id: string;
+  _creationTime: number;
+  name: string;
+  description?: string;
+  minInverterWattage?: number;
+  maxInverterWattage?: number;
+  minPanels?: number;
+  maxPanels?: number;
+  items: Array<{ productId: string; qty: number }>;
+  active: boolean;
+};
+
 export type ConvexExportSnapshot = {
   exportedAt: number;
   users: RawUserDoc[];
@@ -98,6 +111,7 @@ export type ConvexExportSnapshot = {
   settings: RawSettingDoc[];
   kitPricing?: RawKitPricingDoc[];
   categories?: RawCategoryDoc[];
+  kitAccessoryRules?: RawKitAccessoryRuleDoc[];
 };
 
 export type PostgresExportBundle = {
@@ -306,25 +320,35 @@ async function readJsonlTable<T>(filePath: string): Promise<T[]> {
 async function loadSnapshotFromDir(
   dirPath: string,
 ): Promise<ConvexExportSnapshot> {
-  const [users, products, orders, settings, kitPricing, categories] =
-    await Promise.all([
-      readJsonlTable<RawUserDoc>(path.join(dirPath, "users", "documents.jsonl")),
-      readJsonlTable<RawProductDoc>(
-        path.join(dirPath, "products", "documents.jsonl"),
-      ),
-      readJsonlTable<RawOrderDoc>(
-        path.join(dirPath, "orders", "documents.jsonl"),
-      ),
-      readJsonlTable<RawSettingDoc>(
-        path.join(dirPath, "settings", "documents.jsonl"),
-      ),
-      readJsonlTable<RawKitPricingDoc>(
-        path.join(dirPath, "kitPricing", "documents.jsonl"),
-      ),
-      readJsonlTable<RawCategoryDoc>(
-        path.join(dirPath, "categories", "documents.jsonl"),
-      ),
-    ]);
+  const [
+    users,
+    products,
+    orders,
+    settings,
+    kitPricing,
+    categories,
+    kitAccessoryRules,
+  ] = await Promise.all([
+    readJsonlTable<RawUserDoc>(path.join(dirPath, "users", "documents.jsonl")),
+    readJsonlTable<RawProductDoc>(
+      path.join(dirPath, "products", "documents.jsonl"),
+    ),
+    readJsonlTable<RawOrderDoc>(
+      path.join(dirPath, "orders", "documents.jsonl"),
+    ),
+    readJsonlTable<RawSettingDoc>(
+      path.join(dirPath, "settings", "documents.jsonl"),
+    ),
+    readJsonlTable<RawKitPricingDoc>(
+      path.join(dirPath, "kitPricing", "documents.jsonl"),
+    ),
+    readJsonlTable<RawCategoryDoc>(
+      path.join(dirPath, "categories", "documents.jsonl"),
+    ),
+    readJsonlTable<RawKitAccessoryRuleDoc>(
+      path.join(dirPath, "kitAccessoryRules", "documents.jsonl"),
+    ),
+  ]);
 
   return {
     exportedAt: Date.now(),
@@ -334,6 +358,7 @@ async function loadSnapshotFromDir(
     settings,
     kitPricing,
     categories,
+    kitAccessoryRules,
   };
 }
 

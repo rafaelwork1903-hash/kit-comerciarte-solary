@@ -2,7 +2,12 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Product, ProductId } from "@/lib/data";
+import type {
+  KitAccessoryRule,
+  KitAccessoryRuleId,
+  Product,
+  ProductId,
+} from "@/lib/data";
 import { useKitStore } from "@/stores/kitStore";
 
 vi.mock("@/lib/data", async () => {
@@ -44,10 +49,20 @@ function makeProduct(overrides: Partial<Product>): Product {
   };
 }
 
-function renderPanel() {
+function renderPanel(
+  props: {
+    accessoryRules?: KitAccessoryRule[];
+    catalogProducts?: Product[];
+  } = {},
+) {
   return render(
     <MemoryRouter>
-      <KitSummaryPanel isOnline={true} enqueueOrder={vi.fn()} />
+      <KitSummaryPanel
+        isOnline={true}
+        enqueueOrder={vi.fn()}
+        accessoryRules={props.accessoryRules}
+        catalogProducts={props.catalogProducts}
+      />
     </MemoryRouter>,
   );
 }
@@ -88,7 +103,7 @@ describe("KitSummaryPanel", () => {
     ).toHaveLength(2);
   });
 
-  it("labels a complete kit, shows automatic wholesale discount net amount and percentage, 7% montaje and enables 5% warranty only with montaje", () => {
+  it("enforces sequential Accesorios -> Montaje (7%) -> Garantía (5%) flow and hides montaje/garantía until accessories are added", () => {
     const panel = makeProduct({ price: 150, wholesalePrice: 135 });
     const inverter = makeProduct({
       _id: "i1" as ProductId,
@@ -106,6 +121,29 @@ describe("KitSummaryPanel", () => {
       price: 1000,
       wholesalePrice: 900,
     });
+    const breakerAccessory = makeProduct({
+      _id: "acc1" as ProductId,
+      name: "Breaker DC 63A y Base 4 Paneles",
+      type: "accesorio",
+      wattage: 0,
+      price: 100,
+      wholesalePrice: 90,
+      stock: 5,
+    });
+
+    const rules: KitAccessoryRule[] = [
+      {
+        _id: "rule_5kw_4p" as KitAccessoryRuleId,
+        _creationTime: 1,
+        name: "Accesorios Inversor 4-6 kW y 4 paneles",
+        minInverterWattage: 4000,
+        maxInverterWattage: 6000,
+        minPanels: 4,
+        maxPanels: 6,
+        items: [{ productId: breakerAccessory._id, qty: 1 }],
+        active: true,
+      },
+    ];
 
     const store = useKitStore.getState();
     store.addProduct(panel);
@@ -113,48 +151,73 @@ describe("KitSummaryPanel", () => {
     store.addProduct(inverter);
     store.addProduct(battery);
 
-    renderPanel();
+    renderPanel({
+      accessoryRules: rules,
+      catalogProducts: [panel, inverter, battery, breakerAccessory],
+    });
 
-    // Kit badge + automatic wholesale savings ($230.00 / 10%) on $2300 retail subtotal -> $2070 wholesale
+    // Step 0: Kit badge + wholesale discount ($230 / 10%) on $2300 retail -> $2070 wholesale
     expect(screen.getByText("Kit solar")).toBeTruthy();
     expect(screen.getByText("Ahorro Kit Solar (10%)")).toBeTruthy();
     expect(screen.getByText("-$230.00")).toBeTruthy();
+
+    // Before adding accessories, neither Montaje nor Garantía is offered!
     expect(
-      screen.getByText(/sobre el importe con precios minoristas por armar un Kit Solar/i),
+      screen.queryByLabelText(/Incluir montaje e instalación/i),
+    ).toBeNull();
+    expect(screen.queryByLabelText(/Incluir garantía extendida/i)).toBeNull();
+
+    // Step 1: Customer selects "Incluir accesorios y componentes del kit"
+    const accessoriesCheckbox = screen.getByLabelText(
+      /Incluir accesorios y componentes del kit/i,
+    ) as HTMLInputElement;
+    expect(accessoriesCheckbox.checked).toBe(false);
+    expect(
+      screen.getByText(
+        /Para inversor de 5,000 W y 4 paneles: 1× Breaker DC 63A y Base 4 Paneles/i,
+      ),
     ).toBeTruthy();
 
-    // Live preview amounts appear before checking montaje or garantía
-    expect(screen.getByText("Incluir montaje e instalación (7%)")).toBeTruthy();
-    expect(
-      screen.getByText("Suma el 7% sobre el importe del kit"),
-    ).toBeTruthy();
-    expect(screen.getByText("+$144.90")).toBeTruthy();
-    expect(screen.getByText("+$110.75")).toBeTruthy();
+    fireEvent.click(accessoriesCheckbox);
+    expect(accessoriesCheckbox.checked).toBe(true);
 
+    // Kit now includes breakerAccessory ($2400 retail / $2160 wholesale, -$240 savings)
+    // and Montaje (7%) + Garantía (5%) options appear!
+    expect(screen.getByText("-$240.00")).toBeTruthy();
     const montajeCheckbox = screen.getByLabelText(
       /Incluir montaje e instalación \(7%\)/i,
     ) as HTMLInputElement;
     const garantiaCheckbox = screen.getByLabelText(
       /Incluir garantía extendida/i,
     ) as HTMLInputElement;
+    expect(montajeCheckbox.checked).toBe(false);
     expect(garantiaCheckbox.disabled).toBe(true);
 
-    // 7% montaje on $2070 = $144.90
+    // Step 2: 7% montaje on $2160 = $151.20 -> enables warranty checkbox
     fireEvent.click(montajeCheckbox);
     expect(screen.getByText("Montaje técnico (7%)")).toBeTruthy();
-    expect(screen.getByText("$144.90", { selector: "dd" })).toBeTruthy();
+    expect(screen.getByText("$151.20", { selector: "dd" })).toBeTruthy();
     expect(garantiaCheckbox.disabled).toBe(false);
 
+    // Step 3: 5% warranty on ($2160 + $151.20 = $2311.20) = $115.56 -> total $2426.76
     fireEvent.click(garantiaCheckbox);
-    // ($2070 + $144.90 = $2214.90) * 5% = $110.75 -> total $2325.65
-    expect(screen.getByText("$110.75", { selector: "dd" })).toBeTruthy();
-    expect(screen.getByText("$2,325.65", { selector: "dd" })).toBeTruthy();
+    expect(screen.getByText("$115.56", { selector: "dd" })).toBeTruthy();
+    expect(screen.getByText("$2,426.76", { selector: "dd" })).toBeTruthy();
 
     // Unchecking montaje disables and clears warranty automatically
     fireEvent.click(montajeCheckbox);
     expect(garantiaCheckbox.disabled).toBe(true);
     expect(garantiaCheckbox.checked).toBe(false);
-    expect(screen.queryByText("Montaje técnico (7%)")).toBeNull();
+
+    // Re-enable montaje & warranty, then uncheck accessories -> removes accessories and hides montaje & warranty
+    fireEvent.click(montajeCheckbox);
+    fireEvent.click(garantiaCheckbox);
+    fireEvent.click(accessoriesCheckbox);
+    expect(accessoriesCheckbox.checked).toBe(false);
+    expect(
+      screen.queryByLabelText(/Incluir montaje e instalación/i),
+    ).toBeNull();
+    expect(screen.queryByLabelText(/Incluir garantía extendida/i)).toBeNull();
     expect(screen.getByText("$2,070.00", { selector: "dd" })).toBeTruthy();
   });
 });

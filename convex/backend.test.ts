@@ -580,29 +580,150 @@ describe("SolarKit Convex backend", () => {
       (await t.query(api.products.getById, { productId: panel!._id }))?.stock,
     ).toBe(8);
 
-    // Full kit order (4 panels $800 + 1 inverter $800 + 1 battery $1000 = $2600 retail)
-    // Wholesale: 4*$180 ($720) + $720 + $900 = $2340 -> $260 discount (10%)
-    // 7% montaje on $2340 = $163.80 -> $2503.80
-    // 5% warranty on $2503.80 = $125.19 -> total $2628.99
+    // Admin creates accessory product and kit accessory rules by inverter wattage & panel count
+    const breaker63 = await admin.asUser.mutation(api.products.create, {
+      name: "Breaker DC 63A + Estructura 4 paneles",
+      brand: "Solary Pro",
+      type: "accesorio",
+      wattage: 0,
+      price: 100,
+      wholesalePrice: 90,
+      stock: 6,
+      description: "Protección y soporte para inversor 5kW y 4 paneles",
+      photos: [],
+      active: true,
+    });
+
+    // Non-admin cannot create, listAll, update, toggle, or remove kit accessory rules
+    await expect(
+      client.asUser.mutation(api.products.createKitAccessoryRule, {
+        name: "Regla no autorizada",
+        items: [{ productId: breaker63!._id, qty: 1 }],
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.asUser.query(api.products.listAllKitAccessoryRules, {}),
+    ).rejects.toThrow();
+
+    // Admin validation rejects inverted wattage/panel bounds or empty items
+    await expect(
+      admin.asUser.mutation(api.products.createKitAccessoryRule, {
+        name: "Rango inválido wataje",
+        minInverterWattage: 8000,
+        maxInverterWattage: 4000,
+        items: [{ productId: breaker63!._id, qty: 1 }],
+      }),
+    ).rejects.toThrow(/wataje máximo/i);
+    await expect(
+      admin.asUser.mutation(api.products.createKitAccessoryRule, {
+        name: "Rango inválido paneles",
+        minPanels: 6,
+        maxPanels: 2,
+        items: [{ productId: breaker63!._id, qty: 1 }],
+      }),
+    ).rejects.toThrow(/cantidad máxima de paneles/i);
+    await expect(
+      admin.asUser.mutation(api.products.createKitAccessoryRule, {
+        name: "Sin accesorios",
+        items: [],
+      }),
+    ).rejects.toThrow(/al menos un accesorio/i);
+
+    const rule5kw = await admin.asUser.mutation(
+      api.products.createKitAccessoryRule,
+      {
+        name: "Accesorios Inversor 4-6 kW (2-6 paneles)",
+        description: "Breaker y base para kit residencial",
+        minInverterWattage: 4000,
+        maxInverterWattage: 6000,
+        minPanels: 2,
+        maxPanels: 6,
+        items: [{ productId: breaker63!._id, qty: 1 }],
+        active: true,
+      },
+    );
+    expect(rule5kw?.active).toBe(true);
+
+    const tempInactiveRule = await admin.asUser.mutation(
+      api.products.createKitAccessoryRule,
+      {
+        name: "Regla temporal 12 kW",
+        minInverterWattage: 10000,
+        items: [{ productId: breaker63!._id, qty: 1 }],
+        active: true,
+      },
+    );
+    await admin.asUser.mutation(api.products.updateKitAccessoryRule, {
+      ruleId: tempInactiveRule!._id,
+      name: "Regla 12 kW actualizada",
+      maxInverterWattage: 15000,
+    });
+    await admin.asUser.mutation(api.products.toggleKitAccessoryRuleActive, {
+      ruleId: tempInactiveRule!._id,
+      active: false,
+    });
+    expect(
+      await t.query(api.products.listActiveKitAccessoryRules, {}),
+    ).toHaveLength(1);
+    expect(
+      await admin.asUser.query(api.products.listAllKitAccessoryRules, {}),
+    ).toHaveLength(2);
+    await admin.asUser.mutation(api.products.removeKitAccessoryRule, {
+      ruleId: tempInactiveRule!._id,
+    });
+
+    // Kit WITHOUT required accessories gets wholesale kit discount, but montaje & garantia are blocked
+    const kitWithoutAccessories = await client.asUser.mutation(
+      api.orders.create,
+      {
+        items: [
+          { productId: panel!._id, qty: 2 },
+          { productId: inverter220!._id, qty: 1 },
+          { productId: battery!._id, qty: 1 },
+        ],
+        montaje: true,
+        garantia: true,
+      },
+    );
+    expect(kitWithoutAccessories).toMatchObject({
+      isKit: true,
+      subtotal: 2200,
+      discount: 220,
+      discountPercentage: 10,
+      montaje: false,
+      montajeCost: 0,
+      garantia: false,
+      garantiaCost: 0,
+      total: 1980,
+    });
+    await admin.asUser.mutation(api.orders.remove, {
+      orderId: kitWithoutAccessories!._id,
+    });
+
+    // Full kit order WITH required accessories (4 panels $800 + 1 inverter $800 + 1 battery $1000 + 1 accessory $100 = $2700 retail)
+    // Wholesale: 4*$180 ($720) + $720 + $900 + $90 = $2430 -> $270 discount (10%)
+    // 7% montaje on $2430 = $170.10 -> $2600.10
+    // 5% warranty on $2600.10 = $130.01 -> total $2730.11
     const kitOrder = await client.asUser.mutation(api.orders.create, {
       items: [
         { productId: panel!._id, qty: 4 },
         { productId: inverter220!._id, qty: 1 },
         { productId: battery!._id, qty: 1 },
+        { productId: breaker63!._id, qty: 1 },
       ],
       montaje: true,
       garantia: true,
     });
     expect(kitOrder).toMatchObject({
       isKit: true,
-      subtotal: 2600,
-      discount: 260,
+      subtotal: 2700,
+      discount: 270,
       discountPercentage: 10,
       montaje: true,
-      montajeCost: 163.8,
+      montajeCost: 170.1,
       garantia: true,
-      garantiaCost: 125.19,
-      total: 2628.99,
+      garantiaCost: 130.01,
+      total: 2730.11,
     });
 
     // Legacy product without wholesalePrice in DB falls back to retail price cleanly in a kit,
@@ -645,7 +766,7 @@ describe("SolarKit Convex backend", () => {
       orderId: legacyKitOrder!._id,
     });
 
-    // Kit with 7% montaje only (no warranty)
+    // Kit with required accessories + 7% montaje only (no warranty)
     const montajeOnlyKitOrder = await client.asUser.mutation(
       api.orders.create,
       {
@@ -653,21 +774,23 @@ describe("SolarKit Convex backend", () => {
           { productId: panel!._id, qty: 2 },
           { productId: inverter220!._id, qty: 1 },
           { productId: legacyBatteryId, qty: 1 },
+          { productId: breaker63!._id, qty: 1 },
         ],
         montaje: true,
         garantia: false,
       },
     );
-    // Net wholesale $2080 -> 7% montaje = $145.60 -> total $2225.60
+    // Retail: 2200 + 100 = 2300; Net wholesale: 2080 + 90 = 2170 -> savings $130
+    // 7% montaje on $2170 = $151.90 -> total $2321.90
     expect(montajeOnlyKitOrder).toMatchObject({
       isKit: true,
-      subtotal: 2200,
-      discount: 120,
+      subtotal: 2300,
+      discount: 130,
       montaje: true,
-      montajeCost: 145.6,
+      montajeCost: 151.9,
       garantia: false,
       garantiaCost: 0,
-      total: 2225.6,
+      total: 2321.9,
     });
     await admin.asUser.mutation(api.orders.remove, {
       orderId: montajeOnlyKitOrder!._id,

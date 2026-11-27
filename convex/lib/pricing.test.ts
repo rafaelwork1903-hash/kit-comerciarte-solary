@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  areKitAccessoriesSatisfied,
   buildVoltageConflictMessage,
   calculateDiscountPercentage,
   calculateGarantiaCost,
+  calculateInverterWattage,
   calculateKitExtrasPreview,
   calculateMontajeCost,
   calculateOrderTotals,
@@ -10,8 +12,10 @@ import {
   isCurrentMontajeRateOrder,
   isKitComposition,
   resolveDiscountPercentage,
+  resolveMatchingKitAccessories,
   resolveWholesaleUnitPrice,
   roundCurrency,
+  type KitAccessoryRuleSpec,
 } from "./pricing";
 
 describe("pricing, kit detection and voltage compatibility", () => {
@@ -111,39 +115,78 @@ describe("pricing, kit detection and voltage compatibility", () => {
       total: 1200,
       isKit: false,
       panelCount: 4,
+      inverterWattage: 5000,
+      accessoriesApplied: false,
       montajeApplied: false,
       garantiaApplied: false,
     });
   });
 
-  it("applies automatic wholesale discount, percentage, 7% montaje and 5% warranty on kits", () => {
-    // Retail: 6 panels ($900) + 1 inverter ($700) + 1 battery ($1000) = $2600 subtotal
-    // Wholesale: 6 panels ($810) + 1 inverter ($630) + 1 battery ($900) = $2340 net equipment
-    // Savings: $260 (10% of $2600)
-    // 7% montaje on $2340 = $163.80 -> $2503.80 before warranty
-    // 5% warranty on $2503.80 = $125.19 -> total $2628.99
+  it("applies automatic wholesale discount on kits, blocks montaje/warranty without accessories, and enables 7% montaje + 5% warranty when accessories are included", () => {
+    const coreKitItems = [
+      {
+        productId: "p1",
+        type: "panel",
+        qty: 6,
+        unitPrice: 150,
+        wholesalePrice: 135,
+        wattage: 550,
+      },
+      {
+        productId: "i1",
+        type: "inversor",
+        qty: 1,
+        unitPrice: 700,
+        wholesalePrice: 630,
+        wattage: 5000,
+      },
+      {
+        productId: "b1",
+        type: "bateria",
+        qty: 1,
+        unitPrice: 1000,
+        wholesalePrice: 900,
+        wattage: 4800,
+      },
+    ];
+
+    // Without accessories, kit still gets wholesale discount ($260 / 10%),
+    // but montaje and garantia are blocked even if requested.
+    const kitWithoutAccessories = calculateOrderTotals({
+      items: coreKitItems,
+      montaje: true,
+      garantia: true,
+    });
+    expect(kitWithoutAccessories).toEqual({
+      subtotal: 2600,
+      discount: 260,
+      discountPercentage: 10,
+      montajeCost: 0,
+      garantiaCost: 0,
+      total: 2340,
+      isKit: true,
+      panelCount: 6,
+      inverterWattage: 5000,
+      accessoriesApplied: false,
+      montajeApplied: false,
+      garantiaApplied: false,
+    });
+
+    // With accessory included:
+    // Retail: $2600 + $100 accessory = $2700
+    // Wholesale: $2340 + $90 accessory = $2430 -> $270 savings (10%)
+    // 7% montaje on $2430 = $170.10 -> $2600.10 before warranty
+    // 5% warranty on $2600.10 = $130.01 -> total $2730.11
     const result = calculateOrderTotals({
       items: [
+        ...coreKitItems,
         {
-          type: "panel",
-          qty: 6,
-          unitPrice: 150,
-          wholesalePrice: 135,
-          wattage: 550,
-        },
-        {
-          type: "inversor",
+          productId: "acc1",
+          type: "accesorio",
           qty: 1,
-          unitPrice: 700,
-          wholesalePrice: 630,
-          wattage: 5000,
-        },
-        {
-          type: "bateria",
-          qty: 1,
-          unitPrice: 1000,
-          wholesalePrice: 900,
-          wattage: 4800,
+          unitPrice: 100,
+          wholesalePrice: 90,
+          wattage: 0,
         },
       ],
       montaje: true,
@@ -151,17 +194,141 @@ describe("pricing, kit detection and voltage compatibility", () => {
     });
 
     expect(result).toEqual({
-      subtotal: 2600,
-      discount: 260,
+      subtotal: 2700,
+      discount: 270,
       discountPercentage: 10,
-      montajeCost: 163.8,
-      garantiaCost: 125.19,
-      total: 2628.99,
+      montajeCost: 170.1,
+      garantiaCost: 130.01,
+      total: 2730.11,
       isKit: true,
       panelCount: 6,
+      inverterWattage: 5000,
+      accessoriesApplied: true,
       montajeApplied: true,
       garantiaApplied: true,
     });
+  });
+
+  it("matches admin accessory rules by inverter wattage and panel count and gates montaje on required items", () => {
+    const rules: KitAccessoryRuleSpec[] = [
+      {
+        _id: "rule_inv_5kw",
+        name: "Breaker DC inversor 4-6 kW",
+        minInverterWattage: 4000,
+        maxInverterWattage: 6000,
+        items: [{ productId: "acc_breaker_63a", qty: 1 }],
+        active: true,
+      },
+      {
+        _id: "rule_inv_12kw",
+        name: "Breaker DC inversor 10-15 kW",
+        minInverterWattage: 10000,
+        maxInverterWattage: 15000,
+        items: [{ productId: "acc_breaker_125a", qty: 1 }],
+        active: true,
+      },
+      {
+        _id: "rule_panels_4_plus",
+        name: "Base aluminio 4 o más paneles",
+        minPanels: 4,
+        items: [{ productId: "acc_base_4", qty: 2 }],
+        active: true,
+      },
+      {
+        _id: "rule_inactive",
+        name: "Regla desactivada",
+        minPanels: 1,
+        items: [{ productId: "acc_unused", qty: 1 }],
+        active: false,
+      },
+    ];
+
+    const baseKit = [
+      {
+        productId: "p1",
+        type: "panel",
+        qty: 4,
+        unitPrice: 150,
+        wholesalePrice: 135,
+        wattage: 550,
+      },
+      {
+        productId: "i1",
+        type: "inversor",
+        qty: 1,
+        unitPrice: 700,
+        wholesalePrice: 630,
+        wattage: 5000,
+      },
+      {
+        productId: "b1",
+        type: "bateria",
+        qty: 1,
+        unitPrice: 1000,
+        wholesalePrice: 900,
+        wattage: 4800,
+      },
+    ];
+
+    expect(calculateInverterWattage(baseKit)).toBe(5000);
+    const resolved = resolveMatchingKitAccessories(baseKit, rules);
+    expect(resolved.matchingRules.map((r) => r._id)).toEqual([
+      "rule_inv_5kw",
+      "rule_panels_4_plus",
+    ]);
+    expect(resolved.requiredItems).toEqual([
+      { productId: "acc_breaker_63a", qty: 1 },
+      { productId: "acc_base_4", qty: 2 },
+    ]);
+
+    // Missing required items -> not satisfied
+    expect(areKitAccessoriesSatisfied(baseKit, rules)).toBe(false);
+    // Partial accessories (only breaker, missing 2x base) -> still not satisfied
+    expect(
+      areKitAccessoriesSatisfied(
+        [
+          ...baseKit,
+          {
+            productId: "acc_breaker_63a",
+            type: "accesorio",
+            qty: 1,
+          },
+        ],
+        rules,
+      ),
+    ).toBe(false);
+
+    // All required accessories included with required quantities -> satisfied!
+    const completeKitWithRuleAccessories = [
+      ...baseKit,
+      {
+        productId: "acc_breaker_63a",
+        type: "accesorio",
+        qty: 1,
+        unitPrice: 50,
+        wholesalePrice: 45,
+      },
+      {
+        productId: "acc_base_4",
+        type: "Estructuras",
+        qty: 2,
+        unitPrice: 75,
+        wholesalePrice: 67.5,
+      },
+    ];
+    expect(
+      areKitAccessoriesSatisfied(completeKitWithRuleAccessories, rules),
+    ).toBe(true);
+
+    const totals = calculateOrderTotals({
+      items: completeKitWithRuleAccessories,
+      montaje: true,
+      garantia: true,
+      accessoryRules: rules,
+    });
+    expect(totals.accessoriesApplied).toBe(true);
+    expect(totals.montajeApplied).toBe(true);
+    expect(totals.garantiaApplied).toBe(true);
   });
 
   it("does not enable warranty if montaje is not selected and falls back to retail when wholesalePrice is omitted", () => {

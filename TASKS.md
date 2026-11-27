@@ -4,7 +4,7 @@
 
 ---
 
-## Tarea: Accesorios en pedidos de tipo kit
+## Tarea: Accesorios en pedidos de tipo kit (✅ Completada en `feat/kit-accessories-rules`)
 
 ### Objetivo
 Permitir que los pedidos de tipo kit incluyan accesorios correspondientes según el tipo de kit seleccionado.

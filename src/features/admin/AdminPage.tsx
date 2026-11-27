@@ -1,13 +1,20 @@
 import { useState } from "react";
-import { ArrowLeft, Inbox, Package, ShieldAlert } from "lucide-react";
+import {
+  ArrowLeft,
+  Inbox,
+  Package,
+  ShieldAlert,
+  SlidersHorizontal,
+} from "lucide-react";
 import { Link } from "react-router";
 import { Badge } from "@/components/ui";
 import { AuthSection } from "@/features/auth/AuthSection";
 import { useAllOrders, useAuthStatus, useCurrentUser } from "@/lib/data";
 import { AdminInventoryTab } from "./AdminInventoryTab";
+import { AdminKitAccessoriesTab } from "./AdminKitAccessoriesTab";
 import { AdminOrdersTab } from "./AdminOrdersTab";
 
-type AdminSection = "orders" | "inventory";
+type AdminSection = "orders" | "inventory" | "kitAccessories";
 
 function AdminPendingBadge({ enabled }: { enabled: boolean }) {
   const { orders } = useAllOrders("pendiente", enabled);
@@ -130,10 +137,24 @@ export function AdminPage() {
           <Package className="h-4 w-4" />
           <span>Inventario</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setSection("kitAccessories")}
+          className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[var(--radius-control)] px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${
+            section === "kitAccessories"
+              ? "bg-action text-white"
+              : "bg-surface text-ink-muted border border-border-strong hover:bg-surface-muted hover:text-ink"
+          }`}
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+          <span>Accesorios de kits</span>
+        </button>
       </nav>
 
       {section === "orders" ? <AdminOrdersTab /> : null}
       {section === "inventory" ? <AdminInventoryTab /> : null}
+      {section === "kitAccessories" ? <AdminKitAccessoriesTab /> : null}
     </div>
   );
 }

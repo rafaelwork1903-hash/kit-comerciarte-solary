@@ -48,6 +48,12 @@ export const vMontajeTier = v.object({
   price: v.number(),
 });
 
+/** Product and quantity entry inside an admin-defined kit accessory rule. */
+export const vKitAccessoryRuleItem = v.object({
+  productId: v.id("products"),
+  qty: v.number(),
+});
+
 export default defineSchema({
   users: defineTable({
     name: v.string(),
@@ -148,4 +154,20 @@ export default defineSchema({
     label: v.string(),
     hasWattage: v.boolean(),
   }).index("by_label", ["label"]),
+
+  /**
+   * Admin-defined rules mapping a solar kit's technical profile (inverter wattage
+   * range and/or panel count range) to its corresponding accessories and
+   * complementary components.
+   */
+  kitAccessoryRules: defineTable({
+    name: v.string(),
+    description: v.optional(v.string()),
+    minInverterWattage: v.optional(v.number()),
+    maxInverterWattage: v.optional(v.number()),
+    minPanels: v.optional(v.number()),
+    maxPanels: v.optional(v.number()),
+    items: v.array(vKitAccessoryRuleItem),
+    active: v.boolean(),
+  }).index("by_active", ["active"]),
 });

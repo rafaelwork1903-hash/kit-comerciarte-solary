@@ -15,6 +15,7 @@ import { AuthSection } from "@/features/auth/AuthSection";
 import { formatInvoiceNumber } from "./invoice";
 import type { QueuedOrder } from "@/lib/offlineDb";
 import {
+  hasComplementaryKitItems,
   isCurrentMontajeRateOrder,
   isKitComposition,
   resolveDiscountPercentage,
@@ -113,6 +114,8 @@ export function MyOrdersPage({
             const isError = queued.status === "error";
             const isKit =
               queued.isKit ?? isKitComposition(queued.itemsSummary);
+            const hasAccessories =
+              isKit && hasComplementaryKitItems(queued.itemsSummary);
             const queuedDiscountPct = resolveDiscountPercentage(queued);
 
             return (
@@ -145,6 +148,9 @@ export function MyOrdersPage({
                         >
                           Kit solar
                         </Badge>
+                      ) : null}
+                      {hasAccessories ? (
+                        <Badge tone="neutral">Accesorios incluidos</Badge>
                       ) : null}
                       <span className="text-xs text-ink-muted">
                         Guardado {formatOrderRelativeTime(queued.createdAt)}
@@ -278,6 +284,8 @@ export function MyOrdersPage({
           <div className="space-y-3">
             {orders.map((order) => {
               const isKit = order.isKit ?? isKitComposition(order.items);
+              const hasAccessories =
+                isKit && hasComplementaryKitItems(order.items);
               const isCancelled = order.status === "cancelado";
               const discountPct = resolveDiscountPercentage(order);
 
@@ -297,6 +305,9 @@ export function MyOrdersPage({
                           >
                             Kit solar
                           </Badge>
+                        ) : null}
+                        {hasAccessories ? (
+                          <Badge tone="neutral">Accesorios incluidos</Badge>
                         ) : null}
                         <span className="text-xs text-ink-muted tabular-nums">
                           {formatOrderTimestamp(order.createdAt)}

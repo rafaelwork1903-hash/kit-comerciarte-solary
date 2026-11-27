@@ -8,6 +8,7 @@ import {
   calculateOrderTotals,
   findVoltageConflicts,
   type InverterVoltage,
+  type KitAccessoryRuleSpec,
   type PricedKitItem,
 } from "./lib/pricing";
 import { vActiveOrderStatus, vOrderStatus } from "./schema";
@@ -154,6 +155,7 @@ export const create = mutation({
         wattage: product.wattage,
       });
       pricingItems.push({
+        productId: product._id,
         qty,
         unitPrice: product.price,
         wholesalePrice: product.wholesalePrice,
@@ -183,10 +185,42 @@ export const create = mutation({
       });
     }
 
+    const rawActiveRules = await ctx.db
+      .query("kitAccessoryRules")
+      .withIndex("by_active", (q) => q.eq("active", true))
+      .collect();
+    const activeAccessoryRules: KitAccessoryRuleSpec[] = [];
+    for (const rule of rawActiveRules) {
+      const validRuleItems: Array<{ productId: string; qty: number }> = [];
+      for (const ruleItem of rule.items) {
+        const ruleProduct = await ctx.db.get("products", ruleItem.productId);
+        if (ruleProduct !== null && ruleProduct.active) {
+          validRuleItems.push({
+            productId: ruleItem.productId,
+            qty: ruleItem.qty,
+          });
+        }
+      }
+      if (validRuleItems.length > 0) {
+        activeAccessoryRules.push({
+          _id: rule._id,
+          name: rule.name,
+          description: rule.description,
+          minInverterWattage: rule.minInverterWattage,
+          maxInverterWattage: rule.maxInverterWattage,
+          minPanels: rule.minPanels,
+          maxPanels: rule.maxPanels,
+          items: validRuleItems,
+          active: rule.active,
+        });
+      }
+    }
+
     const totals = calculateOrderTotals({
       items: pricingItems,
       montaje: args.montaje,
       garantia: args.garantia === true,
+      accessoryRules: activeAccessoryRules,
     });
 
     for (const update of stockUpdates) {

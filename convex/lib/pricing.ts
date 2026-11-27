@@ -55,11 +55,29 @@ export type InverterVoltage = "110" | "220" | "dual";
 export type HouseVoltage = "110" | "220";
 
 export type PricedKitItem = {
+  productId?: string;
   qty: number;
   unitPrice: number;
   wholesalePrice?: number;
   wattage?: number;
   type?: ProductType;
+};
+
+export type KitAccessoryRuleItem = {
+  productId: string;
+  qty: number;
+};
+
+export type KitAccessoryRuleSpec = {
+  _id?: string;
+  name: string;
+  description?: string;
+  minInverterWattage?: number;
+  maxInverterWattage?: number;
+  minPanels?: number;
+  maxPanels?: number;
+  items: KitAccessoryRuleItem[];
+  active: boolean;
 };
 
 export type OrderTotals = {
@@ -71,6 +89,8 @@ export type OrderTotals = {
   total: number;
   isKit: boolean;
   panelCount: number;
+  inverterWattage: number;
+  accessoriesApplied: boolean;
   montajeApplied: boolean;
   garantiaApplied: boolean;
 };
@@ -166,6 +186,186 @@ export function countPanels(
 }
 
 /**
+ * Total inverter wattage (W) across all inverter items in the kit.
+ */
+export function calculateInverterWattage(
+  items: Array<{ type?: ProductType; wattage?: number; qty: number }>,
+): number {
+  return items.reduce(
+    (sum, item) =>
+      item.type === "inversor" &&
+      item.wattage !== undefined &&
+      Number.isFinite(item.wattage) &&
+      item.wattage > 0
+        ? sum + item.wattage * item.qty
+        : sum,
+    0,
+  );
+}
+
+/**
+ * True when the category key is one of the 3 core solar kit categories
+ * (`panel`, `inversor`, `bateria`).
+ */
+export function isCoreKitProductType(type: ProductType | undefined): boolean {
+  if (!type) return false;
+  return (KIT_REQUIRED_TYPES as readonly string[]).includes(type);
+}
+
+/**
+ * True when the items include at least one complementary/accessory item outside
+ * the 3 core solar kit categories (`panel`, `inversor`, `bateria`).
+ */
+export function hasComplementaryKitItems(
+  items: Array<{ type?: ProductType; qty: number }>,
+): boolean {
+  return items.some(
+    (item) =>
+      item.qty > 0 &&
+      item.type !== undefined &&
+      item.type.trim().length > 0 &&
+      !isCoreKitProductType(item.type),
+  );
+}
+
+/**
+ * True when an active accessory rule matches the kit's technical profile
+ * (inverter wattage in W and/or panel count).
+ */
+export function doesAccessoryRuleMatchKit(
+  rule: KitAccessoryRuleSpec,
+  kitMetrics: {
+    isKit: boolean;
+    inverterWattage: number;
+    panelCount: number;
+  },
+): boolean {
+  if (!kitMetrics.isKit || !rule.active || rule.items.length === 0) {
+    return false;
+  }
+  if (
+    rule.minInverterWattage !== undefined &&
+    kitMetrics.inverterWattage < rule.minInverterWattage
+  ) {
+    return false;
+  }
+  if (
+    rule.maxInverterWattage !== undefined &&
+    kitMetrics.inverterWattage > rule.maxInverterWattage
+  ) {
+    return false;
+  }
+  if (
+    rule.minPanels !== undefined &&
+    kitMetrics.panelCount < rule.minPanels
+  ) {
+    return false;
+  }
+  if (
+    rule.maxPanels !== undefined &&
+    kitMetrics.panelCount > rule.maxPanels
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Evaluate active kit accessory rules against the current items and aggregate
+ * the required accessory products and quantities.
+ */
+export function resolveMatchingKitAccessories(
+  items: Array<{
+    productId?: string;
+    type?: ProductType;
+    wattage?: number;
+    qty: number;
+  }>,
+  rules: KitAccessoryRuleSpec[],
+): {
+  matchingRules: KitAccessoryRuleSpec[];
+  requiredItems: KitAccessoryRuleItem[];
+} {
+  const isKit = isKitComposition(items);
+  const inverterWattage = calculateInverterWattage(items);
+  const panelCount = countPanels(items);
+
+  const matchingRules = rules.filter((rule) =>
+    doesAccessoryRuleMatchKit(rule, { isKit, inverterWattage, panelCount }),
+  );
+
+  const qtyByProductId = new Map<string, number>();
+  for (const rule of matchingRules) {
+    for (const ruleItem of rule.items) {
+      if (
+        ruleItem.productId &&
+        Number.isInteger(ruleItem.qty) &&
+        ruleItem.qty > 0
+      ) {
+        qtyByProductId.set(
+          ruleItem.productId,
+          (qtyByProductId.get(ruleItem.productId) ?? 0) + ruleItem.qty,
+        );
+      }
+    }
+  }
+
+  const requiredItems: KitAccessoryRuleItem[] = Array.from(
+    qtyByProductId.entries(),
+  ).map(([productId, qty]) => ({ productId, qty }));
+
+  return {
+    matchingRules,
+    requiredItems,
+  };
+}
+
+/**
+ * True when a solar kit includes its required accessories (satisfying all active
+ * rules matching its inverter wattage and panel count, or including at least one
+ * complementary accessory item when no rules match).
+ */
+export function areKitAccessoriesSatisfied(
+  items: Array<{
+    productId?: string;
+    type?: ProductType;
+    wattage?: number;
+    qty: number;
+  }>,
+  accessoryRules?: KitAccessoryRuleSpec[],
+): boolean {
+  if (!isKitComposition(items)) {
+    return false;
+  }
+
+  if (accessoryRules && accessoryRules.length > 0) {
+    const { requiredItems } = resolveMatchingKitAccessories(
+      items,
+      accessoryRules,
+    );
+    if (requiredItems.length > 0) {
+      const hasProductIds = items.some((item) => item.productId !== undefined);
+      if (hasProductIds) {
+        const presentQtyByProductId = new Map<string, number>();
+        for (const item of items) {
+          if (item.productId && item.qty > 0) {
+            presentQtyByProductId.set(
+              item.productId,
+              (presentQtyByProductId.get(item.productId) ?? 0) + item.qty,
+            );
+          }
+        }
+        return requiredItems.every(
+          (req) => (presentQtyByProductId.get(req.productId) ?? 0) >= req.qty,
+        );
+      }
+    }
+  }
+
+  return hasComplementaryKitItems(items);
+}
+
+/**
  * Montaje installation fee for a solar kit: 7% of the net kit equipment total
  * (at wholesale prices).
  */
@@ -235,13 +435,16 @@ export function isCurrentMontajeRateOrder(order: {
  * `bateria`), each item is priced at its wholesale unit price instead of retail,
  * yielding an automatic net savings (`discount`) and percentage (`discountPercentage`)
  * compared against the retail `subtotal`.
- * Montaje adds 7% of the net wholesale kit total (`subtotal − discount`), and
- * warranty adds 5% on top of `(subtotal − discount + montaje)` when montaje is included.
+ * Only when the customer also includes the corresponding kit accessories
+ * (`accessoriesApplied === true`) can montaje add 7% of the net wholesale kit total
+ * (`subtotal − discount`), and warranty then adds 5% on top of
+ * `(subtotal − discount + montaje)` when montaje is included.
  */
 export function calculateOrderTotals(params: {
   items: PricedKitItem[];
   montaje: boolean;
   garantia?: boolean;
+  accessoryRules?: KitAccessoryRuleSpec[];
 }): OrderTotals {
   const { items } = params;
   const subtotal = roundCurrency(
@@ -249,6 +452,11 @@ export function calculateOrderTotals(params: {
   );
   const isKit = isKitComposition(items);
   const panelCount = countPanels(items);
+  const inverterWattage = calculateInverterWattage(items);
+  const accessoriesApplied = areKitAccessoriesSatisfied(
+    items,
+    params.accessoryRules,
+  );
 
   const kitEquipmentSubtotal = isKit
     ? roundCurrency(
@@ -266,7 +474,9 @@ export function calculateOrderTotals(params: {
     : 0;
 
   const extrasPreview = calculateKitExtrasPreview(subtotal, discount);
-  const montajeApplied = params.montaje && isKit;
+  // Comportamiento previo (desactivado): ofrecía y aplicaba montaje a cualquier kit sin exigir accesorios.
+  // const montajeApplied = params.montaje && isKit;
+  const montajeApplied = params.montaje && isKit && accessoriesApplied;
   const montajeCost = montajeApplied ? extrasPreview.montajeCost : 0;
   const garantiaApplied = montajeApplied && params.garantia === true;
   const garantiaCost = garantiaApplied ? extrasPreview.garantiaCost : 0;
@@ -283,6 +493,8 @@ export function calculateOrderTotals(params: {
     total,
     isKit,
     panelCount,
+    inverterWattage,
+    accessoriesApplied,
     montajeApplied,
     garantiaApplied,
   };

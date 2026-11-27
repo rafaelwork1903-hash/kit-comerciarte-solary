@@ -4,10 +4,14 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import {
   SYSTEM_CATEGORIES,
   type CategoryDefinition,
+  type CreateKitAccessoryRuleInput,
   type CreateProductInput,
+  type KitAccessoryRule,
+  type KitAccessoryRuleId,
   type Product,
   type ProductId,
   type ProductType,
+  type UpdateKitAccessoryRuleInput,
   type UpdateProductInput,
 } from "./types";
 
@@ -172,4 +176,76 @@ export function useUploadProductPhoto(): (file: File) => Promise<string> {
 
     return publicUrl;
   };
+}
+
+/**
+ * Subscribe to active kit accessory rules for shoppers and offline catalog cache.
+ */
+export function useActiveKitAccessoryRules(): {
+  rules: KitAccessoryRule[] | undefined;
+  isLoading: boolean;
+} {
+  const rules = useQuery(api.products.listActiveKitAccessoryRules, {});
+  return {
+    rules,
+    isLoading: rules === undefined,
+  };
+}
+
+/**
+ * Subscribe to all kit accessory rules (active and inactive) for the admin panel.
+ */
+export function useAllKitAccessoryRules(enabled = true): {
+  rules: KitAccessoryRule[] | undefined;
+  isLoading: boolean;
+} {
+  const rules = useQuery(
+    api.products.listAllKitAccessoryRules,
+    enabled ? {} : "skip",
+  );
+  return {
+    rules: enabled ? rules : undefined,
+    isLoading: enabled && rules === undefined,
+  };
+}
+
+/**
+ * Create a new kit accessory rule (admin only).
+ */
+export function useCreateKitAccessoryRule(): (
+  input: CreateKitAccessoryRuleInput,
+) => Promise<KitAccessoryRule | null> {
+  const create = useMutation(api.products.createKitAccessoryRule);
+  return (input) => create(input);
+}
+
+/**
+ * Update an existing kit accessory rule (admin only).
+ */
+export function useUpdateKitAccessoryRule(): (
+  input: UpdateKitAccessoryRuleInput,
+) => Promise<KitAccessoryRule | null> {
+  const update = useMutation(api.products.updateKitAccessoryRule);
+  return (input) => update(input);
+}
+
+/**
+ * Toggle whether a kit accessory rule is active (admin only).
+ */
+export function useToggleKitAccessoryRuleActive(): (input: {
+  ruleId: KitAccessoryRuleId;
+  active: boolean;
+}) => Promise<KitAccessoryRule | null> {
+  const toggleActive = useMutation(api.products.toggleKitAccessoryRuleActive);
+  return (input) => toggleActive(input);
+}
+
+/**
+ * Permanently remove a kit accessory rule (admin only).
+ */
+export function useRemoveKitAccessoryRule(): (
+  ruleId: KitAccessoryRuleId,
+) => Promise<null> {
+  const remove = useMutation(api.products.removeKitAccessoryRule);
+  return (ruleId) => remove({ ruleId });
 }

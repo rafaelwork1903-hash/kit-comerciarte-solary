@@ -18,6 +18,7 @@ import {
 import { Link } from "react-router";
 import { Badge, Button, OrderStatusBadge } from "@/components/ui";
 import {
+  hasComplementaryKitItems,
   isCurrentMontajeRateOrder,
   isKitComposition,
   resolveDiscountPercentage,
@@ -303,6 +304,8 @@ export function AdminOrdersTab() {
           {orders.map((order) => {
             const isBusy = busyOrderId === order._id;
             const isKit = order.isKit ?? isKitComposition(order.items);
+            const hasAccessories =
+              isKit && hasComplementaryKitItems(order.items);
             const discountPct = resolveDiscountPercentage(order);
             const isSevenPercentMontaje = isCurrentMontajeRateOrder(order);
             const customerAddress =
@@ -326,6 +329,9 @@ export function AdminOrdersTab() {
                         >
                           Kit solar
                         </Badge>
+                      ) : null}
+                      {hasAccessories ? (
+                        <Badge tone="neutral">Accesorios incluidos</Badge>
                       ) : null}
                       <span className="text-xs font-medium text-ink-muted">
                         {formatOrderRelativeTime(order.createdAt)} ·{" "}

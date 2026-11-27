@@ -22,6 +22,7 @@ export function CatalogPage({
   const {
     products: allCategoryProducts,
     categories,
+    accessoryRules,
     isOnline,
     isFromCache,
     isLoading,
@@ -219,6 +220,8 @@ export function CatalogPage({
           <KitSummaryPanel
             isOnline={isOnline}
             enqueueOrder={enqueueOrder}
+            accessoryRules={accessoryRules}
+            catalogProducts={allCategoryProducts}
           />
         </aside>
       </div>
@@ -226,6 +229,8 @@ export function CatalogPage({
       <KitMobileDock
         isOnline={isOnline}
         enqueueOrder={enqueueOrder}
+        accessoryRules={accessoryRules}
+        catalogProducts={allCategoryProducts}
       />
     </div>
   );

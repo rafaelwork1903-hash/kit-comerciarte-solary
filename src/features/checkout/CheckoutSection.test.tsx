@@ -135,6 +135,19 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
         }),
         qty: 1,
       },
+      {
+        product: makeProduct({
+          _id: "acc1" as ProductId,
+          name: "Kit Breakers y Estructura",
+          type: "accesorio",
+          wattage: 0,
+          price: 100,
+          wholesalePrice: 90,
+          inputVoltage: undefined,
+          outputVoltage: undefined,
+        }),
+        qty: 1,
+      },
     ];
 
     render(
@@ -152,7 +165,7 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
     expect(screen.queryByText("Inversor incompatible con tu vivienda")).toBeNull();
 
     const confirmBtn = screen.getByRole("button", {
-      name: /Confirmar pedido · \$2,325\.65/i,
+      name: /Confirmar pedido · \$2,426\.76/i,
     }) as HTMLButtonElement;
     expect(confirmBtn.disabled).toBe(false);
 
@@ -168,7 +181,7 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
     });
 
     expect(
-      screen.getByText(/Ahorro Kit Solar \(10%\): -\$230\.00/i),
+      screen.getByText(/Ahorro Kit Solar \(10%\): -\$240\.00/i),
     ).toBeTruthy();
 
     const invoiceLink = screen.getByRole("link", {
@@ -209,6 +222,19 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
         }),
         qty: 1,
       },
+      {
+        product: makeProduct({
+          _id: "acc1" as ProductId,
+          name: "Kit Breakers y Estructura",
+          type: "accesorio",
+          wattage: 0,
+          price: 100,
+          wholesalePrice: 90,
+          inputVoltage: undefined,
+          outputVoltage: undefined,
+        }),
+        qty: 1,
+      },
     ];
 
     render(
@@ -225,7 +251,7 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: /Guardar pedido sin conexión · \$2,325\.65/i,
+        name: /Guardar pedido sin conexión · \$2,426\.76/i,
       }),
     );
 
@@ -233,14 +259,14 @@ describe("CheckoutSection voltage compatibility and profile checks", () => {
       expect(enqueueOrderMock).toHaveBeenCalledWith(
         expect.objectContaining({
           isKit: true,
-          subtotal: 2300,
-          discount: 230,
+          subtotal: 2400,
+          discount: 240,
           discountPercentage: 10,
           montaje: true,
-          montajeCost: 144.9,
+          montajeCost: 151.2,
           garantia: true,
-          garantiaCost: 110.75,
-          total: 2325.65,
+          garantiaCost: 115.56,
+          total: 2426.76,
         }),
       );
     });

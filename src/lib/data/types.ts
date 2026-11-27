@@ -10,6 +10,8 @@ export type {
   CategoryDefinition,
   HouseVoltage,
   InverterVoltage,
+  KitAccessoryRuleItem,
+  KitAccessoryRuleSpec,
   OrderStatus,
   OrderTotals,
   PricedKitItem,
@@ -18,15 +20,20 @@ export type {
   VoltageConflict,
 } from "../../../convex/lib/pricing";
 export {
+  areKitAccessoriesSatisfied,
   buildVoltageConflictMessage,
   calculateDiscountPercentage,
   calculateGarantiaCost,
+  calculateInverterWattage,
   calculateKitExtrasPreview,
   calculateMontajeCost,
   calculateOrderTotals,
   countPanels,
+  doesAccessoryRuleMatchKit,
   findVoltageConflicts,
   GARANTIA_RATE,
+  hasComplementaryKitItems,
+  isCoreKitProductType,
   isCurrentMontajeRateOrder,
   isKitComposition,
   isSystemProductType,
@@ -34,6 +41,7 @@ export {
   MONTAJE_RATE,
   requires220,
   resolveDiscountPercentage,
+  resolveMatchingKitAccessories,
   resolveWholesaleUnitPrice,
   roundCurrency,
   SYSTEM_CATEGORIES,
@@ -43,10 +51,12 @@ export {
 export type ProductId = Id<"products">;
 export type OrderId = Id<"orders">;
 export type UserId = Id<"users">;
+export type KitAccessoryRuleId = Id<"kitAccessoryRules">;
 
 export type Product = Doc<"products">;
 export type Order = Doc<"orders">;
 export type UserProfile = Doc<"users">;
+export type KitAccessoryRule = Doc<"kitAccessoryRules">;
 export type UserRole = UserProfile["role"];
 
 export type OrderCustomerSummary = {
@@ -116,4 +126,27 @@ export type CompleteProfileInput = {
 export type UpdateOrderStatusInput = {
   orderId: OrderId;
   status: ActiveOrderStatus;
+};
+
+export type CreateKitAccessoryRuleInput = {
+  name: string;
+  description?: string;
+  minInverterWattage?: number;
+  maxInverterWattage?: number;
+  minPanels?: number;
+  maxPanels?: number;
+  items: Array<{ productId: ProductId; qty: number }>;
+  active?: boolean;
+};
+
+export type UpdateKitAccessoryRuleInput = {
+  ruleId: KitAccessoryRuleId;
+  name?: string;
+  description?: string | null;
+  minInverterWattage?: number | null;
+  maxInverterWattage?: number | null;
+  minPanels?: number | null;
+  maxPanels?: number | null;
+  items?: Array<{ productId: ProductId; qty: number }>;
+  active?: boolean;
 };
