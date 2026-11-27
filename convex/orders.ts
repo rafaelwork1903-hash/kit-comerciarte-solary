@@ -6,9 +6,9 @@ import { requireAdmin, requireAuthUser } from "./lib/auth";
 import {
   buildVoltageConflictMessage,
   calculateOrderTotals,
+  filterActiveAccessoryRules,
   findVoltageConflicts,
   type InverterVoltage,
-  type KitAccessoryRuleSpec,
   type PricedKitItem,
 } from "./lib/pricing";
 import { vActiveOrderStatus, vOrderStatus } from "./schema";
@@ -127,6 +127,8 @@ export const create = mutation({
     const stockUpdates: Array<{ productId: Id<"products">; nextStock: number }> =
       [];
 
+    const loadedProducts = new Map<Id<"products">, Doc<"products">>();
+
     for (const [productId, qty] of requestedByProduct.entries()) {
       const product = await ctx.db.get("products", productId);
       if (product === null || !product.active) {
@@ -146,6 +148,7 @@ export const create = mutation({
         });
       }
 
+      loadedProducts.set(product._id, product);
       resolvedItems.push({
         productId: product._id,
         name: product.name,
@@ -189,32 +192,30 @@ export const create = mutation({
       .query("kitAccessoryRules")
       .withIndex("by_active", (q) => q.eq("active", true))
       .collect();
-    const activeAccessoryRules: KitAccessoryRuleSpec[] = [];
-    for (const rule of rawActiveRules) {
-      const validRuleItems: Array<{ productId: string; qty: number }> = [];
-      for (const ruleItem of rule.items) {
-        const ruleProduct = await ctx.db.get("products", ruleItem.productId);
-        if (ruleProduct !== null && ruleProduct.active) {
-          validRuleItems.push({
-            productId: ruleItem.productId,
-            qty: ruleItem.qty,
-          });
-        }
-      }
-      if (validRuleItems.length > 0) {
-        activeAccessoryRules.push({
-          _id: rule._id,
-          name: rule.name,
-          description: rule.description,
-          minInverterWattage: rule.minInverterWattage,
-          maxInverterWattage: rule.maxInverterWattage,
-          minPanels: rule.minPanels,
-          maxPanels: rule.maxPanels,
-          items: validRuleItems,
-          active: rule.active,
-        });
+    const activeRuleProductIds = new Set<string>(
+      Array.from(loadedProducts.keys()),
+    );
+    const missingRuleProductIds = Array.from(
+      new Set(
+        rawActiveRules.flatMap((rule) =>
+          rule.items
+            .map((ruleItem) => ruleItem.productId)
+            .filter((productId) => !loadedProducts.has(productId)),
+        ),
+      ),
+    );
+    const fetchedRuleProducts = await Promise.all(
+      missingRuleProductIds.map((productId) => ctx.db.get("products", productId)),
+    );
+    for (const ruleProduct of fetchedRuleProducts) {
+      if (ruleProduct !== null && ruleProduct.active) {
+        activeRuleProductIds.add(ruleProduct._id);
       }
     }
+    const activeAccessoryRules = filterActiveAccessoryRules(
+      rawActiveRules,
+      activeRuleProductIds,
+    );
 
     const totals = calculateOrderTotals({
       items: pricingItems,

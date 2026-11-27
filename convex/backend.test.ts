@@ -628,6 +628,12 @@ describe("SolarKit Convex backend", () => {
         items: [],
       }),
     ).rejects.toThrow(/al menos un accesorio/i);
+    await expect(
+      admin.asUser.mutation(api.products.createKitAccessoryRule, {
+        name: "Con panel como accesorio",
+        items: [{ productId: panel!._id, qty: 1 }],
+      }),
+    ).rejects.toThrow(/base del kit/i);
 
     const rule5kw = await admin.asUser.mutation(
       api.products.createKitAccessoryRule,
@@ -643,6 +649,13 @@ describe("SolarKit Convex backend", () => {
       },
     );
     expect(rule5kw?.active).toBe(true);
+
+    // Product referenced in an accessory rule cannot be deleted until detached
+    await expect(
+      admin.asUser.mutation(api.products.remove, {
+        productId: breaker63!._id,
+      }),
+    ).rejects.toThrow(/regla de accesorios/i);
 
     const tempInactiveRule = await admin.asUser.mutation(
       api.products.createKitAccessoryRule,

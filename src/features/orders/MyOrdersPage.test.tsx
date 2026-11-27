@@ -53,6 +53,14 @@ describe("MyOrdersPage", () => {
           wattage: 4800,
           type: "bateria",
         },
+        {
+          productId: "acc1" as ProductId,
+          name: "Kit Breakers DC",
+          qty: 1,
+          unitPrice: 100,
+          wattage: 0,
+          type: "accesorio",
+        },
       ],
       isKit: true,
       subtotal: 2300,
@@ -173,6 +181,7 @@ describe("MyOrdersPage", () => {
     );
 
     expect(screen.getByText("Ahorro Kit Solar (10%)")).toBeTruthy();
+    expect(screen.getAllByText("Accesorios incluidos")).toHaveLength(1);
     expect(screen.getByText("-$230.00")).toBeTruthy();
     expect(
       screen.getByText("Con montaje 7% ($144.90) · Garantía 5% ($110.75)"),

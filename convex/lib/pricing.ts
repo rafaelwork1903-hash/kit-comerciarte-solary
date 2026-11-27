@@ -271,6 +271,58 @@ export function doesAccessoryRuleMatchKit(
 }
 
 /**
+ * Filter kit accessory rules to active rules containing valid positive-integer
+ * quantities, optionally restricted to a set of currently active catalog product IDs.
+ * Shared single source of truth used by `convex/orders.ts`, `KitSummaryPanel`,
+ * `KitMobileDock`, and `CatalogPage` so client previews match server validation.
+ */
+export function filterActiveAccessoryRules<T extends KitAccessoryRuleSpec>(
+  rules: T[],
+  activeProductIds?: ReadonlySet<string>,
+): KitAccessoryRuleSpec[] {
+  const result: KitAccessoryRuleSpec[] = [];
+  for (const rule of rules) {
+    if (!rule.active) continue;
+    const validItems = rule.items.filter(
+      (item) =>
+        Boolean(item.productId) &&
+        Number.isInteger(item.qty) &&
+        item.qty > 0 &&
+        (activeProductIds === undefined || activeProductIds.has(item.productId)),
+    );
+    if (validItems.length === 0) continue;
+    result.push({
+      _id: rule._id,
+      name: rule.name,
+      description: rule.description,
+      minInverterWattage: rule.minInverterWattage,
+      maxInverterWattage: rule.maxInverterWattage,
+      minPanels: rule.minPanels,
+      maxPanels: rule.maxPanels,
+      items: validItems,
+      active: rule.active,
+    });
+  }
+  return result;
+}
+
+/**
+ * Compute the net wholesale (kit-rate) cost of a list of items, rounded cleanly.
+ * Shared single source of truth for kit equipment totals and accessory previews.
+ */
+export function calculateKitItemsNetCost(
+  items: Array<{ qty: number; unitPrice: number; wholesalePrice?: number }>,
+): number {
+  return roundCurrency(
+    items.reduce(
+      (sum, item) =>
+        item.qty > 0 ? sum + item.qty * resolveWholesaleUnitPrice(item) : sum,
+      0,
+    ),
+  );
+}
+
+/**
  * Evaluate active kit accessory rules against the current items and aggregate
  * the required accessory products and quantities.
  */
@@ -459,12 +511,7 @@ export function calculateOrderTotals(params: {
   );
 
   const kitEquipmentSubtotal = isKit
-    ? roundCurrency(
-        items.reduce(
-          (sum, item) => sum + item.qty * resolveWholesaleUnitPrice(item),
-          0,
-        ),
-      )
+    ? calculateKitItemsNetCost(items)
     : subtotal;
   const discount = isKit
     ? roundCurrency(Math.max(0, subtotal - kitEquipmentSubtotal))

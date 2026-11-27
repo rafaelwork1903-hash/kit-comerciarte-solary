@@ -244,6 +244,8 @@ describe("AdminOrdersTab", () => {
 
     // Both kit orders receive the "Kit solar" badge (single accessory does not)
     expect(screen.getAllByText("Kit solar")).toHaveLength(2);
+    // Only the kit order with complementary accessories receives "Accesorios incluidos"
+    expect(screen.getAllByText("Accesorios incluidos")).toHaveLength(1);
 
     // Per-item wattage breakdown (4*550W = 2,200 W; 1*5000W = 5,000 W; 1*4800W = 4,800 W)
     expect(screen.getAllByText(/2,200 W \(2.20 kW\)/)).toHaveLength(2);

@@ -94,7 +94,7 @@ export function AdminPage() {
             Administración de tienda
           </h1>
           <p className="text-sm text-ink-muted">
-            Bandeja de pedidos en tiempo real e inventario con precios minoristas, mayoristas para Kits Solares y categorías.
+            Bandeja de pedidos en tiempo real, inventario con precios minoristas/mayoristas y reglas de accesorios para Kits Solares.
           </p>
         </div>
 
