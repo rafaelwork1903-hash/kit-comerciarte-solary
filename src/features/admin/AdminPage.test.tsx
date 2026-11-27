@@ -45,7 +45,7 @@ describe("AdminPage", () => {
     mockUser = null;
   });
 
-  it("renders only Pedidos and Inventario sections without obsolete Montaje tab", () => {
+  it("renders Pedidos, Inventario and Accesorios de kits sections without obsolete Montaje tab", () => {
     mockUser = {
       _id: "admin_1" as UserId,
       _creationTime: 1,
@@ -62,7 +62,7 @@ describe("AdminPage", () => {
     );
 
     expect(
-      screen.getByText(/precios minoristas, mayoristas para Kits Solares y categorías/i),
+      screen.getByText(/reglas de accesorios para Kits Solares/i),
     ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: /Bandeja de pedidos/i }),

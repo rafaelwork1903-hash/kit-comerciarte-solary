@@ -189,6 +189,22 @@ export type PostgresExportBundle = {
     label: string;
     has_wattage: boolean;
   }>;
+  kit_accessory_rules: Array<{
+    id: string;
+    name: string;
+    description: string | null;
+    min_inverter_wattage: number | null;
+    max_inverter_wattage: number | null;
+    min_panels: number | null;
+    max_panels: number | null;
+    active: boolean;
+    created_at: string;
+  }>;
+  kit_accessory_rule_items: Array<{
+    rule_id: string;
+    product_id: string;
+    qty: number;
+  }>;
 };
 
 /**
@@ -239,6 +255,30 @@ export function normalizeExportForPostgres(
       cancelled_at: order.cancelledAt
         ? new Date(order.cancelledAt).toISOString()
         : null,
+    };
+  });
+
+  const kitAccessoryRuleItems: PostgresExportBundle["kit_accessory_rule_items"] =
+    [];
+  const kitAccessoryRules = (snapshot.kitAccessoryRules ?? []).map((rule) => {
+    for (const item of rule.items) {
+      kitAccessoryRuleItems.push({
+        rule_id: rule._id,
+        product_id: item.productId,
+        qty: item.qty,
+      });
+    }
+
+    return {
+      id: rule._id,
+      name: rule.name,
+      description: rule.description ?? null,
+      min_inverter_wattage: rule.minInverterWattage ?? null,
+      max_inverter_wattage: rule.maxInverterWattage ?? null,
+      min_panels: rule.minPanels ?? null,
+      max_panels: rule.maxPanels ?? null,
+      active: rule.active,
+      created_at: new Date(rule._creationTime).toISOString(),
     };
   });
 
@@ -294,6 +334,8 @@ export function normalizeExportForPostgres(
       label: cat.label,
       has_wattage: cat.hasWattage,
     })),
+    kit_accessory_rules: kitAccessoryRules,
+    kit_accessory_rule_items: kitAccessoryRuleItems,
   };
 }
 
@@ -471,10 +513,25 @@ async function main(): Promise<void> {
       JSON.stringify(bundle.settings, null, 2),
       "utf8",
     ),
+    writeFile(
+      path.join(outDir, "categories.json"),
+      JSON.stringify(bundle.categories, null, 2),
+      "utf8",
+    ),
+    writeFile(
+      path.join(outDir, "kit_accessory_rules.json"),
+      JSON.stringify(bundle.kit_accessory_rules, null, 2),
+      "utf8",
+    ),
+    writeFile(
+      path.join(outDir, "kit_accessory_rule_items.json"),
+      JSON.stringify(bundle.kit_accessory_rule_items, null, 2),
+      "utf8",
+    ),
   ]);
 
   console.log(
-    `Exported ${bundle.users.length} users, ${bundle.products.length} products, ${bundle.orders.length} orders, ${bundle.order_items.length} order_items, ${bundle.settings.length} settings to ${outDir}`,
+    `Exported ${bundle.users.length} users, ${bundle.products.length} products, ${bundle.orders.length} orders, ${bundle.order_items.length} order_items, ${bundle.categories.length} categories, ${bundle.kit_accessory_rules.length} kit_accessory_rules (${bundle.kit_accessory_rule_items.length} items), ${bundle.settings.length} settings to ${outDir}`,
   );
 }
 

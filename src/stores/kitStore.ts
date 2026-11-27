@@ -1,10 +1,10 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import {
+  areKitAccessoriesSatisfied,
   calculateOrderTotals,
-  hasComplementaryKitItems,
+  filterActiveAccessoryRules,
   isCoreKitProductType,
-  isKitComposition,
   type KitAccessoryRuleSpec,
   type OrderTotals,
   type Product,
@@ -25,19 +25,88 @@ type KitStoreState = {
   items: KitItem[];
   montaje: boolean;
   garantia: boolean;
-  addProduct: (product: Product) => void;
-  setQuantity: (productId: ProductId, qty: number) => void;
-  removeProduct: (productId: ProductId) => void;
+  addProduct: (
+    product: Product,
+    accessoryRules?: KitAccessoryRuleSpec[],
+  ) => void;
+  setQuantity: (
+    productId: ProductId,
+    qty: number,
+    accessoryRules?: KitAccessoryRuleSpec[],
+  ) => void;
+  removeProduct: (
+    productId: ProductId,
+    accessoryRules?: KitAccessoryRuleSpec[],
+  ) => void;
   applyKitAccessories: (
     accessories: KitItem[],
     previousRuleProductIds?: ProductId[],
+    accessoryRules?: KitAccessoryRuleSpec[],
   ) => void;
   removeKitAccessories: (productIds?: ProductId[]) => void;
-  toggleMontaje: (enabled?: boolean) => void;
+  toggleMontaje: (
+    enabled?: boolean,
+    accessoryRules?: KitAccessoryRuleSpec[],
+  ) => void;
   toggleGarantia: (enabled?: boolean) => void;
-  syncCatalogProducts: (products: Product[]) => void;
+  syncCatalogProducts: (
+    products: Product[],
+    accessoryRules?: KitAccessoryRuleSpec[],
+  ) => void;
   clearKit: () => void;
 };
+
+/**
+ * Filter active kit accessory rules against the active catalog + current kit items.
+ * Shared across `CatalogPage`, `KitSummaryPanel`, and `KitMobileDock` so mobile
+ * dock totals and badges stay strictly in sync with `KitSummaryPanel` and Convex.
+ */
+export function resolveEffectiveAccessoryRules<T extends KitAccessoryRuleSpec>(
+  accessoryRules: T[],
+  catalogProducts: Product[],
+  kitItems: KitItem[],
+): {
+  effectiveRules: KitAccessoryRuleSpec[];
+  productById: Map<string, Product>;
+} {
+  const productById = new Map<string, Product>();
+  for (const product of catalogProducts) {
+    productById.set(product._id, product);
+  }
+  for (const entry of kitItems) {
+    if (!productById.has(entry.product._id)) {
+      productById.set(entry.product._id, entry.product);
+    }
+  }
+
+  const activeProductIds =
+    productById.size > 0
+      ? new Set(
+          Array.from(productById.values())
+            .filter((product) => product.active)
+            .map((product) => product._id),
+        )
+      : undefined;
+
+  return {
+    effectiveRules: filterActiveAccessoryRules(
+      accessoryRules,
+      activeProductIds,
+    ),
+    productById,
+  };
+}
+
+function mapKitItemsForPricing(items: KitItem[]) {
+  return items.map((entry) => ({
+    productId: entry.product._id,
+    qty: entry.qty,
+    unitPrice: entry.product.price,
+    wholesalePrice: entry.product.wholesalePrice,
+    wattage: entry.product.wattage,
+    type: entry.product.type,
+  }));
+}
 
 /**
  * Compute kit detection, item count, subtotal, automatic wholesale kit discount,
@@ -51,14 +120,7 @@ export function calculateKitSummary(
   accessoryRules?: KitAccessoryRuleSpec[],
 ): KitSummary {
   const totals = calculateOrderTotals({
-    items: items.map((entry) => ({
-      productId: entry.product._id,
-      qty: entry.qty,
-      unitPrice: entry.product.price,
-      wholesalePrice: entry.product.wholesalePrice,
-      wattage: entry.product.wattage,
-      type: entry.product.type,
-    })),
+    items: mapKitItemsForPricing(items),
     montaje,
     garantia,
     accessoryRules,
@@ -73,15 +135,17 @@ export function calculateKitSummary(
   };
 }
 
-function withItems(nextItems: KitItem[]) {
-  const mapped = nextItems.map((entry) => ({
-    type: entry.product.type,
-    qty: entry.qty,
-  }));
+function withItems(
+  nextItems: KitItem[],
+  accessoryRules?: KitAccessoryRuleSpec[],
+) {
+  const mapped = mapKitItemsForPricing(nextItems);
   // Comportamiento previo (desactivado): mantenía montaje/garantía en cualquier kit aunque no tuviera accesorios.
-  // const stillKit = isKitComposition(mapped);
-  const stillEligibleForMontaje =
-    isKitComposition(mapped) && hasComplementaryKitItems(mapped);
+  // const stillEligibleForMontaje = isKitComposition(mapped);
+  const stillEligibleForMontaje = areKitAccessoriesSatisfied(
+    mapped,
+    accessoryRules,
+  );
   return stillEligibleForMontaje
     ? { items: nextItems }
     : { items: nextItems, montaje: false, garantia: false };
@@ -94,7 +158,7 @@ export const useKitStore = create<KitStoreState>()(
       montaje: false,
       garantia: false,
 
-      addProduct: (product) =>
+      addProduct: (product, accessoryRules) =>
         set((state) => {
           if (!product.active || product.stock <= 0) {
             return state;
@@ -105,9 +169,10 @@ export const useKitStore = create<KitStoreState>()(
           );
 
           if (existingIndex === -1) {
-            return {
-              items: [...state.items, { product, qty: 1 }],
-            };
+            return withItems(
+              [...state.items, { product, qty: 1 }],
+              accessoryRules,
+            );
           }
 
           const existing = state.items[existingIndex];
@@ -118,10 +183,10 @@ export const useKitStore = create<KitStoreState>()(
 
           const nextItems = [...state.items];
           nextItems[existingIndex] = { product, qty: nextQty };
-          return { items: nextItems };
+          return withItems(nextItems, accessoryRules);
         }),
 
-      setQuantity: (productId, qty) =>
+      setQuantity: (productId, qty, accessoryRules) =>
         set((state) => {
           const existingIndex = state.items.findIndex(
             (entry) => entry.product._id === productId,
@@ -134,6 +199,7 @@ export const useKitStore = create<KitStoreState>()(
           if (sanitizedQty <= 0) {
             return withItems(
               state.items.filter((entry) => entry.product._id !== productId),
+              accessoryRules,
             );
           }
 
@@ -142,22 +208,28 @@ export const useKitStore = create<KitStoreState>()(
           if (clampedQty <= 0) {
             return withItems(
               state.items.filter((entry) => entry.product._id !== productId),
+              accessoryRules,
             );
           }
 
           const nextItems = [...state.items];
           nextItems[existingIndex] = { ...existing, qty: clampedQty };
-          return { items: nextItems };
+          return withItems(nextItems, accessoryRules);
         }),
 
-      removeProduct: (productId) =>
+      removeProduct: (productId, accessoryRules) =>
         set((state) =>
           withItems(
             state.items.filter((entry) => entry.product._id !== productId),
+            accessoryRules,
           ),
         ),
 
-      applyKitAccessories: (accessories, previousRuleProductIds) =>
+      applyKitAccessories: (
+        accessories,
+        previousRuleProductIds,
+        accessoryRules,
+      ) =>
         set((state) => {
           const nextAccessoryIds = new Set(
             accessories.map((entry) => entry.product._id),
@@ -195,7 +267,7 @@ export const useKitStore = create<KitStoreState>()(
             }
           }
 
-          return withItems(nextItems);
+          return withItems(nextItems, accessoryRules);
         }),
 
       removeKitAccessories: (productIds) =>
@@ -214,15 +286,12 @@ export const useKitStore = create<KitStoreState>()(
           };
         }),
 
-      toggleMontaje: (enabled) =>
+      toggleMontaje: (enabled, accessoryRules) =>
         set((state) => {
-          const mapped = state.items.map((entry) => ({
-            type: entry.product.type,
-            qty: entry.qty,
-          }));
+          const mapped = mapKitItemsForPricing(state.items);
           // Comportamiento previo (desactivado): permitía activar montaje en cualquier kit sin exigir accesorios.
           // if (!isKitComposition(mapped)) { return { montaje: false, garantia: false }; }
-          if (!isKitComposition(mapped) || !hasComplementaryKitItems(mapped)) {
+          if (!areKitAccessoriesSatisfied(mapped, accessoryRules)) {
             return {
               montaje: false,
               garantia: false,
@@ -246,7 +315,7 @@ export const useKitStore = create<KitStoreState>()(
           return { garantia: nextGarantia };
         }),
 
-      syncCatalogProducts: (products) =>
+      syncCatalogProducts: (products, accessoryRules) =>
         set((state) => {
           if (state.items.length === 0) {
             return state;
@@ -269,7 +338,11 @@ export const useKitStore = create<KitStoreState>()(
             nextItems.push({ product: latest, qty: clampedQty });
           }
 
-          return changed ? withItems(nextItems) : state;
+          const nextState = withItems(nextItems, accessoryRules);
+          const extrasChanged =
+            ("montaje" in nextState && nextState.montaje !== state.montaje) ||
+            ("garantia" in nextState && nextState.garantia !== state.garantia);
+          return changed || extrasChanged ? nextState : state;
         }),
 
       clearKit: () => set({ items: [], montaje: false, garantia: false }),

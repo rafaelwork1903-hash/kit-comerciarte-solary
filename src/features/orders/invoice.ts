@@ -371,7 +371,7 @@ export async function exportOrderInvoicePdf(
     { align: "right" },
   );
 
-  const statusSummary = `${invoice.statusLabel}${invoice.isKit ? " · Kit solar" : ""}`;
+  const statusSummary = `${invoice.statusLabel}${invoice.isKit ? " · Kit solar" : ""}${invoice.hasAccessories ? " · Accesorios incluidos" : ""}`;
   doc.setFont("helvetica", "bold");
   if (invoice.status === "atendido") {
     doc.setTextColor(22, 101, 52);

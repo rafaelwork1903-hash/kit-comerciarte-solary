@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { extractConvexErrorMessage, formatAuthErrorMessage } from "./errors";
 import {
+  formatAccessoryRuleCriteria,
   formatCompactWattage,
   formatCurrency,
   formatInverterVoltage,
@@ -47,6 +48,52 @@ describe("format & error helpers", () => {
     expect(formatInverterVoltage(undefined, undefined)).toBeNull();
     expect(formatInverterVoltage("220", "220")).toBe("220 V");
     expect(formatInverterVoltage("220", "110")).toBe("Carga 220 V · Salida 110 V");
+
+    expect(formatAccessoryRuleCriteria({})).toEqual({
+      inverterLabel: "Cualquier inversor",
+      panelsLabel: "Cualquier cantidad de paneles",
+      summaryLabel: "Cualquier inversor · Cualquier cantidad de paneles",
+    });
+    expect(
+      formatAccessoryRuleCriteria({
+        minInverterWattage: 5000,
+        maxInverterWattage: 5000,
+        minPanels: 1,
+        maxPanels: 1,
+      }),
+    ).toMatchObject({
+      inverterLabel: "Inversor 5,000 W (5 kW)",
+      panelsLabel: "1 panel",
+    });
+    expect(
+      formatAccessoryRuleCriteria({
+        minInverterWattage: 4000,
+        maxInverterWattage: 6000,
+        minPanels: 4,
+        maxPanels: 8,
+      }),
+    ).toMatchObject({
+      inverterLabel: "Inversor 4,000 W (4 kW) – 6,000 W (6 kW)",
+      panelsLabel: "4 a 8 paneles",
+    });
+    expect(
+      formatAccessoryRuleCriteria({
+        minInverterWattage: 10000,
+        maxPanels: 2,
+      }),
+    ).toMatchObject({
+      inverterLabel: "Inversor desde 10,000 W (10 kW)",
+      panelsLabel: "Hasta 2 paneles",
+    });
+    expect(
+      formatAccessoryRuleCriteria({
+        maxInverterWattage: 3000,
+        minPanels: 6,
+      }),
+    ).toMatchObject({
+      inverterLabel: "Inversor hasta 3,000 W (3 kW)",
+      panelsLabel: "6 o más paneles",
+    });
   });
 
   it("maps technical Convex auth and domain errors into clear Spanish user messages", () => {

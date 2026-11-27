@@ -30,6 +30,7 @@ vi.mock("@/lib/data", async () => {
   };
 });
 
+import { KitMobileDock } from "./KitMobileDock";
 import { KitSummaryPanel } from "./KitSummaryPanel";
 
 function makeProduct(overrides: Partial<Product>): Product {
@@ -219,5 +220,143 @@ describe("KitSummaryPanel", () => {
     ).toBeNull();
     expect(screen.queryByLabelText(/Incluir garantía extendida/i)).toBeNull();
     expect(screen.getByText("$2,070.00", { selector: "dd" })).toBeTruthy();
+  });
+
+  it("keeps KitMobileDock in sync with KitSummaryPanel when a rule contains hidden products, avoids arbitrary catalog fallbacks, and lists all out-of-stock accessories", () => {
+    const panel = makeProduct({ price: 150, wholesalePrice: 135 });
+    const inverter = makeProduct({
+      _id: "i1" as ProductId,
+      name: "Inversor 5kW",
+      type: "inversor",
+      wattage: 5000,
+      price: 700,
+      wholesalePrice: 630,
+    });
+    const battery = makeProduct({
+      _id: "b1" as ProductId,
+      name: "Batería 48V",
+      type: "bateria",
+      wattage: 4800,
+      price: 1000,
+      wholesalePrice: 900,
+    });
+    const activeBreaker = makeProduct({
+      _id: "acc_active" as ProductId,
+      name: "Breaker DC 63A",
+      type: "accesorio",
+      wattage: 0,
+      price: 100,
+      wholesalePrice: 90,
+      stock: 5,
+      active: true,
+    });
+    const hiddenBase = makeProduct({
+      _id: "acc_hidden" as ProductId,
+      name: "Base Oculta",
+      type: "accesorio",
+      wattage: 0,
+      price: 80,
+      wholesalePrice: 70,
+      stock: 0,
+      active: false,
+    });
+
+    const ruleWithHiddenItem: KitAccessoryRule[] = [
+      {
+        _id: "rule_mixed" as KitAccessoryRuleId,
+        _creationTime: 1,
+        name: "Regla con ítem oculto",
+        minInverterWattage: 4000,
+        maxInverterWattage: 6000,
+        items: [
+          { productId: activeBreaker._id, qty: 1 },
+          { productId: hiddenBase._id, qty: 2 },
+        ],
+        active: true,
+      },
+    ];
+
+    const store = useKitStore.getState();
+    store.addProduct(panel);
+    store.setQuantity(panel._id, 4);
+    store.addProduct(inverter);
+    store.addProduct(battery);
+    store.addProduct(activeBreaker);
+    store.toggleMontaje(true);
+    store.toggleGarantia(true);
+
+    const catalog = [panel, inverter, battery, activeBreaker, hiddenBase];
+    const { unmount } = render(
+      <MemoryRouter>
+        <KitMobileDock
+          isOnline={true}
+          enqueueOrder={vi.fn()}
+          accessoryRules={ruleWithHiddenItem}
+          catalogProducts={catalog}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByText(/Kit solar · \+Accesorios · \+Montaje · \+Garantía/i),
+    ).toBeTruthy();
+    expect(screen.getByText("$2,426.76")).toBeTruthy();
+    unmount();
+
+    // When no rule matches and no complementary items are in cart, does not pick arbitrary item [0]
+    store.clearKit();
+    store.addProduct(panel);
+    store.addProduct(inverter);
+    store.addProduct(battery);
+
+    const { unmount: unmountNoMatch } = renderPanel({
+      accessoryRules: [],
+      catalogProducts: [panel, inverter, battery, activeBreaker],
+    });
+    const noRuleCheckbox = screen.getByLabelText(
+      /Incluir accesorios y componentes del kit/i,
+    ) as HTMLInputElement;
+    expect(noRuleCheckbox.disabled).toBe(true);
+    expect(
+      screen.getByText(/No hay una regla automática para este kit/i),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Sugerido:/i)).toBeNull();
+    unmountNoMatch();
+
+    // Multiple out-of-stock required accessories are all listed and block the toggle
+    const lowStockBreaker = { ...activeBreaker, stock: 0 };
+    const lowStockBase = makeProduct({
+      _id: "acc_base_low" as ProductId,
+      name: "Base 4 Paneles",
+      type: "accesorio",
+      wattage: 0,
+      price: 120,
+      stock: 1,
+      active: true,
+    });
+    const multiOutOfStockRule: KitAccessoryRule[] = [
+      {
+        _id: "rule_oos" as KitAccessoryRuleId,
+        _creationTime: 2,
+        name: "Regla sin stock",
+        minInverterWattage: 4000,
+        items: [
+          { productId: lowStockBreaker._id, qty: 1 },
+          { productId: lowStockBase._id, qty: 2 },
+        ],
+        active: true,
+      },
+    ];
+    renderPanel({
+      accessoryRules: multiOutOfStockRule,
+      catalogProducts: [panel, inverter, battery, lowStockBreaker, lowStockBase],
+    });
+    const oosCheckbox = screen.getByLabelText(
+      /Incluir accesorios y componentes del kit/i,
+    ) as HTMLInputElement;
+    expect(oosCheckbox.disabled).toBe(true);
+    expect(
+      screen.getByText(/Stock insuficiente para Breaker DC 63A, Base 4 Paneles/i),
+    ).toBeTruthy();
   });
 });

@@ -4,7 +4,11 @@ import { Button } from "@/components/ui";
 import type { EnqueueOrderDraft } from "@/hooks/useOfflineQueue";
 import type { KitAccessoryRule, Product } from "@/lib/data";
 import { formatCurrency, formatLabelWithPercentage } from "@/lib/format";
-import { calculateKitSummary, useKitStore } from "@/stores/kitStore";
+import {
+  calculateKitSummary,
+  resolveEffectiveAccessoryRules,
+  useKitStore,
+} from "@/stores/kitStore";
 import { KitSummaryPanel } from "./KitSummaryPanel";
 
 export function KitMobileDock({
@@ -22,7 +26,12 @@ export function KitMobileDock({
   const items = useKitStore((state) => state.items);
   const montaje = useKitStore((state) => state.montaje);
   const garantia = useKitStore((state) => state.garantia);
-  const summary = calculateKitSummary(items, montaje, garantia, accessoryRules);
+  const { effectiveRules } = resolveEffectiveAccessoryRules(
+    accessoryRules,
+    catalogProducts,
+    items,
+  );
+  const summary = calculateKitSummary(items, montaje, garantia, effectiveRules);
 
   useEffect(() => {
     if (!isOpen) return;

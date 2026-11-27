@@ -47,6 +47,20 @@ describe("AdminKitAccessoriesTab", () => {
 
     mockProducts = [
       {
+        _id: "panel_core" as ProductId,
+        _creationTime: 0,
+        name: "Panel 550W Base",
+        brand: "JA Solar",
+        type: "panel",
+        wattage: 550,
+        price: 150,
+        wholesalePrice: 135,
+        stock: 10,
+        description: "Panel base (no debe aparecer como accesorio)",
+        photos: [],
+        active: true,
+      },
+      {
         _id: "acc_breaker" as ProductId,
         _creationTime: 1,
         name: "Breaker DC 63A",
@@ -142,6 +156,11 @@ describe("AdminKitAccessoriesTab", () => {
       screen.getByRole("button", { name: /Nueva regla de accesorios/i }),
     );
 
+    // Core kit products (panel/inversor/bateria) are excluded from the accessory dropdown
+    const select = screen.getByLabelText(/Accesorio o componente/i);
+    expect(select.textContent).not.toContain("Panel 550W Base");
+    expect(select.textContent).toContain("Breaker DC 63A");
+
     fireEvent.change(screen.getByLabelText(/Nombre de la regla/i), {
       target: { value: "Regla Inversor 12 kW" },
     });
@@ -179,6 +198,42 @@ describe("AdminKitAccessoriesTab", () => {
         minPanels: 8,
         maxPanels: undefined,
         items: [{ productId: "acc_breaker", qty: 1 }],
+        active: true,
+      });
+    });
+  });
+
+  it("edits an existing rule and updates item quantities via 44px steppers without deleting rows", async () => {
+    render(<AdminKitAccessoriesTab />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Editar$/i }));
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Aumentar cantidad de Breaker DC 63A/i,
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Reducir cantidad de Estructura Aluminio 4 Paneles/i,
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Guardar cambios/i }));
+
+    await waitFor(() => {
+      expect(mockUpdateRule).toHaveBeenCalledWith({
+        ruleId: "rule_1",
+        name: "Protecciones Inversor 4-6 kW y 4 paneles",
+        description: "Kit residencial mediano",
+        minInverterWattage: 4000,
+        maxInverterWattage: 6000,
+        minPanels: 4,
+        maxPanels: 6,
+        items: [
+          { productId: "acc_breaker", qty: 2 },
+          { productId: "acc_base_hidden", qty: 1 },
+        ],
         active: true,
       });
     });

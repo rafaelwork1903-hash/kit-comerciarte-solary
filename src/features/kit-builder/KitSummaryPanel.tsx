@@ -14,12 +14,10 @@ import { CheckoutSection } from "@/features/checkout/CheckoutSection";
 import type { EnqueueOrderDraft } from "@/hooks/useOfflineQueue";
 import {
   calculateKitExtrasPreview,
+  calculateKitItemsNetCost,
   isCoreKitProductType,
   resolveMatchingKitAccessories,
-  resolveWholesaleUnitPrice,
-  roundCurrency,
   type KitAccessoryRule,
-  type KitAccessoryRuleSpec,
   type Product,
   type ProductId,
 } from "@/lib/data";
@@ -33,6 +31,7 @@ import {
 } from "@/lib/format";
 import {
   calculateKitSummary,
+  resolveEffectiveAccessoryRules,
   useKitStore,
   type KitItem,
 } from "@/stores/kitStore";
@@ -65,36 +64,11 @@ export function KitSummaryPanel({
   const toggleGarantia = useKitStore((state) => state.toggleGarantia);
   const clearKit = useKitStore((state) => state.clearKit);
 
-  const productById = new Map<string, Product>();
-  for (const product of catalogProducts) {
-    productById.set(product._id, product);
-  }
-  for (const entry of items) {
-    if (!productById.has(entry.product._id)) {
-      productById.set(entry.product._id, entry.product);
-    }
-  }
-
-  const effectiveRules: KitAccessoryRuleSpec[] = accessoryRules
-    .filter((rule) => rule.active)
-    .map((rule) => ({
-      _id: rule._id,
-      name: rule.name,
-      description: rule.description,
-      minInverterWattage: rule.minInverterWattage,
-      maxInverterWattage: rule.maxInverterWattage,
-      minPanels: rule.minPanels,
-      maxPanels: rule.maxPanels,
-      active: rule.active,
-      items:
-        productById.size > 0
-          ? rule.items.filter((ruleItem) => {
-              const prod = productById.get(ruleItem.productId);
-              return prod !== undefined && prod.active;
-            })
-          : rule.items,
-    }))
-    .filter((rule) => rule.items.length > 0);
+  const { effectiveRules, productById } = resolveEffectiveAccessoryRules(
+    accessoryRules,
+    catalogProducts,
+    items,
+  );
 
   const summary = calculateKitSummary(
     items,
@@ -126,13 +100,13 @@ export function KitSummaryPanel({
   );
 
   const resolvedRuleAccessories: KitItem[] = [];
-  let insufficientStockAccessoryName: string | null = null;
+  const insufficientStockNames: string[] = [];
   for (const req of requiredItems) {
     const prod = productById.get(req.productId);
     if (prod) {
       resolvedRuleAccessories.push({ product: prod, qty: req.qty });
       if (!prod.active || prod.stock < req.qty) {
-        insufficientStockAccessoryName = prod.name;
+        insufficientStockNames.push(prod.name);
       }
     }
   }
@@ -140,44 +114,32 @@ export function KitSummaryPanel({
   const complementaryItemsInKit = items.filter(
     (entry) => !isCoreKitProductType(entry.product.type),
   );
-  const fallbackCatalogAccessories = catalogProducts.filter(
-    (product) =>
-      product.active &&
-      product.stock > 0 &&
-      !isCoreKitProductType(product.type),
-  );
 
   const candidateAccessories: KitItem[] =
     resolvedRuleAccessories.length > 0
       ? resolvedRuleAccessories
-      : complementaryItemsInKit.length > 0
-        ? complementaryItemsInKit
-        : fallbackCatalogAccessories.length > 0
-          ? [{ product: fallbackCatalogAccessories[0], qty: 1 }]
-          : [];
+      : complementaryItemsInKit;
 
-  const accessoriesPreviewCost = roundCurrency(
-    candidateAccessories.reduce(
-      (sum, entry) =>
-        sum +
-        entry.qty *
-          resolveWholesaleUnitPrice({
-            unitPrice: entry.product.price,
-            wholesalePrice: entry.product.wholesalePrice,
-          }),
-      0,
-    ),
+  const accessoriesPreviewCost = calculateKitItemsNetCost(
+    candidateAccessories.map((entry) => ({
+      qty: entry.qty,
+      unitPrice: entry.product.price,
+      wholesalePrice: entry.product.wholesalePrice,
+    })),
   );
 
   const canToggleAccessories =
     summary.accessoriesApplied ||
-    (candidateAccessories.length > 0 &&
-      insufficientStockAccessoryName === null);
+    (candidateAccessories.length > 0 && insufficientStockNames.length === 0);
 
   function handleToggleAccessories(enabled: boolean) {
     if (enabled) {
       if (candidateAccessories.length === 0) return;
-      applyKitAccessories(candidateAccessories, allRuleProductIds);
+      applyKitAccessories(
+        candidateAccessories,
+        allRuleProductIds,
+        effectiveRules,
+      );
     } else {
       const idsToRemove =
         resolvedRuleAccessories.length > 0
@@ -234,7 +196,7 @@ export function KitSummaryPanel({
             Arma tu sistema paso a paso
           </p>
           <p className="text-xs text-ink-muted leading-relaxed">
-            Combina paneles, inversor y batería para formar un Kit Solar con ahorro mayorista automático, montaje (7%) y garantía (5%).
+            Combina paneles, inversor y batería para formar un Kit Solar con ahorro mayorista automático; añade sus accesorios para habilitar montaje (7%) y garantía (5%).
           </p>
         </div>
       ) : (
@@ -269,7 +231,9 @@ export function KitSummaryPanel({
                   <div className="inline-flex items-center rounded-[var(--radius-control)] border border-border-strong bg-surface">
                     <button
                       type="button"
-                      onClick={() => setQuantity(product._id, qty - 1)}
+                      onClick={() =>
+                        setQuantity(product._id, qty - 1, effectiveRules)
+                      }
                       aria-label={`Quitar una unidad de ${product.name}`}
                       className="flex h-11 w-11 items-center justify-center text-ink hover:bg-surface-muted rounded-l-[var(--radius-control)] cursor-pointer"
                     >
@@ -281,7 +245,9 @@ export function KitSummaryPanel({
                     <button
                       type="button"
                       disabled={qty >= product.stock}
-                      onClick={() => setQuantity(product._id, qty + 1)}
+                      onClick={() =>
+                        setQuantity(product._id, qty + 1, effectiveRules)
+                      }
                       aria-label={`Agregar otra unidad de ${product.name}`}
                       className="flex h-11 w-11 items-center justify-center text-ink hover:bg-surface-muted disabled:opacity-40 rounded-r-[var(--radius-control)] cursor-pointer"
                     >
@@ -291,7 +257,7 @@ export function KitSummaryPanel({
 
                   <button
                     type="button"
-                    onClick={() => removeProduct(product._id)}
+                    onClick={() => removeProduct(product._id, effectiveRules)}
                     aria-label={`Eliminar ${product.name} del kit`}
                     className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] text-ink-subtle hover:bg-error-bg hover:text-error-fg transition-colors cursor-pointer"
                   >
@@ -356,13 +322,11 @@ export function KitSummaryPanel({
                         ? `Para inversor de ${formatCompactWattage(summary.inverterWattage)} y ${summary.panelCount} ${summary.panelCount === 1 ? "panel" : "paneles"}: ${resolvedRuleAccessories.map((entry) => `${entry.qty}× ${entry.product.name}`).join(", ")}`
                         : complementaryItemsInKit.length > 0
                           ? `Incluidos en tu kit: ${complementaryItemsInKit.map((entry) => `${entry.qty}× ${entry.product.name}`).join(", ")}`
-                          : candidateAccessories.length > 0
-                            ? `Sugerido: ${candidateAccessories.map((entry) => `${entry.qty}× ${entry.product.name}`).join(", ")}`
-                            : "Agrega un accesorio o componente complementario desde el catálogo"}
+                          : "No hay una regla automática para este kit; agrega al menos un accesorio o componente complementario desde el catálogo para habilitar montaje y garantía."}
                     </span>
-                    {insufficientStockAccessoryName ? (
+                    {insufficientStockNames.length > 0 ? (
                       <span className="block text-xs font-semibold text-error-fg">
-                        Stock insuficiente para {insufficientStockAccessoryName}
+                        Stock insuficiente para {insufficientStockNames.join(", ")}
                       </span>
                     ) : null}
                   </span>
@@ -413,7 +377,9 @@ export function KitSummaryPanel({
                       <input
                         type="checkbox"
                         checked={summary.montajeApplied}
-                        onChange={(e) => toggleMontaje(e.target.checked)}
+                        onChange={(e) =>
+                          toggleMontaje(e.target.checked, effectiveRules)
+                        }
                         className="h-5 w-5 rounded border-border-strong accent-action cursor-pointer"
                       />
                     </span>
@@ -465,8 +431,9 @@ export function KitSummaryPanel({
               <p className="rounded-[var(--radius-control)] border border-border bg-surface-muted px-3 py-2 text-xs text-ink-muted leading-relaxed">
                 Agrega al menos <strong>un panel</strong>,{" "}
                 <strong>un inversor</strong> y <strong>una batería</strong> para
-                que tu pedido sea un <strong>Kit solar</strong> con descuento,
-                opción de montaje (7%) y garantía (5%).
+                que tu pedido sea un <strong>Kit solar</strong> con ahorro
+                mayorista; luego incluye sus accesorios para habilitar montaje
+                (7%) y garantía (5%).
               </p>
             </div>
           )}

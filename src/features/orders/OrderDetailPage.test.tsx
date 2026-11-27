@@ -17,8 +17,12 @@ import type {
   UserProfile,
 } from "@/lib/data";
 
-const savedPdfCalls: Array<{ fileName: string; header: string; size: number }> =
-  [];
+const savedPdfCalls: Array<{
+  fileName: string;
+  header: string;
+  size: number;
+  rawText: string;
+}> = [];
 
 vi.mock("jspdf", async () => {
   const actual = await vi.importActual<typeof import("jspdf")>("jspdf");
@@ -35,6 +39,7 @@ vi.mock("jspdf", async () => {
         fileName: filename ?? "",
         header: rawOutput.slice(0, 5),
         size: rawOutput.length,
+        rawText: rawOutput,
       });
       if (options?.returnPromise) {
         return Promise.resolve();
@@ -198,6 +203,7 @@ describe("invoice model and OrderDetailPage", () => {
 
     const model = buildOrderInvoiceModel(kitOrder);
     expect(model.fileName).toBe("Factura-SK-2025-9F8E7D.pdf");
+    expect(model.hasAccessories).toBe(true);
     expect(model.totals).toEqual({
       subtotalLabel: "Subtotal precios minoristas",
       subtotalAmount: "$2,400.00",
@@ -242,6 +248,7 @@ describe("invoice model and OrderDetailPage", () => {
     const logoImg = container.querySelector('img[src="/brand/logo.svg"]');
     expect(logoImg).not.toBeNull();
     expect(screen.getByText("Factura")).toBeTruthy();
+    expect(screen.getByText("Accesorios incluidos")).toBeTruthy();
     expect(screen.getByText("N.° SK-2025-9F8E7D")).toBeTruthy();
     expect(screen.getByText("Elena Solar")).toBeTruthy();
     expect(screen.getByText("Av. Libertad #88")).toBeTruthy();
@@ -271,6 +278,7 @@ describe("invoice model and OrderDetailPage", () => {
         expect(savedPdfCalls[0]?.fileName).toBe("Factura-SK-2025-9F8E7D.pdf");
         expect(savedPdfCalls[0]?.header).toBe("%PDF-");
         expect(savedPdfCalls[0]?.size).toBeGreaterThan(1000);
+        expect(savedPdfCalls[0]?.rawText).toContain("Accesorios incluidos");
       },
       { timeout: 2500 },
     );

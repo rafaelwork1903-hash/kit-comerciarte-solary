@@ -227,5 +227,52 @@ describe("export-data Postgres normalizer", () => {
       status: "cancelado",
       cancelled_at: new Date(cancelledAt).toISOString(),
     });
+    expect(bundle.kit_accessory_rules).toEqual([]);
+    expect(bundle.kit_accessory_rule_items).toEqual([]);
+  });
+
+  it("normalizes kitAccessoryRules into relational kit_accessory_rules and kit_accessory_rule_items tables", () => {
+    const ruleCreatedAt = 1_763_402_000_000;
+    const bundle = normalizeExportForPostgres({
+      exportedAt: 1_763_403_000_000,
+      users: [],
+      products: [],
+      orders: [],
+      settings: [],
+      kitAccessoryRules: [
+        {
+          _id: "rule_5kw",
+          _creationTime: ruleCreatedAt,
+          name: "Accesorios Inversor 4-6 kW",
+          description: "Breakers y estructura residencial",
+          minInverterWattage: 4000,
+          maxInverterWattage: 6000,
+          minPanels: 4,
+          items: [
+            { productId: "acc_breaker", qty: 1 },
+            { productId: "acc_base", qty: 2 },
+          ],
+          active: true,
+        },
+      ],
+    });
+
+    expect(bundle.kit_accessory_rules).toEqual([
+      {
+        id: "rule_5kw",
+        name: "Accesorios Inversor 4-6 kW",
+        description: "Breakers y estructura residencial",
+        min_inverter_wattage: 4000,
+        max_inverter_wattage: 6000,
+        min_panels: 4,
+        max_panels: null,
+        active: true,
+        created_at: new Date(ruleCreatedAt).toISOString(),
+      },
+    ]);
+    expect(bundle.kit_accessory_rule_items).toEqual([
+      { rule_id: "rule_5kw", product_id: "acc_breaker", qty: 1 },
+      { rule_id: "rule_5kw", product_id: "acc_base", qty: 2 },
+    ]);
   });
 });

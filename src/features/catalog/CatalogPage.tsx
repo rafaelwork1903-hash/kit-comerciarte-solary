@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PackageSearch, Search, X } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { Button, Input } from "@/components/ui";
@@ -7,7 +7,10 @@ import { KitSummaryPanel } from "@/features/kit-builder/KitSummaryPanel";
 import { useOfflineCatalogCache } from "@/hooks/useOfflineCatalogCache";
 import type { EnqueueOrderDraft } from "@/hooks/useOfflineQueue";
 import type { ProductType } from "@/lib/data";
-import { useKitStore } from "@/stores/kitStore";
+import {
+  resolveEffectiveAccessoryRules,
+  useKitStore,
+} from "@/stores/kitStore";
 import { ProductCard } from "./ProductCard";
 
 export function CatalogPage({
@@ -38,11 +41,27 @@ export function CatalogPage({
   const setQuantity = useKitStore((state) => state.setQuantity);
   const syncCatalogProducts = useKitStore((state) => state.syncCatalogProducts);
 
+  const { effectiveRules } = useMemo(
+    () =>
+      resolveEffectiveAccessoryRules(
+        accessoryRules,
+        allCategoryProducts,
+        kitItems,
+      ),
+    [accessoryRules, allCategoryProducts, kitItems],
+  );
+
   useEffect(() => {
     if (allCategoryProducts.length > 0 && isOnline && !isFromCache) {
-      syncCatalogProducts(allCategoryProducts);
+      syncCatalogProducts(allCategoryProducts, effectiveRules);
     }
-  }, [allCategoryProducts, isFromCache, isOnline, syncCatalogProducts]);
+  }, [
+    allCategoryProducts,
+    effectiveRules,
+    isFromCache,
+    isOnline,
+    syncCatalogProducts,
+  ]);
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const filteredProducts = allCategoryProducts.filter((product) => {
@@ -206,9 +225,9 @@ export function CatalogPage({
                   key={product._id}
                   product={product}
                   qtyInKit={kitQuantityById.get(product._id) ?? 0}
-                  onAdd={addProduct}
+                  onAdd={(target) => addProduct(target, effectiveRules)}
                   onSetQuantity={(nextQty) =>
-                    setQuantity(product._id, nextQty)
+                    setQuantity(product._id, nextQty, effectiveRules)
                   }
                 />
               ))}

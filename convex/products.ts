@@ -5,6 +5,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { requireAdmin } from "./lib/auth";
 import {
+  isCoreKitProductType,
   SYSTEM_CATEGORIES,
   type CategoryDefinition,
 } from "./lib/pricing";
@@ -490,6 +491,17 @@ export const remove = mutation({
       });
     }
 
+    const accessoryRules = await ctx.db.query("kitAccessoryRules").collect();
+    const referencingRule = accessoryRules.find((rule) =>
+      rule.items.some((item) => item.productId === args.productId),
+    );
+    if (referencingRule) {
+      throw new ConvexError({
+        code: "PRODUCT_IN_USE",
+        message: `No puedes eliminar "${existing.name}" porque está asociado a la regla de accesorios "${referencingRule.name}". Quítalo de esa regla primero.`,
+      });
+    }
+
     await ctx.db.delete("products", args.productId);
     return null;
   },
@@ -635,6 +647,13 @@ async function normalizeKitAccessoryRuleItems(
       throw new ConvexError({
         code: "NOT_FOUND",
         message: "Uno de los accesorios seleccionados no existe en el inventario",
+      });
+    }
+    if (isCoreKitProductType(product.type)) {
+      throw new ConvexError({
+        code: "INVALID_INPUT",
+        message:
+          "Los paneles, inversores y baterías forman la base del kit; selecciona accesorios o componentes complementarios",
       });
     }
     normalized.push({ productId, qty });

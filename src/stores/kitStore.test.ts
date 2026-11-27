@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Product, ProductId } from "@/lib/data";
-import { calculateKitSummary, useKitStore } from "./kitStore";
+import type { KitAccessoryRuleSpec, Product, ProductId } from "@/lib/data";
+import {
+  calculateKitSummary,
+  resolveEffectiveAccessoryRules,
+  useKitStore,
+} from "./kitStore";
 
 function makeProduct(overrides: Partial<Product> = {}): Product {
   return {
@@ -185,6 +189,101 @@ describe("kitStore & calculateKitSummary", () => {
     store.toggleMontaje(true);
     store.toggleGarantia(true);
     store.removeKitAccessories([accessory._id]);
+    expect(useKitStore.getState().montaje).toBe(false);
+    expect(useKitStore.getState().garantia).toBe(false);
+  });
+
+  it("clears stale montaje/garantia when rule-required accessories are no longer satisfied after panel or quantity changes", () => {
+    const panel = makeProduct({ _id: "p1" as ProductId, type: "panel", stock: 10 });
+    const inverter = makeProduct({
+      _id: "i1" as ProductId,
+      type: "inversor",
+      wattage: 5000,
+    });
+    const battery = makeProduct({
+      _id: "b1" as ProductId,
+      type: "bateria",
+      wattage: 4800,
+    });
+    const baseSmall = makeProduct({
+      _id: "acc_small" as ProductId,
+      name: "Base 2 paneles",
+      type: "accesorio",
+      wattage: 0,
+      stock: 5,
+    });
+    const baseLarge = makeProduct({
+      _id: "acc_large" as ProductId,
+      name: "Base 4+ paneles",
+      type: "accesorio",
+      wattage: 0,
+      stock: 5,
+    });
+    const hiddenAcc = makeProduct({
+      _id: "acc_hidden" as ProductId,
+      name: "Accesorio Oculto",
+      type: "accesorio",
+      wattage: 0,
+      active: false,
+    });
+
+    const rawRules: KitAccessoryRuleSpec[] = [
+      {
+        _id: "r_small",
+        name: "Kit 1-2 paneles",
+        maxPanels: 2,
+        items: [
+          { productId: baseSmall._id, qty: 2 },
+          { productId: hiddenAcc._id, qty: 1 },
+        ],
+        active: true,
+      },
+      {
+        _id: "r_large",
+        name: "Kit 4+ paneles",
+        minPanels: 4,
+        items: [{ productId: baseLarge._id, qty: 1 }],
+        active: true,
+      },
+    ];
+
+    const { effectiveRules } = resolveEffectiveAccessoryRules(
+      rawRules,
+      [panel, inverter, battery, baseSmall, baseLarge, hiddenAcc],
+      [],
+    );
+    expect(effectiveRules[0]?.items).toEqual([
+      { productId: baseSmall._id, qty: 2 },
+    ]);
+
+    const store = useKitStore.getState();
+    store.addProduct(panel, effectiveRules);
+    store.addProduct(inverter, effectiveRules);
+    store.addProduct(battery, effectiveRules);
+
+    // Apply required 2x baseSmall -> toggleMontaje + toggleGarantia succeed
+    store.applyKitAccessories(
+      [{ product: baseSmall, qty: 2 }],
+      undefined,
+      effectiveRules,
+    );
+    store.toggleMontaje(true, effectiveRules);
+    store.toggleGarantia(true);
+    expect(useKitStore.getState().montaje).toBe(true);
+    expect(useKitStore.getState().garantia).toBe(true);
+
+    // Decrementing baseSmall below required qty (2 -> 1) immediately clears montaje & garantia
+    store.setQuantity(baseSmall._id, 1, effectiveRules);
+    expect(useKitStore.getState().montaje).toBe(false);
+    expect(useKitStore.getState().garantia).toBe(false);
+
+    // Restore 2x baseSmall, re-enable montaje & garantia, then scale panels to 4 (triggers r_large requiring baseLarge)
+    store.setQuantity(baseSmall._id, 2, effectiveRules);
+    store.toggleMontaje(true, effectiveRules);
+    store.toggleGarantia(true);
+    expect(useKitStore.getState().montaje).toBe(true);
+
+    store.setQuantity(panel._id, 4, effectiveRules);
     expect(useKitStore.getState().montaje).toBe(false);
     expect(useKitStore.getState().garantia).toBe(false);
   });

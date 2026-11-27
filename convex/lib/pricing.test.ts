@@ -6,8 +6,10 @@ import {
   calculateGarantiaCost,
   calculateInverterWattage,
   calculateKitExtrasPreview,
+  calculateKitItemsNetCost,
   calculateMontajeCost,
   calculateOrderTotals,
+  filterActiveAccessoryRules,
   findVoltageConflicts,
   isCurrentMontajeRateOrder,
   isKitComposition,
@@ -329,6 +331,30 @@ describe("pricing, kit detection and voltage compatibility", () => {
     expect(totals.accessoriesApplied).toBe(true);
     expect(totals.montajeApplied).toBe(true);
     expect(totals.garantiaApplied).toBe(true);
+
+    // filterActiveAccessoryRules strips inactive rules, inactive/missing products, and empty rules
+    const filtered = filterActiveAccessoryRules(
+      [
+        ...rules,
+        {
+          _id: "rule_only_hidden",
+          name: "Solo ocultos",
+          items: [{ productId: "acc_hidden", qty: 1 }],
+          active: true,
+        },
+      ],
+      new Set(["acc_breaker_63a", "acc_base_4"]),
+    );
+    expect(filtered.map((r) => r._id)).toEqual([
+      "rule_inv_5kw",
+      "rule_panels_4_plus",
+    ]);
+    expect(
+      calculateKitItemsNetCost([
+        { qty: 1, unitPrice: 50, wholesalePrice: 45 },
+        { qty: 2, unitPrice: 75, wholesalePrice: 67.5 },
+      ]),
+    ).toBe(180);
   });
 
   it("does not enable warranty if montaje is not selected and falls back to retail when wholesalePrice is omitted", () => {
