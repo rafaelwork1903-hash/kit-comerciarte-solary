@@ -24,6 +24,7 @@ export function KitMobileDock({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const items = useKitStore((state) => state.items);
+  const accessoriesSelected = useKitStore((state) => state.accessoriesSelected);
   const montaje = useKitStore((state) => state.montaje);
   const garantia = useKitStore((state) => state.garantia);
   const { effectiveRules } = resolveEffectiveAccessoryRules(
@@ -31,7 +32,13 @@ export function KitMobileDock({
     catalogProducts,
     items,
   );
-  const summary = calculateKitSummary(items, montaje, garantia, effectiveRules);
+  const summary = calculateKitSummary(
+    items,
+    montaje,
+    garantia,
+    effectiveRules,
+    accessoriesSelected,
+  );
 
   useEffect(() => {
     if (!isOpen) return;

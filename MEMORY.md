@@ -1,25 +1,23 @@
 # ComerciArte SolarKit — Memoria del proyecto
 
 ## Estado actual
-- **Rama actual:** `feat/kit-accessories-rules` (creada desde `main` en `4b83d33`, PR #14 mergeado).
-- **Estado:** Tarea «Accesorios en pedidos de tipo kit» de `TASKS.md` auditada, corregida y verificada.
+- **Rama actual:** `fix/reset-kit-options-on-qty-change` (creada desde `main` en `104863d`, PR #16 mergeado).
+- **Estado:** Corrección implementada y verificada: al modificar cualquier cantidad dentro del pedido se desmarcan todas las opciones seleccionadas anteriormente.
 - **Runtime:** Node `v26.13.1` LTS (`nvm use 26`).
 
-## Decisiones tomadas (Reglas de accesorios por tipo de kit + auditoría)
-- **Esquema, fuente única y backend Convex (`convex/schema.ts`, `convex/lib/pricing.ts`, `convex/products.ts`, `convex/orders.ts`):**
-  - Tabla `kitAccessoryRules` (`by_active`) exportada por completo en `convex/exportData.ts` y `scripts/export-data.ts` (`kit_accessory_rules` + `kit_accessory_rule_items`).
-  - Helpers puros en `convex/lib/pricing.ts`: `calculateInverterWattage`, `doesAccessoryRuleMatchKit`, `filterActiveAccessoryRules`, `calculateKitItemsNetCost`, `resolveMatchingKitAccessories` y `areKitAccessoriesSatisfied`; flujo secuencial `Accesorios → Montaje 7% → Garantía 5%` con la condición previa comentada como referencia.
-  - CRUD admin en `convex/products.ts` (`requireAdmin`), rechazando categorías base (`panel`/`inversor`/`bateria`) como accesorios y bloqueando borrado de productos en uso por una regla (`PRODUCT_IN_USE`); `convex/orders.ts` deduplica lecturas y usa `filterActiveAccessoryRules`.
-- **Store y UI Cliente/Admin (`kitStore.ts`, `CatalogPage.tsx`, `KitSummaryPanel.tsx`, `KitMobileDock.tsx`, `AdminKitAccessoryRuleForm.tsx`, `AdminKitAccessoriesTab.tsx`, `invoice.ts`):**
-  - `resolveEffectiveAccessoryRules` sincroniza `CatalogPage`, `KitSummaryPanel` y `KitMobileDock` con el backend; mutaciones de `kitStore` limpian `montaje`/`garantia` al dejar de cumplirse las reglas; eliminado el fallback arbitrario `[0]` sin regla coincidente y listados todos los accesorios sin stock.
-  - Extraído `AdminKitAccessoryRuleForm.tsx` desde `AdminKitAccessoriesTab.tsx` con selector filtrado a no-base, selección derivada reactiva y steppers `44×44px` (`- / qty / +`) que no borran filas al pulsar Backspace.
-  - Paridad de `Accesorios incluidos` en bandeja admin, historial, vista detalle y PDF (`invoice.ts`); nuevas lecciones 11–13 documentadas en `AGENTS.md §15`.
+## Decisiones tomadas (Desmarcar opciones al cambiar cantidades en el pedido)
+- **Estado explícito de selección y reversión limpia (`src/stores/kitStore.ts`):**
+  - Añadidos `accessoriesSelected` y `autoAddedAccessories` al estado persistido de `useKitStore` (con `merge` retrocompatible para borradores previos en `localStorage`).
+  - Al ejecutar cualquier cambio real de cantidad (`addProduct`, `setQuantity`, `removeProduct`, o recorte de stock en `syncCatalogProducts`), `withResetKitOptions` desmarca `accessoriesSelected`, `montaje` y `garantia` en bloque (`false`).
+  - Cuando se modifica un equipo base u otro artículo (ej. paneles, inversor, batería), se revierten automáticamente las cantidades auto-agregadas por la casilla de accesorios (`rollbackAutoAddedAccessories`) para no dejar accesorios desactualizados de reglas previas; cuando el cliente edita directamente la cantidad de un accesorio del kit, se conserva su edición mientras se desmarcan todas las opciones.
+  - `syncCatalogProducts` conserva las opciones si una actualización reactiva de Convex no cambió cantidades ni invalidó las reglas.
+- **Paridad UI y previsualización de costo (`KitSummaryPanel.tsx`, `KitMobileDock.tsx`):**
+  - Ambos componentes consumen `accessoriesSelected` y lo pasan a `calculateKitSummary`, manteniendo total, badges (`+Accesorios`, `+Montaje`, `+Garantía`) y `CheckoutSection` estrictamente sincronizados.
+  - La etiqueta de precio de accesorios calcula el faltante real (`missingAccessoriesCost`) usando `calculateKitItemsNetCost`, evitando mostrar `+` cuando los accesorios ya están en el pedido.
 
 ## Verificación local (en verde)
-- `npm run lint` · `npm run build` (`tsc` + Convex + Vite PWA, 26 entradas precacheadas) · `npm test` (25 archivos, 79 tests).
-- `.dsh/skills/impeccable/scripts/impeccable detect --json` sobre los archivos UI modificados sin hallazgos (`[]`).
+- `npm run lint` · `npm run build` (`tsc` + Convex + Vite PWA, 26 entradas precacheadas) · `npm test` (25 archivos, 80 tests).
+- `.dsh/skills/impeccable/scripts/impeccable detect --json` sobre los archivos UI tocados sin hallazgos (`[]`).
 
 ## ⚠️ NECESITA HUMANO:
-1. Sincronizar el nuevo esquema (`kitAccessoryRules`) y funciones en Convex dev: `npx convex dev --once`.
-2. Desplegar el esquema y funciones de Convex a producción al publicar el cambio: `npx convex deploy`.
-3. Crear PR desde `feat/kit-accessories-rules` y mergear a `main`.
+1. Crear PR desde `fix/reset-kit-options-on-qty-change` y mergear a `main` (sin cambios en backend Convex).

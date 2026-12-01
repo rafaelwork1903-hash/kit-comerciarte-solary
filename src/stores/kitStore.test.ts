@@ -272,20 +272,229 @@ describe("kitStore & calculateKitSummary", () => {
     expect(useKitStore.getState().montaje).toBe(true);
     expect(useKitStore.getState().garantia).toBe(true);
 
-    // Decrementing baseSmall below required qty (2 -> 1) immediately clears montaje & garantia
+    // Decrementing baseSmall below required qty (2 -> 1) immediately unchecks all options
     store.setQuantity(baseSmall._id, 1, effectiveRules);
+    expect(useKitStore.getState().accessoriesSelected).toBe(false);
     expect(useKitStore.getState().montaje).toBe(false);
     expect(useKitStore.getState().garantia).toBe(false);
+    expect(
+      useKitStore.getState().items.find((e) => e.product._id === baseSmall._id)
+        ?.qty,
+    ).toBe(1);
 
-    // Restore 2x baseSmall, re-enable montaje & garantia, then scale panels to 4 (triggers r_large requiring baseLarge)
+    // Restoring qty still keeps options unchecked until explicitly selected again
     store.setQuantity(baseSmall._id, 2, effectiveRules);
+    expect(useKitStore.getState().accessoriesSelected).toBe(false);
+    store.toggleMontaje(true, effectiveRules);
+    expect(useKitStore.getState().montaje).toBe(false);
+
+    // Re-confirm accessories, re-enable montaje & garantia, then scale panels to 4 (triggers r_large requiring baseLarge)
+    store.applyKitAccessories(
+      [{ product: baseSmall, qty: 2 }],
+      undefined,
+      effectiveRules,
+    );
     store.toggleMontaje(true, effectiveRules);
     store.toggleGarantia(true);
+    expect(useKitStore.getState().accessoriesSelected).toBe(true);
     expect(useKitStore.getState().montaje).toBe(true);
 
     store.setQuantity(panel._id, 4, effectiveRules);
+    expect(useKitStore.getState().accessoriesSelected).toBe(false);
     expect(useKitStore.getState().montaje).toBe(false);
     expect(useKitStore.getState().garantia).toBe(false);
+  });
+
+  it("unchecks all previously selected options whenever any item quantity changes and rolls back auto-added accessories cleanly", () => {
+    const panel = makeProduct({ _id: "p1" as ProductId, type: "panel", stock: 10 });
+    const inverter = makeProduct({
+      _id: "i1" as ProductId,
+      type: "inversor",
+      wattage: 5000,
+      stock: 5,
+    });
+    const battery = makeProduct({
+      _id: "b1" as ProductId,
+      type: "bateria",
+      wattage: 4800,
+      stock: 5,
+    });
+    const breaker = makeProduct({
+      _id: "acc_breaker" as ProductId,
+      name: "Breaker 63A",
+      type: "accesorio",
+      wattage: 0,
+      stock: 5,
+    });
+    const base = makeProduct({
+      _id: "acc_base" as ProductId,
+      name: "Base 4-6 Paneles",
+      type: "accesorio",
+      wattage: 0,
+      stock: 5,
+    });
+    const controller = makeProduct({
+      _id: "ctrl_1" as ProductId,
+      name: "Controlador MPPT",
+      type: "controlador",
+      wattage: 1500,
+      stock: 5,
+    });
+
+    const rules: KitAccessoryRuleSpec[] = [
+      {
+        _id: "rule_4_6",
+        name: "Kit 4-6 paneles",
+        minInverterWattage: 4000,
+        maxInverterWattage: 6000,
+        minPanels: 4,
+        maxPanels: 6,
+        items: [
+          { productId: breaker._id, qty: 1 },
+          { productId: base._id, qty: 1 },
+        ],
+        active: true,
+      },
+    ];
+
+    const store = useKitStore.getState();
+    store.addProduct(panel, rules);
+    store.setQuantity(panel._id, 4, rules);
+    store.addProduct(inverter, rules);
+    store.addProduct(battery, rules);
+
+    // Select all 3 options: accessories -> montaje -> garantia
+    store.applyKitAccessories(
+      [
+        { product: breaker, qty: 1 },
+        { product: base, qty: 1 },
+      ],
+      undefined,
+      rules,
+    );
+    store.toggleMontaje(true, rules);
+    store.toggleGarantia(true);
+    expect(useKitStore.getState().accessoriesSelected).toBe(true);
+    expect(useKitStore.getState().montaje).toBe(true);
+    expect(useKitStore.getState().garantia).toBe(true);
+    expect(useKitStore.getState().items).toHaveLength(5);
+
+    // 1. Modifying panel qty WITHIN the same matching rule (4 -> 5) unchecks ALL options and rolls back auto-added accessories
+    store.setQuantity(panel._id, 5, rules);
+    expect(useKitStore.getState().accessoriesSelected).toBe(false);
+    expect(useKitStore.getState().montaje).toBe(false);
+    expect(useKitStore.getState().garantia).toBe(false);
+    expect(useKitStore.getState().items.map((e) => e.product._id)).toEqual([
+      panel._id,
+      inverter._id,
+      battery._id,
+    ]);
+
+    // 2. Re-select all 3 options, then modify battery qty (1 -> 2) -> unchecks ALL options and rolls back auto-added accessories
+    store.applyKitAccessories(
+      [
+        { product: breaker, qty: 1 },
+        { product: base, qty: 1 },
+      ],
+      undefined,
+      rules,
+    );
+    store.toggleMontaje(true, rules);
+    store.toggleGarantia(true);
+    store.setQuantity(battery._id, 2, rules);
+    expect(useKitStore.getState().accessoriesSelected).toBe(false);
+    expect(useKitStore.getState().montaje).toBe(false);
+    expect(useKitStore.getState().garantia).toBe(false);
+    expect(useKitStore.getState().items.map((e) => e.product._id)).toEqual([
+      panel._id,
+      inverter._id,
+      battery._id,
+    ]);
+
+    // 3. Re-select all 3 options, then increment an auto-added accessory itself (breaker 1 -> 2):
+    //    keeps 2x breaker and 1x base, unchecks ALL options
+    store.applyKitAccessories(
+      [
+        { product: breaker, qty: 1 },
+        { product: base, qty: 1 },
+      ],
+      undefined,
+      rules,
+    );
+    store.toggleMontaje(true, rules);
+    store.toggleGarantia(true);
+    store.setQuantity(breaker._id, 2, rules);
+    expect(useKitStore.getState().accessoriesSelected).toBe(false);
+    expect(useKitStore.getState().montaje).toBe(false);
+    expect(useKitStore.getState().garantia).toBe(false);
+    expect(
+      useKitStore.getState().items.find((e) => e.product._id === breaker._id)
+        ?.qty,
+    ).toBe(2);
+    expect(
+      useKitStore.getState().items.find((e) => e.product._id === base._id)?.qty,
+    ).toBe(1);
+
+    // Re-confirm options, then decrement breaker (2 -> 1): keeps sibling base, unchecks ALL options
+    store.applyKitAccessories(
+      [
+        { product: breaker, qty: 1 },
+        { product: base, qty: 1 },
+      ],
+      undefined,
+      rules,
+    );
+    store.toggleMontaje(true, rules);
+    store.toggleGarantia(true);
+    store.setQuantity(breaker._id, 1, rules);
+    expect(useKitStore.getState().accessoriesSelected).toBe(false);
+    expect(useKitStore.getState().montaje).toBe(false);
+    expect(useKitStore.getState().garantia).toBe(false);
+    expect(
+      useKitStore.getState().items.find((e) => e.product._id === base._id)?.qty,
+    ).toBe(1);
+
+    // 4. Adding a new product (controller) while options are selected unchecks ALL options and rolls back remaining auto-added base (preserving manual breaker)
+    store.applyKitAccessories(
+      [
+        { product: breaker, qty: 1 },
+        { product: base, qty: 1 },
+      ],
+      undefined,
+      rules,
+    );
+    store.toggleMontaje(true, rules);
+    store.toggleGarantia(true);
+
+    // No-op syncCatalogProducts (same quantities, fresh product objects) preserves options
+    store.syncCatalogProducts(
+      [
+        { ...panel },
+        { ...inverter },
+        { ...battery },
+        { ...breaker },
+        { ...base },
+      ],
+      rules,
+    );
+    expect(useKitStore.getState().accessoriesSelected).toBe(true);
+    expect(useKitStore.getState().montaje).toBe(true);
+    expect(useKitStore.getState().garantia).toBe(true);
+
+    store.addProduct(controller, rules);
+    expect(useKitStore.getState().accessoriesSelected).toBe(false);
+    expect(useKitStore.getState().montaje).toBe(false);
+    expect(useKitStore.getState().garantia).toBe(false);
+    expect(
+      useKitStore.getState().items.some((e) => e.product._id === controller._id),
+    ).toBe(true);
+    expect(
+      useKitStore.getState().items.some((e) => e.product._id === base._id),
+    ).toBe(false);
+    expect(
+      useKitStore.getState().items.find((e) => e.product._id === breaker._id)
+        ?.qty,
+    ).toBe(1);
   });
 
   it("caps added and updated quantities at available product stock", () => {
