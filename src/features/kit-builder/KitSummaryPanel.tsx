@@ -52,6 +52,7 @@ export function KitSummaryPanel({
   catalogProducts?: Product[];
 }) {
   const items = useKitStore((state) => state.items);
+  const accessoriesSelected = useKitStore((state) => state.accessoriesSelected);
   const montaje = useKitStore((state) => state.montaje);
   const garantia = useKitStore((state) => state.garantia);
   const setQuantity = useKitStore((state) => state.setQuantity);
@@ -75,6 +76,7 @@ export function KitSummaryPanel({
     montaje,
     garantia,
     effectiveRules,
+    accessoriesSelected,
   );
   const {
     montajeCost: montajePreviewCost,
@@ -120,6 +122,16 @@ export function KitSummaryPanel({
       ? resolvedRuleAccessories
       : complementaryItemsInKit;
 
+  const qtyInKitById = new Map(
+    items.map((entry) => [entry.product._id, entry.qty]),
+  );
+  const missingRuleAccessories: KitItem[] = resolvedRuleAccessories
+    .map((entry) => ({
+      product: entry.product,
+      qty: Math.max(0, entry.qty - (qtyInKitById.get(entry.product._id) ?? 0)),
+    }))
+    .filter((entry) => entry.qty > 0);
+
   const accessoriesPreviewCost = calculateKitItemsNetCost(
     candidateAccessories.map((entry) => ({
       qty: entry.qty,
@@ -127,6 +139,22 @@ export function KitSummaryPanel({
       wholesalePrice: entry.product.wholesalePrice,
     })),
   );
+  const missingAccessoriesCost = calculateKitItemsNetCost(
+    missingRuleAccessories.map((entry) => ({
+      qty: entry.qty,
+      unitPrice: entry.product.price,
+      wholesalePrice: entry.product.wholesalePrice,
+    })),
+  );
+  const accessoriesCostLabel = summary.accessoriesApplied
+    ? accessoriesPreviewCost > 0
+      ? formatCurrency(accessoriesPreviewCost)
+      : null
+    : missingAccessoriesCost > 0
+      ? `+${formatCurrency(missingAccessoriesCost)}`
+      : accessoriesPreviewCost > 0
+        ? formatCurrency(accessoriesPreviewCost)
+        : null;
 
   const canToggleAccessories =
     summary.accessoriesApplied ||
@@ -333,10 +361,9 @@ export function KitSummaryPanel({
                 </span>
 
                 <span className="flex items-center gap-2.5 shrink-0 pt-0.5">
-                  {accessoriesPreviewCost > 0 ? (
+                  {accessoriesCostLabel ? (
                     <span className="text-xs font-bold text-ink tabular-nums">
-                      {summary.accessoriesApplied ? "" : "+"}
-                      {formatCurrency(accessoriesPreviewCost)}
+                      {accessoriesCostLabel}
                     </span>
                   ) : null}
                   <input

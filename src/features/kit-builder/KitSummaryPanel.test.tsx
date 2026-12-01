@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
@@ -220,6 +220,64 @@ describe("KitSummaryPanel", () => {
     ).toBeNull();
     expect(screen.queryByLabelText(/Incluir garantía extendida/i)).toBeNull();
     expect(screen.getByText("$2,070.00", { selector: "dd" })).toBeTruthy();
+
+    // Re-select all 3 options, then modify panel quantity (4 -> 5, still within 4-6 panels rule):
+    // all 3 options must uncheck and the auto-added accessory must be removed
+    fireEvent.click(accessoriesCheckbox);
+    fireEvent.click(
+      screen.getByLabelText(/Incluir montaje e instalación \(7%\)/i),
+    );
+    fireEvent.click(screen.getByLabelText(/Incluir garantía extendida/i));
+    expect(
+      (
+        screen.getByLabelText(
+          /Incluir garantía extendida/i,
+        ) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Agregar otra unidad de Panel Bifacial 450W/i,
+      }),
+    );
+
+    expect(accessoriesCheckbox.checked).toBe(false);
+    expect(
+      screen.queryByLabelText(/Incluir montaje e instalación/i),
+    ).toBeNull();
+    expect(screen.queryByLabelText(/Incluir garantía extendida/i)).toBeNull();
+    expect(
+      useKitStore
+        .getState()
+        .items.some((e) => e.product._id === breakerAccessory._id),
+    ).toBe(false);
+
+    // Re-select all 3 options, then modify the accessory quantity itself (1 -> 2):
+    // keeps 2x breaker in cart, unchecks all 3 options, and avoids misleading "+" cost badge
+    fireEvent.click(accessoriesCheckbox);
+    fireEvent.click(
+      screen.getByLabelText(/Incluir montaje e instalación \(7%\)/i),
+    );
+    fireEvent.click(screen.getByLabelText(/Incluir garantía extendida/i));
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Agregar otra unidad de Breaker DC 63A y Base 4 Paneles/i,
+      }),
+    );
+
+    expect(accessoriesCheckbox.checked).toBe(false);
+    expect(
+      screen.queryByLabelText(/Incluir montaje e instalación/i),
+    ).toBeNull();
+    expect(screen.queryByLabelText(/Incluir garantía extendida/i)).toBeNull();
+    expect(
+      useKitStore
+        .getState()
+        .items.find((e) => e.product._id === breakerAccessory._id)?.qty,
+    ).toBe(2);
+    expect(screen.queryByText("+$90.00")).toBeNull();
   });
 
   it("keeps KitMobileDock in sync with KitSummaryPanel when a rule contains hidden products, avoids arbitrary catalog fallbacks, and lists all out-of-stock accessories", () => {
@@ -281,7 +339,7 @@ describe("KitSummaryPanel", () => {
     store.setQuantity(panel._id, 4);
     store.addProduct(inverter);
     store.addProduct(battery);
-    store.addProduct(activeBreaker);
+    store.applyKitAccessories([{ product: activeBreaker, qty: 1 }]);
     store.toggleMontaje(true);
     store.toggleGarantia(true);
 
@@ -301,6 +359,13 @@ describe("KitSummaryPanel", () => {
       screen.getByText(/Kit solar · \+Accesorios · \+Montaje · \+Garantía/i),
     ).toBeTruthy();
     expect(screen.getByText("$2,426.76")).toBeTruthy();
+
+    // Modifying panel quantity unchecks all options in KitMobileDock too
+    act(() => {
+      store.setQuantity(panel._id, 5);
+    });
+    expect(screen.queryByText(/\+Accesorios|\+Montaje|\+Garantía/i)).toBeNull();
+    expect(screen.getByText("$2,205.00")).toBeTruthy();
     unmount();
 
     // When no rule matches and no complementary items are in cart, does not pick arbitrary item [0]
